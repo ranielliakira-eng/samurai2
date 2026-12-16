@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Samurai 3D Simples</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="hud">
+    <span id="status-text">Samurai HP: 100 | Inimigo HP: 100</span>
+    <div class="top-btns">
+      <button type="button" id="btn-hitbox" class="top-btn active">Boxes: ON (H)</button>
+      <button type="button" id="btn-reset-top" class="top-btn">Reiniciar (R)</button>
+    </div>
+  </div>
+
+  <div id="end-banner">
+    <div class="end-card">
+      <h2 id="end-title">Vitória!</h2>
+      <button type="button" class="btn-restart" id="btn-restart">Jogar novamente (R)</button>
+    </div>
+  </div>
+
+  <div class="touch-ui" aria-label="Controles para celular">
+    <div class="joystick-base" id="joystick-base">
+      <div class="joystick-knob" id="joystick-knob"></div>
+    </div>
+
+    <div class="action-buttons">
+      <button type="button" class="action-btn" id="btn-jump" aria-label="Pular">▲</button>
+      <button type="button" class="action-btn btn-attack" id="btn-attack" aria-label="Atacar">ATK</button>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
