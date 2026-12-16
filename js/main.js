@@ -1,8 +1,8 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
 import { createCombatSystem } from './combat.js';
+import { buildJapaneseWorld, WORLD_BOUNDS } from './world.js';
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x27272a);
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
 camera.position.set(0, 4, 10);
@@ -12,17 +12,8 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-const dirLight = new THREE.DirectionalLight(0xffffff, 1);
-dirLight.position.set(5, 10, 7);
-scene.add(dirLight);
-
-const ground = new THREE.Mesh(
-  new THREE.BoxGeometry(60, 1, 6),
-  new THREE.MeshStandardMaterial({ color: 0x52525b })
-);
-ground.position.y = -0.5;
-scene.add(ground);
+// Monta o cenário japonês e recupera o sol para acompanhar suavemente o horizonte
+const world = buildJapaneseWorld(scene);
 
 // Samurai + Espada 3D
 const playerMesh = new THREE.Group();
@@ -315,8 +306,16 @@ function loop(now) {
       setPlayerFacing(dirX, dirZ);
     }
 
-    playerMesh.position.x = THREE.MathUtils.clamp(playerMesh.position.x + dirX * 6 * dt, -28, 28);
-    playerMesh.position.z = THREE.MathUtils.clamp(playerMesh.position.z + dirZ * 4.5 * dt, -2.3, 2.3);
+    playerMesh.position.x = THREE.MathUtils.clamp(
+      playerMesh.position.x + dirX * 6 * dt,
+      WORLD_BOUNDS.minX,
+      WORLD_BOUNDS.maxX
+    );
+    playerMesh.position.z = THREE.MathUtils.clamp(
+      playerMesh.position.z + dirZ * 4.5 * dt,
+      WORLD_BOUNDS.minZ,
+      WORLD_BOUNDS.maxZ
+    );
 
     if (!playerState.grounded) {
       playerState.vy -= 24 * dt;
@@ -328,7 +327,7 @@ function loop(now) {
       }
     }
 
-    // IA simples do Inimigo
+    // IA simples do Inimigo dentro dos limites da pista
     if (enemyState.hp > 0) {
       const diffX = playerMesh.position.x - enemyMesh.position.x;
       const diffZ = playerMesh.position.z - enemyMesh.position.z;
@@ -344,8 +343,16 @@ function loop(now) {
           enemyState.ai = 'windup';
           enemyState.timer = 0.65;
         } else {
-          enemyMesh.position.x += (diffX / dist) * 2.3 * dt;
-          enemyMesh.position.z += (diffZ / dist) * 1.8 * dt;
+          enemyMesh.position.x = THREE.MathUtils.clamp(
+            enemyMesh.position.x + (diffX / dist) * 2.3 * dt,
+            WORLD_BOUNDS.minX,
+            WORLD_BOUNDS.maxX
+          );
+          enemyMesh.position.z = THREE.MathUtils.clamp(
+            enemyMesh.position.z + (diffZ / dist) * 1.8 * dt,
+            WORLD_BOUNDS.minZ,
+            WORLD_BOUNDS.maxZ
+          );
         }
       } else if (enemyState.ai === 'windup') {
         enemyState.timer -= dt;
@@ -428,6 +435,8 @@ function loop(now) {
 
   camera.position.x = playerMesh.position.x;
   camera.lookAt(playerMesh.position.x, 1.5, 0);
+  world.sun.position.x = playerMesh.position.x * 0.85 + 8;
+
   renderer.render(scene, camera);
 }
 
