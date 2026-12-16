@@ -27,21 +27,26 @@ export function createCombatSystem(scene) {
     return showBoxes;
   }
 
-  function updateBoxes({ playerMesh, playerState, enemies }) {
+  function updateBoxes({ playerMesh, playerState, enemies, isMounted = false }) {
+    const hurtCenterY = isMounted ? playerMesh.position.y - 0.35 : playerMesh.position.y;
+    const hurtHeight = isMounted ? 2.5 : 1.8;
+
     playerHurtbox.setFromCenterAndSize(
-      new THREE.Vector3(playerMesh.position.x, playerMesh.position.y, playerMesh.position.z),
-      new THREE.Vector3(0.95, 1.8, 0.95)
+      new THREE.Vector3(playerMesh.position.x, hurtCenterY, playerMesh.position.z),
+      new THREE.Vector3(isMounted ? 1.35 : 0.95, hurtHeight, isMounted ? 1.1 : 0.95)
     );
     playerBoxHelper.visible = showBoxes && playerState.hp > 0;
 
     // Hitbox do Samurai acompanhando o golpe atual e a direção para onde ele olha
     if (playerState.attackTime > 0 && playerState.hp > 0) {
       const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
-      const offsetDist = 0.5 + cfg.reach / 2;
+      const mountReachBonus = isMounted ? 0.25 : 0;
+      const reach = cfg.reach + mountReachBonus;
+      const offsetDist = (isMounted ? 0.85 : 0.5) + reach / 2;
       const centerX = playerMesh.position.x + playerState.facingX * offsetDist;
       const centerZ = playerMesh.position.z + playerState.facingZ * offsetDist;
-      const boxW = Math.abs(playerState.facingX) > Math.abs(playerState.facingZ) ? cfg.sizeX : cfg.sizeZ;
-      const boxD = Math.abs(playerState.facingZ) > Math.abs(playerState.facingX) ? cfg.sizeX : cfg.sizeZ;
+      const boxW = Math.abs(playerState.facingX) > Math.abs(playerState.facingZ) ? reach : cfg.sizeZ;
+      const boxD = Math.abs(playerState.facingZ) > Math.abs(playerState.facingX) ? reach : cfg.sizeZ;
 
       swordHitbox.setFromCenterAndSize(
         new THREE.Vector3(centerX, playerMesh.position.y + 0.05, centerZ),
@@ -78,8 +83,9 @@ export function createCombatSystem(scene) {
     }
   }
 
-  function resolveHits({ playerMesh, playerState, enemies, onDefeat }) {
+  function resolveHits({ playerMesh, playerState, enemies, onDefeat, isMounted = false }) {
     const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
+    const mountKnockBonus = isMounted ? 0.55 : 0;
 
     // Golpe do Samurai -> Hurtboxes dos inimigos (sem dano por contato)
     if (playerState.attackTime > 0 && !playerState.attackHitApplied) {
@@ -91,7 +97,7 @@ export function createCombatSystem(scene) {
           enemy.hp = Math.max(0, enemy.hp - cfg.damage);
           enemy.hitFlash = playerState.comboStep === 3 ? 0.24 : 0.16;
           enemy.mesh.position.x = THREE.MathUtils.clamp(
-            enemy.mesh.position.x + (playerState.facingX || 1) * cfg.knockback,
+            enemy.mesh.position.x + (playerState.facingX || 1) * (cfg.knockback + mountKnockBonus),
             WORLD_BOUNDS.minX,
             WORLD_BOUNDS.maxX
           );
