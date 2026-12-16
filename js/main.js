@@ -303,25 +303,18 @@ function loop(now) {
   combat.updateBoxes({ playerMesh, playerState, enemies: enemySystem.enemies });
 
   if (!gameOver) {
+    playerMesh.scale.set(1, 1, 1);
+
     if (playerState.attackTime > 0) {
       playerState.attackTime = Math.max(0, playerState.attackTime - dt);
-      const scaleX = playerState.comboStep === 3 ? 1.35 : 1.2;
-      playerMesh.scale.x = scaleX;
 
-      if (playerState.attackTime === 0) {
-        if (playerState.comboQueued && playerState.comboStep < 3) {
-          startComboAttack(playerState.comboStep + 1);
-        } else {
-          playerMesh.scale.x = 1;
-        }
+      if (playerState.attackTime === 0 && playerState.comboQueued && playerState.comboStep < 3) {
+        startComboAttack(playerState.comboStep + 1);
       }
-    } else {
-      playerMesh.scale.x = 1;
-      if (playerState.comboWindowTimer > 0) {
-        playerState.comboWindowTimer = Math.max(0, playerState.comboWindowTimer - dt);
-        if (playerState.comboWindowTimer === 0) {
-          playerState.comboStep = 0;
-        }
+    } else if (playerState.comboWindowTimer > 0) {
+      playerState.comboWindowTimer = Math.max(0, playerState.comboWindowTimer - dt);
+      if (playerState.comboWindowTimer === 0) {
+        playerState.comboStep = 0;
       }
     }
 
@@ -341,7 +334,7 @@ function loop(now) {
       }
     }
   } else {
-    playerMesh.scale.x = 1;
+    playerMesh.scale.set(1, 1, 1);
     swordPivot.rotation.set(0, 0.25, 0);
   }
 
