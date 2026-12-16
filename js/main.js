@@ -368,6 +368,7 @@ function loop(now) {
       playerMesh,
       playerState,
       enemies: enemySystem.enemies,
+      onEnemyDefeated: (enemy) => enemySystem.startEnemyDeath(enemy),
       onDefeat: () => showEnd('Fim de Jogo', '#fca5a5'),
       isMounted: horseMount.state.mounted
     });
