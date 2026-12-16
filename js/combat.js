@@ -1,5 +1,11 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
 
+const COMBO_CONFIG = {
+  1: { reach: 1.5, sizeX: 1.5, sizeY: 1.35, sizeZ: 1.1, damage: 25, knockback: 1.2 },
+  2: { reach: 1.65, sizeX: 1.65, sizeY: 1.45, sizeZ: 1.2, damage: 30, knockback: 1.45 },
+  3: { reach: 1.9, sizeX: 1.9, sizeY: 1.65, sizeZ: 1.35, damage: 45, knockback: 2.1 }
+};
+
 export function createCombatSystem(scene) {
   const playerHurtbox = new THREE.Box3();
   const enemyHurtbox = new THREE.Box3();
@@ -40,18 +46,18 @@ export function createCombatSystem(scene) {
     playerBoxHelper.visible = showBoxes && playerState.hp > 0;
     enemyBoxHelper.visible = showBoxes && enemyState.hp > 0;
 
-    // Hitbox do Samurai acompanhando a direção para onde ele olha (X e Z)
+    // Hitbox do Samurai acompanhando o golpe atual e a direção para onde ele olha
     if (playerState.attackTime > 0 && playerState.hp > 0) {
-      const reach = 1.55;
-      const offsetDist = 0.5 + reach / 2;
+      const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
+      const offsetDist = 0.5 + cfg.reach / 2;
       const centerX = playerMesh.position.x + playerState.facingX * offsetDist;
       const centerZ = playerMesh.position.z + playerState.facingZ * offsetDist;
-      const boxW = Math.abs(playerState.facingX) > Math.abs(playerState.facingZ) ? reach : 1.1;
-      const boxD = Math.abs(playerState.facingZ) > Math.abs(playerState.facingX) ? reach : 1.1;
+      const boxW = Math.abs(playerState.facingX) > Math.abs(playerState.facingZ) ? cfg.sizeX : cfg.sizeZ;
+      const boxD = Math.abs(playerState.facingZ) > Math.abs(playerState.facingX) ? cfg.sizeX : cfg.sizeZ;
 
       swordHitbox.setFromCenterAndSize(
-        new THREE.Vector3(centerX, playerMesh.position.y, centerZ),
-        new THREE.Vector3(boxW, 1.4, boxD)
+        new THREE.Vector3(centerX, playerMesh.position.y + 0.05, centerZ),
+        new THREE.Vector3(boxW, cfg.sizeY, boxD)
       );
       swordBoxHelper.visible = showBoxes;
     } else {
@@ -78,11 +84,12 @@ export function createCombatSystem(scene) {
     // Golpe do Samurai -> Hurtbox do Inimigo (sem dano por contato)
     if (playerState.attackTime > 0 && !playerState.attackHitApplied && enemyState.hp > 0) {
       if (swordHitbox.intersectsBox(enemyHurtbox)) {
+        const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
         playerState.attackHitApplied = true;
-        enemyState.hp = Math.max(0, enemyState.hp - 25);
-        enemyState.hitFlash = 0.16;
+        enemyState.hp = Math.max(0, enemyState.hp - cfg.damage);
+        enemyState.hitFlash = playerState.comboStep === 3 ? 0.24 : 0.16;
         enemyMesh.position.x = THREE.MathUtils.clamp(
-          enemyMesh.position.x + (playerState.facingX || 1) * 1.3,
+          enemyMesh.position.x + (playerState.facingX || 1) * cfg.knockback,
           -28,
           28
         );
