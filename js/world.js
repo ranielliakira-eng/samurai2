@@ -7,17 +7,33 @@ export const WORLD_BOUNDS = {
   maxZ: 2.8
 };
 
-export const ALLEY_SPAWNS = [
-  { x: -24, z: -2.5 },
-  { x: -6, z: -2.5 },
-  { x: 14, z: -2.5 },
-  { x: 32, z: -2.5 }
+// Casas posicionadas próximas, com vãos curtos de viela entre elas
+const HOUSE_CONFIGS = [
+  { x: -38, z: -6.2, w: 8.6, alleyRight: true },
+  { x: -26.8, z: -6.2, w: 8.4, alleyRight: true },
+  { x: -15.6, z: -6.2, w: 8.4, alleyRight: false },
+  { x: -3.5, z: -6.2, w: 8.6, alleyRight: true },
+  { x: 7.8, z: -6.2, w: 8.4, alleyRight: true },
+  { x: 19.0, z: -6.2, w: 8.4, alleyRight: true },
+  { x: 30.2, z: -6.2, w: 8.4, alleyRight: false },
+  { x: 41.2, z: -6.2, w: 8.0, alleyRight: false }
 ];
 
+// Pontos de viela no centro exato de cada vão entre casas
+export const ALLEY_SPAWNS = [
+  { x: -32.4, z: -2.65 },
+  { x: -21.2, z: -2.65 },
+  { x: 2.3, z: -2.65 },
+  { x: 13.4, z: -2.65 },
+  { x: 24.6, z: -2.65 }
+];
+
+// Pontos de salto sobre o telhado da casa (beiral frontal do telhado)
 export const ROOF_SPAWNS = [
-  { x: -16, z: -1.4, y: 5.2 },
-  { x: 6, z: -1.2, y: 5.2 },
-  { x: 24, z: -1.5, y: 5.2 }
+  { x: -26.8, z: -4.1, y: 5.05, targetZ: -1.3 },
+  { x: -3.5, z: -4.1, y: 5.05, targetZ: -1.1 },
+  { x: 19.0, z: -4.1, y: 5.05, targetZ: -1.4 },
+  { x: 30.2, z: -4.1, y: 5.05, targetZ: -1.0 }
 ];
 
 function createTorii(xPosition) {
@@ -27,24 +43,24 @@ function createTorii(xPosition) {
 
   const pillarGeo = new THREE.CylinderGeometry(0.24, 0.28, 5.4, 12);
   const leftPillar = new THREE.Mesh(pillarGeo, vermilionMat);
-  leftPillar.position.set(0, 2.7, -4.0);
+  leftPillar.position.set(0, 2.7, -3.65);
 
   const rightPillar = new THREE.Mesh(pillarGeo, vermilionMat);
-  rightPillar.position.set(0, 2.7, 4.0);
+  rightPillar.position.set(0, 2.7, 3.65);
 
   const baseGeo = new THREE.CylinderGeometry(0.32, 0.34, 0.5, 12);
   const leftBase = new THREE.Mesh(baseGeo, darkWoodMat);
-  leftBase.position.set(0, 0.25, -4.0);
+  leftBase.position.set(0, 0.25, -3.65);
   const rightBase = new THREE.Mesh(baseGeo, darkWoodMat);
-  rightBase.position.set(0, 0.25, 4.0);
+  rightBase.position.set(0, 0.25, 3.65);
 
-  const lowerBeam = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 9.2), vermilionMat);
+  const lowerBeam = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 8.5), vermilionMat);
   lowerBeam.position.set(0, 4.1, 0);
 
-  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 10.4), vermilionMat);
+  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.38, 9.7), vermilionMat);
   topBeam.position.set(0, 5.25, 0);
 
-  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 10.8), darkWoodMat);
+  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 10.1), darkWoodMat);
   roofCap.position.set(0, 5.52, 0);
 
   torii.add(leftPillar, rightPillar, leftBase, rightBase, lowerBeam, topBeam, roofCap);
@@ -52,14 +68,40 @@ function createTorii(xPosition) {
   return torii;
 }
 
-function createJapaneseHouse(xPosition, zPosition, width = 7.2, hasAlleyGap = false) {
+function createAlleyShadowPortal(xPosition, zPosition, gapWidth) {
+  const portal = new THREE.Group();
+  const darkVoidMat = new THREE.MeshStandardMaterial({ color: 0x050507, roughness: 1.0 });
+  const shadowBeamMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
+
+  // Bloco escuro profundo no fundo da viela para dar sensação de beco sombrio
+  const darkBack = new THREE.Mesh(
+    new THREE.BoxGeometry(Math.max(1.8, gapWidth + 0.6), 3.6, 2.4),
+    darkVoidMat
+  );
+  darkBack.position.set(0, 1.8, -1.2);
+
+  // Cobertura sombreada baixa sobre a entrada da viela
+  const overhang = new THREE.Mesh(
+    new THREE.BoxGeometry(Math.max(2.0, gapWidth + 0.8), 0.35, 2.6),
+    shadowBeamMat
+  );
+  overhang.position.set(0, 3.35, -0.8);
+
+  portal.add(darkBack, overhang);
+  portal.position.set(xPosition, 0, zPosition);
+  return portal;
+}
+
+function createJapaneseHouse(cfg) {
   const house = new THREE.Group();
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.85 });
   const timberMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.75 });
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.7 });
 
+  const width = cfg.w;
   const wallHeight = 3.4;
-  const wallDepth = 4.6;
+  const wallDepth = 4.4;
+
   const body = new THREE.Mesh(new THREE.BoxGeometry(width, wallHeight, wallDepth), wallMat);
   body.position.set(0, wallHeight / 2, 0);
 
@@ -70,29 +112,22 @@ function createJapaneseHouse(xPosition, zPosition, width = 7.2, hasAlleyGap = fa
   trimTop.position.set(0, wallHeight - 0.1, wallDepth / 2 + 0.04);
 
   const roofShape = new THREE.Shape();
-  roofShape.moveTo(-wallDepth / 2 - 0.55, 0);
-  roofShape.lineTo(wallDepth / 2 + 0.55, 0);
+  roofShape.moveTo(-wallDepth / 2 - 0.65, 0);
+  roofShape.lineTo(wallDepth / 2 + 0.65, 0);
   roofShape.lineTo(0, 1.65);
   roofShape.closePath();
 
   const roofGeo = new THREE.ExtrudeGeometry(roofShape, {
-    depth: width + 0.7,
+    depth: width + 0.5,
     bevelEnabled: false
   });
   roofGeo.rotateY(Math.PI / 2);
-  roofGeo.translate(-(width + 0.7) / 2, wallHeight, 0);
+  roofGeo.translate(-(width + 0.5) / 2, wallHeight, 0);
 
   const roof = new THREE.Mesh(roofGeo, roofMat);
 
   house.add(body, trimFront, trimTop, roof);
-
-  if (hasAlleyGap) {
-    const alleyPost = new THREE.Mesh(new THREE.BoxGeometry(0.32, wallHeight + 0.6, 0.4), timberMat);
-    alleyPost.position.set(width / 2 + 0.9, (wallHeight + 0.6) / 2, wallDepth / 2 - 0.2);
-    house.add(alleyPost);
-  }
-
-  house.position.set(xPosition, 0, zPosition);
+  house.position.set(cfg.x, 0, cfg.z);
   return house;
 }
 
@@ -118,6 +153,16 @@ function createStoneLantern(xPosition, zPosition) {
   lantern.add(post, lightBox, roof);
   lantern.position.set(xPosition, 0, zPosition);
   return lantern;
+}
+
+function isFreeFromHouses(xPos, halfSpan = 0.6) {
+  for (const h of HOUSE_CONFIGS) {
+    const houseHalfW = h.w / 2 + 0.35;
+    if (Math.abs(xPos - h.x) < houseHalfW + halfSpan) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function buildJapaneseWorld(scene) {
@@ -161,22 +206,29 @@ export function buildJapaneseWorld(scene) {
   rightWall.position.set(WORLD_BOUNDS.maxX + 1.5, 1.3, 0);
   scene.add(leftWall, rightWall);
 
-  // Casas japonesas ao longo da vila
-  const houseConfigs = [
-    { x: -34, z: -6.2, w: 8.0, alley: true },
-    { x: -16, z: -6.2, w: 7.4, alley: true },
-    { x: 6, z: -6.2, w: 8.2, alley: true },
-    { x: 24, z: -6.2, w: 7.6, alley: true },
-    { x: 40, z: -6.2, w: 7.2, alley: false }
-  ];
-  for (const cfg of houseConfigs) {
-    scene.add(createJapaneseHouse(cfg.x, cfg.z, cfg.w, cfg.alley));
+  // Casas próximas ao longo do fundo
+  for (const cfg of HOUSE_CONFIGS) {
+    scene.add(createJapaneseHouse(cfg));
   }
 
-  // Portões Torii posicionados nos vãos livres entre as casas e nas pontas
-  [-42, -25, -3, 15, 32, 45].forEach((x) => {
-    scene.add(createTorii(x));
-  });
+  // Portais escuros nas vielas entre casas adjacentes
+  for (let i = 0; i < HOUSE_CONFIGS.length - 1; i++) {
+    const a = HOUSE_CONFIGS[i];
+    const b = HOUSE_CONFIGS[i + 1];
+    const gapWidth = (b.x - b.w / 2) - (a.x + a.w / 2);
+    if (gapWidth > 0.8 && gapWidth < 4.0) {
+      const midX = (a.x + a.w / 2 + (b.x - b.w / 2)) / 2;
+      scene.add(createAlleyShadowPortal(midX, -5.6, gapWidth));
+    }
+  }
+
+  // Portões Torii apenas em posições comprovadamente livres de casas
+  const candidateToriiX = [-44, -9.5, 13.5, 45.5];
+  for (const x of candidateToriiX) {
+    if (isFreeFromHouses(x, 0.5)) {
+      scene.add(createTorii(x));
+    }
+  }
 
   // Lanternas de pedra
   for (let x = -40; x <= 40; x += 10) {
