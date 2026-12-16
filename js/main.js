@@ -24,7 +24,7 @@ const ground = new THREE.Mesh(
 ground.position.y = -0.5;
 scene.add(ground);
 
-// Samurai
+// Samurai + Espada 3D
 const playerMesh = new THREE.Group();
 const playerMat = new THREE.MeshStandardMaterial({ color: 0xef4444 });
 const playerBody = new THREE.Mesh(new THREE.BoxGeometry(1, 1.8, 1), playerMat);
@@ -33,7 +33,17 @@ const frontMarker = new THREE.Mesh(
   new THREE.MeshStandardMaterial({ color: 0xfde047 })
 );
 frontMarker.position.set(0.55, 0.35, 0);
-playerMesh.add(playerBody, frontMarker);
+
+const swordPivot = new THREE.Group();
+swordPivot.position.set(0.45, 0.05, 0.45);
+const swordBlade = new THREE.Mesh(
+  new THREE.BoxGeometry(1.45, 0.08, 0.12),
+  new THREE.MeshStandardMaterial({ color: 0xf4f4f5, metalness: 0.75, roughness: 0.25 })
+);
+swordBlade.position.set(0.72, 0, 0);
+swordPivot.add(swordBlade);
+
+playerMesh.add(playerBody, frontMarker, swordPivot);
 scene.add(playerMesh);
 
 // Inimigo
@@ -64,6 +74,9 @@ btnHitbox.addEventListener('click', handleToggleBoxes);
 
 let gameOver = false;
 
+const ATTACK_DURATION = 0.22;
+const COMBO_WINDOW_DURATION = 0.55;
+
 const playerState = {
   hp: 100,
   facingX: 1,
@@ -71,6 +84,9 @@ const playerState = {
   vy: 0,
   grounded: true,
   attackTime: 0,
+  comboStep: 0,
+  comboWindowTimer: 0,
+  comboQueued: false,
   attackHitApplied: false,
   invuln: 0
 };
@@ -92,6 +108,14 @@ function setPlayerFacing(vx, vz) {
   playerMesh.rotation.y = Math.atan2(-playerState.facingZ, playerState.facingX);
 }
 
+function startComboAttack(step) {
+  playerState.comboStep = step;
+  playerState.attackTime = ATTACK_DURATION;
+  playerState.comboWindowTimer = COMBO_WINDOW_DURATION;
+  playerState.comboQueued = false;
+  playerState.attackHitApplied = false;
+}
+
 function showEnd(title, color) {
   gameOver = true;
   endTitle.textContent = title;
@@ -106,6 +130,9 @@ function resetGame() {
   playerState.vy = 0;
   playerState.grounded = true;
   playerState.attackTime = 0;
+  playerState.comboStep = 0;
+  playerState.comboWindowTimer = 0;
+  playerState.comboQueued = false;
   playerState.attackHitApplied = false;
   playerState.invuln = 0;
   gameOver = false;
@@ -113,6 +140,7 @@ function resetGame() {
   playerMesh.position.set(0, 0.9, 0);
   playerMesh.rotation.set(0, 0, 0);
   playerMesh.scale.set(1, 1, 1);
+  swordPivot.rotation.set(0, 0.2, 0);
 
   enemyState.hp = 100;
   enemyState.facing = -1;
@@ -143,9 +171,35 @@ function triggerJump() {
 }
 
 function triggerAttack() {
-  if (!gameOver && playerState.attackTime <= 0) {
-    playerState.attackTime = 0.22;
-    playerState.attackHitApplied = false;
+  if (gameOver) return;
+
+  if (playerState.attackTime <= 0) {
+    const nextStep = playerState.comboWindowTimer > 0 && playerState.comboStep < 3
+      ? playerState.comboStep + 1
+      : 1;
+    startComboAttack(nextStep);
+  } else if (playerState.comboStep < 3) {
+    playerState.comboQueued = true;
+  }
+}
+
+function updateSwordVisual() {
+  if (playerState.attackTime <= 0) {
+    swordPivot.rotation.set(0, 0.25, 0);
+    return;
+  }
+
+  const progress = 1 - Math.max(0, playerState.attackTime / ATTACK_DURATION);
+
+  if (playerState.comboStep === 1) {
+    swordPivot.rotation.y = -1.1 + progress * 2.2;
+    swordPivot.rotation.z = 0;
+  } else if (playerState.comboStep === 2) {
+    swordPivot.rotation.y = 1.1 - progress * 2.2;
+    swordPivot.rotation.z = 0.25;
+  } else {
+    swordPivot.rotation.y = -1.35 + progress * 2.7;
+    swordPivot.rotation.z = -0.35 + progress * 0.7;
   }
 }
 
@@ -319,11 +373,28 @@ function loop(now) {
 
   if (!gameOver) {
     if (playerState.attackTime > 0) {
-      playerState.attackTime -= dt;
-      playerMesh.scale.x = 1.25;
+      playerState.attackTime = Math.max(0, playerState.attackTime - dt);
+      const scaleX = playerState.comboStep === 3 ? 1.35 : 1.2;
+      playerMesh.scale.x = scaleX;
+
+      if (playerState.attackTime === 0) {
+        if (playerState.comboQueued && playerState.comboStep < 3) {
+          startComboAttack(playerState.comboStep + 1);
+        } else {
+          playerMesh.scale.x = 1;
+        }
+      }
     } else {
       playerMesh.scale.x = 1;
+      if (playerState.comboWindowTimer > 0) {
+        playerState.comboWindowTimer = Math.max(0, playerState.comboWindowTimer - dt);
+        if (playerState.comboWindowTimer === 0) {
+          playerState.comboStep = 0;
+        }
+      }
     }
+
+    updateSwordVisual();
 
     combat.resolveHits({
       playerMesh,
@@ -335,6 +406,7 @@ function loop(now) {
     });
   } else {
     playerMesh.scale.x = 1;
+    swordPivot.rotation.set(0, 0.25, 0);
   }
 
   playerMat.color.setHex(playerState.invuln > 0 ? 0xfca5a5 : 0xef4444);
@@ -349,7 +421,10 @@ function loop(now) {
     enemyMat.color.setHex(enemyState.hp > 0 ? 0xa1a1aa : 0x3f3f46);
   }
 
-  statusText.textContent = `Samurai HP: ${playerState.hp} | Inimigo HP: ${enemyState.hp}`;
+  const comboLabel = playerState.attackTime > 0
+    ? `${playerState.comboStep}/3`
+    : (playerState.comboWindowTimer > 0 && playerState.comboStep > 0 ? `próx ${playerState.comboStep + 1}/3` : '-');
+  statusText.textContent = `Samurai HP: ${playerState.hp} | Inimigo HP: ${enemyState.hp} | Combo: ${comboLabel}`;
 
   camera.position.x = playerMesh.position.x;
   camera.lookAt(playerMesh.position.x, 1.5, 0);
