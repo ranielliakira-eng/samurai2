@@ -28,8 +28,8 @@ const KIND_STATS = {
     damage: 18,
     cooldown: 0.72,
     windup: 0.56,
+    invulnDuration: 0,
     vulnerableOnlyInCooldown: false,
-    invulnDuringWindup: false,
     scale: 0.96,
     boxSize: [0.92, 1.75, 0.92],
     atkSize: [1.38, 1.25, 1.0]
@@ -41,10 +41,10 @@ const KIND_STATS = {
     color: 0x71717a,
     markerColor: 0xf97316,
     damage: 30,
-    cooldown: 1.4,
-    windup: 0.7,
+    cooldown: 0.72,
+    windup: 1.05,
+    invulnDuration: 1.05,
     vulnerableOnlyInCooldown: true,
-    invulnDuringWindup: true,
     scale: 1.2,
     boxSize: [1.14, 2.12, 1.14],
     atkSize: [1.65, 1.5, 1.2]
@@ -148,8 +148,9 @@ export function createEnemySystem(scene) {
       damage: stats.damage,
       cooldownDuration: stats.cooldown,
       windupDuration: stats.windup,
+      invulnDuration: stats.invulnDuration,
+      invulnTimer: 0,
       vulnerableOnlyInCooldown: stats.vulnerableOnlyInCooldown,
-      invulnDuringWindup: stats.invulnDuringWindup,
       boxSize: stats.boxSize,
       atkSize: stats.atkSize,
       facing: initialFacing,
@@ -160,6 +161,7 @@ export function createEnemySystem(scene) {
       deathFinished: false,
       hitApplied: false,
       hitFlash: 0,
+      hurtFeedbackTimer: 0,
       hurtbox,
       hitbox,
       hurtboxHelper,
@@ -172,6 +174,8 @@ export function createEnemySystem(scene) {
     enemy.hp = 0;
     enemy.ai = 'dead';
     enemy.timer = 0;
+    enemy.invulnTimer = 0;
+    enemy.hurtFeedbackTimer = 0;
     enemy.deathTimer = enemy.deathDuration;
     enemy.deathFinished = false;
     enemy.hitbox.makeEmpty();
@@ -219,6 +223,12 @@ export function createEnemySystem(scene) {
       if (enemy.hitFlash > 0) {
         enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
       }
+      if (enemy.invulnTimer > 0) {
+        enemy.invulnTimer = Math.max(0, enemy.invulnTimer - dt);
+      }
+      if (enemy.hurtFeedbackTimer > 0) {
+        enemy.hurtFeedbackTimer = Math.max(0, enemy.hurtFeedbackTimer - dt);
+      }
 
       if (enemy.hp <= 0 || enemy.ai === 'dead') {
         enemy.hitbox.makeEmpty();
@@ -227,7 +237,6 @@ export function createEnemySystem(scene) {
         continue;
       }
 
-      // Queda do telhado ao entrar na cena
       if (enemy.droppingFromRoof) {
         enemy.vy -= 22 * dt;
         enemy.mesh.position.y += enemy.vy * dt;
@@ -251,6 +260,9 @@ export function createEnemySystem(scene) {
         if (dist <= 1.85) {
           enemy.ai = 'windup';
           enemy.timer = enemy.windupDuration;
+          if (enemy.invulnDuration > 0) {
+            enemy.invulnTimer = enemy.invulnDuration;
+          }
         } else {
           enemy.mesh.position.x = THREE.MathUtils.clamp(
             enemy.mesh.position.x + (diffX / dist) * enemy.speedX * dt,
@@ -289,14 +301,16 @@ export function createEnemySystem(scene) {
     for (const enemy of enemies) {
       if (enemy.hitFlash > 0) {
         enemy.mat.color.setHex(0xfde047);
+      } else if (enemy.hurtFeedbackTimer > 0) {
+        // Resposta visual de hurt (sem perda de HP quando bloqueado/imune)
+        enemy.mat.color.setHex(0xfdba74);
       } else if (enemy.hp <= 0 || enemy.ai === 'dead') {
         enemy.mat.color.setHex(0x3f3f46);
-      } else if (enemy.ai === 'windup') {
-        enemy.mat.color.setHex(enemy.invulnDuringWindup ? 0xc084fc : 0xf97316);
+      } else if (enemy.ai === 'windup' || enemy.invulnTimer > 0) {
+        enemy.mat.color.setHex(enemy.invulnDuration > 0 ? 0xc084fc : 0xf97316);
       } else if (enemy.ai === 'attack') {
         enemy.mat.color.setHex(0xdc2626);
       } else if (enemy.vulnerableOnlyInCooldown && enemy.ai === 'cooldown') {
-        // Destaque visual quando o Ronin fica vulnerável durante o cooldown
         enemy.mat.color.setHex(0x38bdf8);
       } else {
         enemy.mat.color.setHex(enemy.baseColor);
