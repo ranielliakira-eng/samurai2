@@ -43,6 +43,8 @@ const KIND_STATS = {
   }
 };
 
+const DEATH_ANIM_DURATION = 0.65;
+
 export function createEnemySystem(scene) {
   const enemies = [];
   let currentWave = 0;
@@ -104,6 +106,9 @@ export function createEnemySystem(scene) {
       facing: initialFacing,
       ai: 'chase',
       timer: 0,
+      deathTimer: 0,
+      deathDuration: DEATH_ANIM_DURATION,
+      deathFinished: false,
       hitApplied: false,
       hitFlash: 0,
       hurtbox,
@@ -111,6 +116,17 @@ export function createEnemySystem(scene) {
       hurtboxHelper,
       hitboxHelper
     };
+  }
+
+  function startEnemyDeath(enemy) {
+    if (enemy.ai === 'dead') return;
+    enemy.hp = 0;
+    enemy.ai = 'dead';
+    enemy.timer = 0;
+    enemy.deathTimer = enemy.deathDuration;
+    enemy.deathFinished = false;
+    enemy.hitbox.makeEmpty();
+    enemy.hitboxHelper.visible = false;
   }
 
   function spawnWave(waveIndex) {
@@ -126,6 +142,27 @@ export function createEnemySystem(scene) {
     spawnWave(0);
   }
 
+  function updateDeathAnimation(enemy, dt) {
+    if (enemy.deathFinished) return;
+
+    enemy.deathTimer = Math.max(0, enemy.deathTimer - dt);
+    const progress = 1 - enemy.deathTimer / enemy.deathDuration;
+    const eased = 1 - Math.pow(1 - progress, 2);
+
+    const fallY = 0.5 * (enemy.mesh.scale.y || 1);
+    enemy.mesh.rotation.z = (Math.PI / 2) * eased;
+    enemy.mesh.position.y = THREE.MathUtils.lerp(enemy.baseY, fallY, eased);
+
+    if (enemy.deathTimer === 0) {
+      enemy.deathFinished = true;
+      enemy.mesh.rotation.z = Math.PI / 2;
+      enemy.mesh.position.y = fallY;
+      enemy.hurtbox.makeEmpty();
+      enemy.hurtboxHelper.visible = false;
+      enemy.mesh.visible = false;
+    }
+  }
+
   function updateEnemies(dt, playerMesh, gameOver) {
     if (gameOver) return;
 
@@ -134,9 +171,10 @@ export function createEnemySystem(scene) {
         enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
       }
 
-      if (enemy.hp <= 0) {
+      if (enemy.hp <= 0 || enemy.ai === 'dead') {
         enemy.hitbox.makeEmpty();
         enemy.hitboxHelper.visible = false;
+        updateDeathAnimation(enemy, dt);
         continue;
       }
 
@@ -191,7 +229,7 @@ export function createEnemySystem(scene) {
     for (const enemy of enemies) {
       if (enemy.hitFlash > 0) {
         enemy.mat.color.setHex(0xfde047);
-      } else if (enemy.hp <= 0) {
+      } else if (enemy.hp <= 0 || enemy.ai === 'dead') {
         enemy.mat.color.setHex(0x3f3f46);
       } else if (enemy.ai === 'windup') {
         enemy.mat.color.setHex(0xf97316);
@@ -204,7 +242,11 @@ export function createEnemySystem(scene) {
   }
 
   function getAliveCount() {
-    return enemies.filter((e) => e.hp > 0).length;
+    return enemies.filter((e) => e.hp > 0 && e.ai !== 'dead').length;
+  }
+
+  function areAllDeathsFinished() {
+    return enemies.every((e) => e.hp > 0 || e.deathFinished);
   }
 
   function getWaveInfo() {
@@ -216,7 +258,9 @@ export function createEnemySystem(scene) {
   }
 
   function advanceWaveIfCleared() {
-    if (getAliveCount() > 0) return 'playing';
+    if (getAliveCount() > 0 || !areAllDeathsFinished()) {
+      return 'playing';
+    }
     if (currentWave + 1 < WAVES.length) {
       spawnWave(currentWave + 1);
       return 'next_wave';
@@ -227,9 +271,11 @@ export function createEnemySystem(scene) {
   return {
     enemies,
     resetWaves,
+    startEnemyDeath,
     updateEnemies,
     updateVisuals,
     getAliveCount,
+    areAllDeathsFinished,
     getWaveInfo,
     advanceWaveIfCleared
   };
