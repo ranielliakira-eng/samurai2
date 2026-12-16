@@ -2,6 +2,7 @@ import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
 import { createCombatSystem } from './combat.js';
 import { buildJapaneseWorld, WORLD_BOUNDS } from './world.js';
 import { createEnemySystem } from './enemies.js';
+import { createHorseMount } from './mount.js';
 
 const scene = new THREE.Scene();
 
@@ -37,10 +38,12 @@ swordPivot.add(swordBlade);
 playerMesh.add(playerBody, frontMarker, swordPivot);
 scene.add(playerMesh);
 
+const horseMount = createHorseMount(scene);
 const enemySystem = createEnemySystem(scene);
 const combat = createCombatSystem(scene);
 
 const btnHitbox = document.getElementById('btn-hitbox');
+const btnMount = document.getElementById('btn-mount');
 const statusText = document.getElementById('status-text');
 const endBanner = document.getElementById('end-banner');
 const endTitle = document.getElementById('end-title');
@@ -70,6 +73,10 @@ const playerState = {
   attackHitApplied: false,
   invuln: 0
 };
+
+function getGroundY() {
+  return horseMount.state.mounted ? 2.15 : 0.9;
+}
 
 function setPlayerFacing(vx, vz) {
   const len = Math.hypot(vx, vz);
@@ -113,6 +120,7 @@ function resetGame() {
   playerMesh.scale.set(1, 1, 1);
   swordPivot.rotation.set(0, 0.2, 0);
 
+  horseMount.resetMount(playerMesh, playerState);
   enemySystem.resetWaves();
   endBanner.classList.remove('show');
 }
@@ -127,8 +135,16 @@ const joyVector = { x: 0, y: 0 };
 
 function triggerJump() {
   if (!gameOver && playerState.grounded) {
-    playerState.vy = 9;
+    playerState.vy = horseMount.state.mounted ? 10.5 : 9;
     playerState.grounded = false;
+  }
+}
+
+function triggerMountToggle() {
+  if (gameOver || playerState.hp <= 0) return;
+  const result = horseMount.toggleMount(playerMesh, playerState);
+  if (result === 'mounted') {
+    setPlayerFacing(playerState.facingX, playerState.facingZ);
   }
 }
 
@@ -163,6 +179,13 @@ function updateSwordVisual() {
     swordPivot.rotation.y = -1.35 + progress * 2.7;
     swordPivot.rotation.z = -0.35 + progress * 0.7;
   }
+}
+
+function updateMountButtonUI() {
+  const ready = horseMount.canMount(playerMesh);
+  btnMount.classList.toggle('ready', ready);
+  btnMount.classList.toggle('mounted', horseMount.state.mounted);
+  btnMount.textContent = horseMount.state.mounted ? 'DESCER' : 'CAVALO';
 }
 
 // --- JOYSTICK VIRTUAL ---
@@ -218,6 +241,14 @@ joyBase.addEventListener('pointercancel', (e) => {
 const btnJump = document.getElementById('btn-jump');
 const btnAttack = document.getElementById('btn-attack');
 
+btnMount.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  btnMount.classList.add('active');
+  triggerMountToggle();
+});
+btnMount.addEventListener('pointerup', () => btnMount.classList.remove('active'));
+btnMount.addEventListener('pointercancel', () => btnMount.classList.remove('active'));
+
 btnJump.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   btnJump.classList.add('active');
@@ -239,6 +270,7 @@ window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'KeyH') handleToggleBoxes();
   if (e.code === 'KeyR') resetGame();
+  if (e.code === 'KeyE' || e.code === 'KeyF') triggerMountToggle();
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerJump();
   if (e.code === 'Space') {
     e.preventDefault();
@@ -276,31 +308,43 @@ function loop(now) {
       setPlayerFacing(dirX, dirZ);
     }
 
+    const moveSpeedX = horseMount.state.mounted ? 7.8 : 6.0;
+    const moveSpeedZ = horseMount.state.mounted ? 5.6 : 4.5;
+
     playerMesh.position.x = THREE.MathUtils.clamp(
-      playerMesh.position.x + dirX * 6 * dt,
+      playerMesh.position.x + dirX * moveSpeedX * dt,
       WORLD_BOUNDS.minX,
       WORLD_BOUNDS.maxX
     );
     playerMesh.position.z = THREE.MathUtils.clamp(
-      playerMesh.position.z + dirZ * 4.5 * dt,
+      playerMesh.position.z + dirZ * moveSpeedZ * dt,
       WORLD_BOUNDS.minZ,
       WORLD_BOUNDS.maxZ
     );
 
+    const floorY = getGroundY();
     if (!playerState.grounded) {
       playerState.vy -= 24 * dt;
       playerMesh.position.y += playerState.vy * dt;
-      if (playerMesh.position.y <= 0.9) {
-        playerMesh.position.y = 0.9;
+      if (playerMesh.position.y <= floorY) {
+        playerMesh.position.y = floorY;
         playerState.vy = 0;
         playerState.grounded = true;
       }
+    } else if (playerMesh.position.y !== floorY && playerState.hp > 0) {
+      playerMesh.position.y = floorY;
     }
 
+    horseMount.syncHorseTransform(playerMesh, playerState);
     enemySystem.updateEnemies(dt, playerMesh, gameOver);
   }
 
-  combat.updateBoxes({ playerMesh, playerState, enemies: enemySystem.enemies });
+  combat.updateBoxes({
+    playerMesh,
+    playerState,
+    enemies: enemySystem.enemies,
+    isMounted: horseMount.state.mounted
+  });
 
   if (!gameOver) {
     playerMesh.scale.set(1, 1, 1);
@@ -324,7 +368,8 @@ function loop(now) {
       playerMesh,
       playerState,
       enemies: enemySystem.enemies,
-      onDefeat: () => showEnd('Fim de Jogo', '#fca5a5')
+      onDefeat: () => showEnd('Fim de Jogo', '#fca5a5'),
+      isMounted: horseMount.state.mounted
     });
 
     if (!gameOver) {
@@ -339,18 +384,22 @@ function loop(now) {
   }
 
   enemySystem.updateVisuals();
+  updateMountButtonUI();
   playerMat.color.setHex(playerState.invuln > 0 ? 0xfca5a5 : 0xef4444);
 
   const waveInfo = enemySystem.getWaveInfo();
   const comboLabel = playerState.attackTime > 0
     ? `${playerState.comboStep}/3`
     : (playerState.comboWindowTimer > 0 && playerState.comboStep > 0 ? `próx ${playerState.comboStep + 1}/3` : '-');
+  const mountLabel = horseMount.state.mounted
+    ? 'Montado'
+    : (horseMount.canMount(playerMesh) ? 'Cavalo perto (E)' : 'A pé');
 
   statusText.textContent =
-    `HP: ${playerState.hp} | Onda: ${waveInfo.currentWave}/${waveInfo.totalWaves} | Inimigos: ${waveInfo.aliveCount} | Combo: ${comboLabel}`;
+    `HP: ${playerState.hp} | Onda: ${waveInfo.currentWave}/${waveInfo.totalWaves} | Inimigos: ${waveInfo.aliveCount} | ${mountLabel} | Combo: ${comboLabel}`;
 
   camera.position.x = playerMesh.position.x;
-  camera.lookAt(playerMesh.position.x, 1.5, 0);
+  camera.lookAt(playerMesh.position.x, horseMount.state.mounted ? 2.1 : 1.5, 0);
   world.sun.position.x = playerMesh.position.x * 0.85 + 8;
 
   renderer.render(scene, camera);
