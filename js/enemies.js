@@ -3,17 +3,17 @@ import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js';
 
 const WAVES = [
   [
-    { spawnType: 'alley', slot: 1, kind: 'ninja' },
+    { spawnType: 'alley', slot: 2, kind: 'ninja' },
     { spawnType: 'roof', slot: 1, kind: 'ninja' }
   ],
   [
-    { spawnType: 'alley', slot: 0, kind: 'ninja' },
-    { spawnType: 'roof', slot: 0, kind: 'ninja' },
-    { spawnType: 'alley', slot: 2, kind: 'ninja' }
+    { spawnType: 'alley', slot: 1, kind: 'ninja' },
+    { spawnType: 'roof', slot: 2, kind: 'ninja' },
+    { spawnType: 'alley', slot: 3, kind: 'ninja' }
   ],
   [
     { spawnType: 'roof', slot: 1, kind: 'ninja' },
-    { spawnType: 'alley', slot: 3, kind: 'ninja' },
+    { spawnType: 'alley', slot: 4, kind: 'ninja' },
     { x: 22, z: 0.0, spawnType: 'road', kind: 'ronin' }
   ]
 ];
@@ -23,7 +23,7 @@ const KIND_STATS = {
     hp: 70,
     speedX: 2.85,
     speedZ: 2.25,
-    color: 0x3f3f46,
+    color: 0x27272a,
     markerColor: 0xef4444,
     damage: 18,
     cooldown: 0.72,
@@ -55,24 +55,29 @@ const DEATH_ANIM_DURATION = 0.65;
 
 function resolveSpawnPosition(spawn) {
   if (spawn.spawnType === 'alley') {
-    const spot = ALLEY_SPAWNS[spawn.slot % ALLEY_SPAWNS.length] || { x: 10, z: -2.5 };
+    const spot = ALLEY_SPAWNS[spawn.slot % ALLEY_SPAWNS.length] || { x: 2.3, z: -2.65 };
     return {
       x: spot.x,
       z: spot.z,
       y: 0.9,
       vy: 0,
-      droppingFromRoof: false
+      vzStep: 3.4,
+      droppingFromRoof: false,
+      emergingFromAlley: true
     };
   }
 
   if (spawn.spawnType === 'roof') {
-    const spot = ROOF_SPAWNS[spawn.slot % ROOF_SPAWNS.length] || { x: 8, z: -1.4, y: 5.2 };
+    const spot = ROOF_SPAWNS[spawn.slot % ROOF_SPAWNS.length] || { x: -3.5, z: -4.1, y: 5.05, targetZ: -1.1 };
     return {
       x: spot.x,
       z: spot.z,
       y: spot.y,
-      vy: -1.5,
-      droppingFromRoof: true
+      targetZ: spot.targetZ,
+      vy: 1.8,
+      vzStep: 3.8,
+      droppingFromRoof: true,
+      emergingFromAlley: false
     };
   }
 
@@ -81,7 +86,9 @@ function resolveSpawnPosition(spawn) {
     z: spawn.z ?? 0,
     y: 0.9,
     vy: 0,
-    droppingFromRoof: false
+    vzStep: 0,
+    droppingFromRoof: false,
+    emergingFromAlley: false
   };
 }
 
@@ -115,11 +122,13 @@ export function createEnemySystem(scene) {
 
     const pos = resolveSpawnPosition(spawn);
     const safeX = THREE.MathUtils.clamp(pos.x, WORLD_BOUNDS.minX + 1.5, WORLD_BOUNDS.maxX - 1.5);
-    const safeZ = THREE.MathUtils.clamp(pos.z, WORLD_BOUNDS.minZ + 0.25, WORLD_BOUNDS.maxZ - 0.25);
     const baseY = 0.9 * stats.scale;
     const startY = pos.droppingFromRoof ? Math.max(baseY, pos.y) : baseY;
+    const startZ = pos.droppingFromRoof
+      ? pos.z
+      : THREE.MathUtils.clamp(pos.z, WORLD_BOUNDS.minZ - 0.3, WORLD_BOUNDS.maxZ - 0.25);
 
-    group.position.set(safeX, startY, safeZ);
+    group.position.set(safeX, startY, startZ);
     scene.add(group);
 
     const hurtbox = new THREE.Box3();
@@ -139,7 +148,10 @@ export function createEnemySystem(scene) {
       mat,
       baseY,
       vy: pos.vy,
+      vzStep: pos.vzStep,
+      targetZ: pos.targetZ ?? -1.2,
       droppingFromRoof: pos.droppingFromRoof,
+      emergingFromAlley: pos.emergingFromAlley,
       hp: stats.hp,
       maxHp: stats.hp,
       speedX: stats.speedX,
@@ -237,14 +249,33 @@ export function createEnemySystem(scene) {
         continue;
       }
 
+      // Salto do telhado da casa para dentro da pista
       if (enemy.droppingFromRoof) {
-        enemy.vy -= 22 * dt;
+        enemy.vy -= 24 * dt;
         enemy.mesh.position.y += enemy.vy * dt;
+        enemy.mesh.position.z = Math.min(enemy.targetZ, enemy.mesh.position.z + enemy.vzStep * dt);
+
         if (enemy.mesh.position.y <= enemy.baseY) {
           enemy.mesh.position.y = enemy.baseY;
+          enemy.mesh.position.z = THREE.MathUtils.clamp(
+            enemy.mesh.position.z,
+            WORLD_BOUNDS.minZ + 0.25,
+            WORLD_BOUNDS.maxZ - 0.25
+          );
           enemy.vy = 0;
           enemy.droppingFromRoof = false;
         }
+        continue;
+      }
+
+      // Avanço rápido da viela sombria para dentro da pista
+      if (enemy.emergingFromAlley) {
+        enemy.mesh.position.z += enemy.vzStep * dt;
+        if (enemy.mesh.position.z >= WORLD_BOUNDS.minZ + 0.35) {
+          enemy.mesh.position.z = WORLD_BOUNDS.minZ + 0.35;
+          enemy.emergingFromAlley = false;
+        }
+        continue;
       }
 
       const diffX = playerMesh.position.x - enemy.mesh.position.x;
@@ -302,7 +333,6 @@ export function createEnemySystem(scene) {
       if (enemy.hitFlash > 0) {
         enemy.mat.color.setHex(0xfde047);
       } else if (enemy.hurtFeedbackTimer > 0) {
-        // Resposta visual de hurt (sem perda de HP quando bloqueado/imune)
         enemy.mat.color.setHex(0xfdba74);
       } else if (enemy.hp <= 0 || enemy.ai === 'dead') {
         enemy.mat.color.setHex(0x3f3f46);
@@ -312,6 +342,9 @@ export function createEnemySystem(scene) {
         enemy.mat.color.setHex(0xdc2626);
       } else if (enemy.vulnerableOnlyInCooldown && enemy.ai === 'cooldown') {
         enemy.mat.color.setHex(0x38bdf8);
+      } else if (enemy.emergingFromAlley) {
+        // Tom bem escuro ao sair da viela para reforçar o efeito de vir do escuro
+        enemy.mat.color.setHex(0x18181b);
       } else {
         enemy.mat.color.setHex(enemy.baseColor);
       }
