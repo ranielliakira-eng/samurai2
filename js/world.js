@@ -27,24 +27,24 @@ function createTorii(xPosition) {
 
   const pillarGeo = new THREE.CylinderGeometry(0.24, 0.28, 5.4, 12);
   const leftPillar = new THREE.Mesh(pillarGeo, vermilionMat);
-  leftPillar.position.set(0, 2.7, -4.2);
+  leftPillar.position.set(0, 2.7, -4.0);
 
   const rightPillar = new THREE.Mesh(pillarGeo, vermilionMat);
-  rightPillar.position.set(0, 2.7, 4.2);
+  rightPillar.position.set(0, 2.7, 4.0);
 
   const baseGeo = new THREE.CylinderGeometry(0.32, 0.34, 0.5, 12);
   const leftBase = new THREE.Mesh(baseGeo, darkWoodMat);
-  leftBase.position.set(0, 0.25, -4.2);
+  leftBase.position.set(0, 0.25, -4.0);
   const rightBase = new THREE.Mesh(baseGeo, darkWoodMat);
-  rightBase.position.set(0, 0.25, 4.2);
+  rightBase.position.set(0, 0.25, 4.0);
 
-  const lowerBeam = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 9.6), vermilionMat);
+  const lowerBeam = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 9.2), vermilionMat);
   lowerBeam.position.set(0, 4.1, 0);
 
-  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 10.8), vermilionMat);
+  const topBeam = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 10.4), vermilionMat);
   topBeam.position.set(0, 5.25, 0);
 
-  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 11.2), darkWoodMat);
+  const roofCap = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.22, 10.8), darkWoodMat);
   roofCap.position.set(0, 5.52, 0);
 
   torii.add(leftPillar, rightPillar, leftBase, rightBase, lowerBeam, topBeam, roofCap);
@@ -58,20 +58,17 @@ function createJapaneseHouse(xPosition, zPosition, width = 7.2, hasAlleyGap = fa
   const timberMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.75 });
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.7 });
 
-  // Corpo principal da casa (fora da pista jogável Z <= -3.7)
   const wallHeight = 3.4;
   const wallDepth = 4.6;
   const body = new THREE.Mesh(new THREE.BoxGeometry(width, wallHeight, wallDepth), wallMat);
   body.position.set(0, wallHeight / 2, 0);
 
-  // Vigas horizontais e verticais em madeira escura
   const trimFront = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.18, 0.14), timberMat);
   trimFront.position.set(0, 1.3, wallDepth / 2 + 0.04);
 
   const trimTop = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.2, 0.14), timberMat);
   trimTop.position.set(0, wallHeight - 0.1, wallDepth / 2 + 0.04);
 
-  // Telhado inclinado estilizado (prisma triangular alongado em X)
   const roofShape = new THREE.Shape();
   roofShape.moveTo(-wallDepth / 2 - 0.55, 0);
   roofShape.lineTo(wallDepth / 2 + 0.55, 0);
@@ -82,7 +79,6 @@ function createJapaneseHouse(xPosition, zPosition, width = 7.2, hasAlleyGap = fa
     depth: width + 0.7,
     bevelEnabled: false
   });
-  // Extrude cria ao longo de +Z; rotaciona para alinhar com +X
   roofGeo.rotateY(Math.PI / 2);
   roofGeo.translate(-(width + 0.7) / 2, wallHeight, 0);
 
@@ -90,7 +86,6 @@ function createJapaneseHouse(xPosition, zPosition, width = 7.2, hasAlleyGap = fa
 
   house.add(body, trimFront, trimTop, roof);
 
-  // Marcador visual de viela estreita na lateral quando solicitado
   if (hasAlleyGap) {
     const alleyPost = new THREE.Mesh(new THREE.BoxGeometry(0.32, wallHeight + 0.6, 0.4), timberMat);
     alleyPost.position.set(width / 2 + 0.9, (wallHeight + 0.6) / 2, wallDepth / 2 - 0.2);
@@ -145,7 +140,6 @@ export function buildJapaneseWorld(scene) {
   const spanX = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX + 6;
   const centerX = (WORLD_BOUNDS.minX + WORLD_BOUNDS.maxX) / 2;
 
-  // Chão principal ampliado
   const ground = new THREE.Mesh(
     new THREE.BoxGeometry(spanX, 1, 7.6),
     new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.92 })
@@ -153,7 +147,6 @@ export function buildJapaneseWorld(scene) {
   ground.position.set(centerX, -0.5, 0);
   scene.add(ground);
 
-  // Meio-fios da pista
   const curbMat = new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.85 });
   const backCurb = new THREE.Mesh(new THREE.BoxGeometry(spanX, 0.35, 0.6), curbMat);
   backCurb.position.set(centerX, 0.15, -3.55);
@@ -161,7 +154,6 @@ export function buildJapaneseWorld(scene) {
   frontCurb.position.set(centerX, 0.1, 3.55);
   scene.add(backCurb, frontCurb);
 
-  // Muros laterais nas pontas esquerda e direita
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.85 });
   const leftWall = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.6, 8.2), wallMat);
   leftWall.position.set(WORLD_BOUNDS.minX - 1.5, 1.3, 0);
@@ -169,7 +161,7 @@ export function buildJapaneseWorld(scene) {
   rightWall.position.set(WORLD_BOUNDS.maxX + 1.5, 1.3, 0);
   scene.add(leftWall, rightWall);
 
-  // Casas japonesas ao longo da vila (deixando espaços de vielas entre elas)
+  // Casas japonesas ao longo da vila
   const houseConfigs = [
     { x: -34, z: -6.2, w: 8.0, alley: true },
     { x: -16, z: -6.2, w: 7.4, alley: true },
@@ -181,8 +173,8 @@ export function buildJapaneseWorld(scene) {
     scene.add(createJapaneseHouse(cfg.x, cfg.z, cfg.w, cfg.alley));
   }
 
-  // Portões Torii ao longo da estrada ampliada
-  [-36, -18, 0, 18, 36].forEach((x) => {
+  // Portões Torii posicionados nos vãos livres entre as casas e nas pontas
+  [-42, -25, -3, 15, 32, 45].forEach((x) => {
     scene.add(createTorii(x));
   });
 
