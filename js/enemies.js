@@ -28,7 +28,7 @@ const KIND_STATS = {
     damage: 18,
     cooldown: 0.72,
     windup: 0.56,
-    immuneToHurtDamage: false,
+    vulnerableOnlyInCooldown: false,
     invulnDuringWindup: false,
     scale: 0.96,
     boxSize: [0.92, 1.75, 0.92],
@@ -43,7 +43,7 @@ const KIND_STATS = {
     damage: 30,
     cooldown: 1.4,
     windup: 0.7,
-    immuneToHurtDamage: true,
+    vulnerableOnlyInCooldown: true,
     invulnDuringWindup: true,
     scale: 1.2,
     boxSize: [1.14, 2.12, 1.14],
@@ -124,7 +124,7 @@ export function createEnemySystem(scene) {
 
     const hurtbox = new THREE.Box3();
     const hitbox = new THREE.Box3();
-    const hurtboxHelper = new THREE.Box3Helper(hurtbox, stats.immuneToHurtDamage ? 0xf97316 : 0x38bdf8);
+    const hurtboxHelper = new THREE.Box3Helper(hurtbox, stats.vulnerableOnlyInCooldown ? 0xf97316 : 0x38bdf8);
     const hitboxHelper = new THREE.Box3Helper(hitbox, 0xfacc15);
     hitboxHelper.visible = false;
     scene.add(hurtboxHelper, hitboxHelper);
@@ -148,7 +148,7 @@ export function createEnemySystem(scene) {
       damage: stats.damage,
       cooldownDuration: stats.cooldown,
       windupDuration: stats.windup,
-      immuneToHurtDamage: stats.immuneToHurtDamage,
+      vulnerableOnlyInCooldown: stats.vulnerableOnlyInCooldown,
       invulnDuringWindup: stats.invulnDuringWindup,
       boxSize: stats.boxSize,
       atkSize: stats.atkSize,
@@ -292,10 +292,12 @@ export function createEnemySystem(scene) {
       } else if (enemy.hp <= 0 || enemy.ai === 'dead') {
         enemy.mat.color.setHex(0x3f3f46);
       } else if (enemy.ai === 'windup') {
-        // Destaque visual no carregamento (especialmente quando o Ronin está invulnerável)
         enemy.mat.color.setHex(enemy.invulnDuringWindup ? 0xc084fc : 0xf97316);
       } else if (enemy.ai === 'attack') {
         enemy.mat.color.setHex(0xdc2626);
+      } else if (enemy.vulnerableOnlyInCooldown && enemy.ai === 'cooldown') {
+        // Destaque visual quando o Ronin fica vulnerável durante o cooldown
+        enemy.mat.color.setHex(0x38bdf8);
       } else {
         enemy.mat.color.setHex(enemy.baseColor);
       }
