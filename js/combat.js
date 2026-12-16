@@ -58,16 +58,24 @@ export function createCombatSystem(scene) {
       swordBoxHelper.visible = false;
     }
 
-    // Hurtboxes e hitboxes de cada inimigo
+    // Hurtboxes e hitboxes de cada inimigo vivo
     for (const enemy of enemies) {
+      if (enemy.hp <= 0 || enemy.ai === 'dead' || enemy.deathFinished) {
+        enemy.hurtbox.makeEmpty();
+        enemy.hurtboxHelper.visible = false;
+        enemy.hitbox.makeEmpty();
+        enemy.hitboxHelper.visible = false;
+        continue;
+      }
+
       const [bw, bh, bd] = enemy.boxSize;
       enemy.hurtbox.setFromCenterAndSize(
         new THREE.Vector3(enemy.mesh.position.x, enemy.mesh.position.y, enemy.mesh.position.z),
         new THREE.Vector3(bw, bh, bd)
       );
-      enemy.hurtboxHelper.visible = showBoxes && enemy.hp > 0;
+      enemy.hurtboxHelper.visible = showBoxes;
 
-      if (enemy.ai === 'attack' && enemy.hp > 0) {
+      if (enemy.ai === 'attack') {
         const [aw, ah, ad] = enemy.atkSize;
         const reach = aw;
         const centerX = enemy.mesh.position.x + enemy.facing * (bw * 0.5 + reach * 0.5);
@@ -83,7 +91,7 @@ export function createCombatSystem(scene) {
     }
   }
 
-  function resolveHits({ playerMesh, playerState, enemies, onDefeat, isMounted = false }) {
+  function resolveHits({ playerMesh, playerState, enemies, onEnemyDefeated, onDefeat, isMounted = false }) {
     const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
     const mountKnockBonus = isMounted ? 0.55 : 0;
 
@@ -92,7 +100,7 @@ export function createCombatSystem(scene) {
       let hitSomeone = false;
 
       for (const enemy of enemies) {
-        if (enemy.hp > 0 && swordHitbox.intersectsBox(enemy.hurtbox)) {
+        if (enemy.hp > 0 && enemy.ai !== 'dead' && swordHitbox.intersectsBox(enemy.hurtbox)) {
           hitSomeone = true;
           enemy.hp = Math.max(0, enemy.hp - cfg.damage);
           enemy.hitFlash = playerState.comboStep === 3 ? 0.24 : 0.16;
@@ -102,11 +110,8 @@ export function createCombatSystem(scene) {
             WORLD_BOUNDS.maxX
           );
 
-          if (enemy.hp === 0) {
-            enemy.mesh.rotation.z = Math.PI / 2;
-            enemy.mesh.position.y = 0.5;
-            enemy.hitbox.makeEmpty();
-            enemy.hitboxHelper.visible = false;
+          if (enemy.hp === 0 && typeof onEnemyDefeated === 'function') {
+            onEnemyDefeated(enemy);
           }
         }
       }
