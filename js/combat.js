@@ -100,9 +100,10 @@ export function createCombatSystem(scene) {
         if (enemy.hp > 0 && enemy.ai !== 'dead' && swordHitbox.intersectsBox(enemy.hurtbox)) {
           hitSomeone = true;
 
-          // Ronin fica invulnerável ao carregar o ataque (windup) e não toma dano de hurt
+          // Ronin fica invulnerável durante windup e só toma dano durante cooldown
           const isInvulnWindup = enemy.invulnDuringWindup && enemy.ai === 'windup';
-          if (isInvulnWindup || enemy.immuneToHurtDamage) {
+          const blockedByCooldownRule = enemy.vulnerableOnlyInCooldown && enemy.ai !== 'cooldown';
+          if (isInvulnWindup || blockedByCooldownRule) {
             continue;
           }
 
