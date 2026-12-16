@@ -37,7 +37,6 @@ export function createCombatSystem(scene) {
     );
     playerBoxHelper.visible = showBoxes && playerState.hp > 0;
 
-    // Hitbox do Samurai acompanhando o golpe atual e a direção para onde ele olha
     if (playerState.attackTime > 0 && playerState.hp > 0) {
       const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
       const mountReachBonus = isMounted ? 0.25 : 0;
@@ -58,7 +57,6 @@ export function createCombatSystem(scene) {
       swordBoxHelper.visible = false;
     }
 
-    // Hurtboxes e hitboxes de cada inimigo vivo
     for (const enemy of enemies) {
       if (enemy.hp <= 0 || enemy.ai === 'dead' || enemy.deathFinished) {
         enemy.hurtbox.makeEmpty();
@@ -95,13 +93,19 @@ export function createCombatSystem(scene) {
     const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
     const mountKnockBonus = isMounted ? 0.55 : 0;
 
-    // Golpe do Samurai -> Hurtboxes dos inimigos (sem dano por contato)
     if (playerState.attackTime > 0 && !playerState.attackHitApplied) {
       let hitSomeone = false;
 
       for (const enemy of enemies) {
         if (enemy.hp > 0 && enemy.ai !== 'dead' && swordHitbox.intersectsBox(enemy.hurtbox)) {
           hitSomeone = true;
+
+          // Ronin fica invulnerável ao carregar o ataque (windup) e não toma dano de hurt
+          const isInvulnWindup = enemy.invulnDuringWindup && enemy.ai === 'windup';
+          if (isInvulnWindup || enemy.immuneToHurtDamage) {
+            continue;
+          }
+
           enemy.hp = Math.max(0, enemy.hp - cfg.damage);
           enemy.hitFlash = playerState.comboStep === 3 ? 0.24 : 0.16;
           enemy.mesh.position.x = THREE.MathUtils.clamp(
@@ -121,7 +125,6 @@ export function createCombatSystem(scene) {
       }
     }
 
-    // Golpes dos inimigos -> Hurtbox do Samurai
     if (playerState.invuln <= 0 && playerState.hp > 0) {
       for (const enemy of enemies) {
         if (enemy.ai === 'attack' && !enemy.hitApplied && enemy.hitbox.intersectsBox(playerHurtbox)) {
