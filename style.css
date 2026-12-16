@@ -135,7 +135,7 @@ body {
 .action-buttons {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   pointer-events: auto;
   touch-action: none;
 }
@@ -159,6 +159,24 @@ body {
 .action-btn.active {
   transform: scale(0.94);
   border-color: #f97316;
+}
+
+.btn-mount {
+  width: 68px;
+  height: 68px;
+  font-size: 11px;
+  background: rgba(120, 53, 15, 0.92);
+  border-color: #fbbf24;
+}
+
+.btn-mount.ready {
+  background: rgba(217, 119, 6, 0.96);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.65);
+}
+
+.btn-mount.mounted {
+  background: rgba(22, 163, 74, 0.94);
+  border-color: #86efac;
 }
 
 .btn-attack {
