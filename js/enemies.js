@@ -1,0 +1,236 @@
+import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+import { WORLD_BOUNDS } from './world.js';
+
+const WAVES = [
+  [
+    { x: 7, z: -0.6, kind: 'soldier' },
+    { x: 11, z: 0.9, kind: 'soldier' }
+  ],
+  [
+    { x: -10, z: -0.8, kind: 'soldier' },
+    { x: 9, z: 0.5, kind: 'soldier' },
+    { x: 14, z: -0.9, kind: 'soldier' }
+  ],
+  [
+    { x: -11, z: 0.7, kind: 'soldier' },
+    { x: 10, z: -0.7, kind: 'soldier' },
+    { x: 15, z: 0.0, kind: 'ronin' }
+  ]
+];
+
+const KIND_STATS = {
+  soldier: {
+    hp: 75,
+    speedX: 2.25,
+    speedZ: 1.75,
+    color: 0xa1a1aa,
+    markerColor: 0x38bdf8,
+    damage: 18,
+    scale: 1,
+    boxSize: [0.95, 1.8, 0.95],
+    atkSize: [1.35, 1.25, 1.0]
+  },
+  ronin: {
+    hp: 140,
+    speedX: 2.55,
+    speedZ: 2.0,
+    color: 0x71717a,
+    markerColor: 0xf97316,
+    damage: 28,
+    scale: 1.18,
+    boxSize: [1.12, 2.1, 1.12],
+    atkSize: [1.6, 1.5, 1.2]
+  }
+};
+
+export function createEnemySystem(scene) {
+  const enemies = [];
+  let currentWave = 0;
+
+  function clearEnemies() {
+    while (enemies.length > 0) {
+      const item = enemies.pop();
+      scene.remove(item.mesh);
+      if (item.hurtboxHelper) scene.remove(item.hurtboxHelper);
+      if (item.hitboxHelper) scene.remove(item.hitboxHelper);
+    }
+  }
+
+  function createEnemyEntity(spawn) {
+    const stats = KIND_STATS[spawn.kind] || KIND_STATS.soldier;
+    const group = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: stats.color });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.8, 1), mat);
+    const marker = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.22, 0.38),
+      new THREE.MeshStandardMaterial({ color: stats.markerColor })
+    );
+    marker.position.set(0.55, 0.35, 0);
+
+    group.add(body, marker);
+    group.scale.setScalar(stats.scale);
+
+    const safeX = THREE.MathUtils.clamp(spawn.x, WORLD_BOUNDS.minX + 1.5, WORLD_BOUNDS.maxX - 1.5);
+    const safeZ = THREE.MathUtils.clamp(spawn.z, WORLD_BOUNDS.minZ + 0.3, WORLD_BOUNDS.maxZ - 0.3);
+    const baseY = 0.9 * stats.scale;
+
+    group.position.set(safeX, baseY, safeZ);
+    scene.add(group);
+
+    const hurtbox = new THREE.Box3();
+    const hitbox = new THREE.Box3();
+    const hurtboxHelper = new THREE.Box3Helper(hurtbox, 0x38bdf8);
+    const hitboxHelper = new THREE.Box3Helper(hitbox, 0xfacc15);
+    hitboxHelper.visible = false;
+    scene.add(hurtboxHelper, hitboxHelper);
+
+    const initialFacing = safeX >= 0 ? -1 : 1;
+    group.rotation.y = initialFacing === 1 ? 0 : Math.PI;
+
+    return {
+      kind: spawn.kind,
+      mesh: group,
+      mat,
+      baseY,
+      hp: stats.hp,
+      maxHp: stats.hp,
+      speedX: stats.speedX,
+      speedZ: stats.speedZ,
+      baseColor: stats.color,
+      damage: stats.damage,
+      boxSize: stats.boxSize,
+      atkSize: stats.atkSize,
+      facing: initialFacing,
+      ai: 'chase',
+      timer: 0,
+      hitApplied: false,
+      hitFlash: 0,
+      hurtbox,
+      hitbox,
+      hurtboxHelper,
+      hitboxHelper
+    };
+  }
+
+  function spawnWave(waveIndex) {
+    clearEnemies();
+    currentWave = waveIndex;
+    const list = WAVES[waveIndex] || [];
+    for (const spawn of list) {
+      enemies.push(createEnemyEntity(spawn));
+    }
+  }
+
+  function resetWaves() {
+    spawnWave(0);
+  }
+
+  function updateEnemies(dt, playerMesh, gameOver) {
+    if (gameOver) return;
+
+    for (const enemy of enemies) {
+      if (enemy.hitFlash > 0) {
+        enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
+      }
+
+      if (enemy.hp <= 0) {
+        enemy.hitbox.makeEmpty();
+        enemy.hitboxHelper.visible = false;
+        continue;
+      }
+
+      const diffX = playerMesh.position.x - enemy.mesh.position.x;
+      const diffZ = playerMesh.position.z - enemy.mesh.position.z;
+      const dist = Math.hypot(diffX, diffZ);
+
+      if (enemy.ai === 'chase') {
+        if (Math.abs(diffX) > 0.1) {
+          enemy.facing = diffX >= 0 ? 1 : -1;
+          enemy.mesh.rotation.y = enemy.facing === 1 ? 0 : Math.PI;
+        }
+
+        if (dist <= 1.85) {
+          enemy.ai = 'windup';
+          enemy.timer = enemy.kind === 'ronin' ? 0.55 : 0.68;
+        } else {
+          enemy.mesh.position.x = THREE.MathUtils.clamp(
+            enemy.mesh.position.x + (diffX / dist) * enemy.speedX * dt,
+            WORLD_BOUNDS.minX,
+            WORLD_BOUNDS.maxX
+          );
+          enemy.mesh.position.z = THREE.MathUtils.clamp(
+            enemy.mesh.position.z + (diffZ / dist) * enemy.speedZ * dt,
+            WORLD_BOUNDS.minZ,
+            WORLD_BOUNDS.maxZ
+          );
+        }
+      } else if (enemy.ai === 'windup') {
+        enemy.timer -= dt;
+        if (enemy.timer <= 0) {
+          enemy.ai = 'attack';
+          enemy.timer = 0.24;
+          enemy.hitApplied = false;
+        }
+      } else if (enemy.ai === 'attack') {
+        enemy.timer -= dt;
+        if (enemy.timer <= 0) {
+          enemy.ai = 'cooldown';
+          enemy.timer = enemy.kind === 'ronin' ? 0.55 : 0.72;
+        }
+      } else if (enemy.ai === 'cooldown') {
+        enemy.timer -= dt;
+        if (enemy.timer <= 0) {
+          enemy.ai = 'chase';
+        }
+      }
+    }
+  }
+
+  function updateVisuals() {
+    for (const enemy of enemies) {
+      if (enemy.hitFlash > 0) {
+        enemy.mat.color.setHex(0xfde047);
+      } else if (enemy.hp <= 0) {
+        enemy.mat.color.setHex(0x3f3f46);
+      } else if (enemy.ai === 'windup') {
+        enemy.mat.color.setHex(0xf97316);
+      } else if (enemy.ai === 'attack') {
+        enemy.mat.color.setHex(0xdc2626);
+      } else {
+        enemy.mat.color.setHex(enemy.baseColor);
+      }
+    }
+  }
+
+  function getAliveCount() {
+    return enemies.filter((e) => e.hp > 0).length;
+  }
+
+  function getWaveInfo() {
+    return {
+      currentWave: currentWave + 1,
+      totalWaves: WAVES.length,
+      aliveCount: getAliveCount()
+    };
+  }
+
+  function advanceWaveIfCleared() {
+    if (getAliveCount() > 0) return 'playing';
+    if (currentWave + 1 < WAVES.length) {
+      spawnWave(currentWave + 1);
+      return 'next_wave';
+    }
+    return 'all_cleared';
+  }
+
+  return {
+    enemies,
+    resetWaves,
+    updateEnemies,
+    updateVisuals,
+    getAliveCount,
+    getWaveInfo,
+    advanceWaveIfCleared
+  };
+}
