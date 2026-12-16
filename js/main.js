@@ -1,6 +1,7 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
 import { createCombatSystem } from './combat.js';
 import { buildJapaneseWorld, WORLD_BOUNDS } from './world.js';
+import { createEnemySystem } from './enemies.js';
 
 const scene = new THREE.Scene();
 
@@ -12,7 +13,6 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 
-// Monta o cenário japonês e recupera o sol para acompanhar suavemente o horizonte
 const world = buildJapaneseWorld(scene);
 
 // Samurai + Espada 3D
@@ -37,18 +37,7 @@ swordPivot.add(swordBlade);
 playerMesh.add(playerBody, frontMarker, swordPivot);
 scene.add(playerMesh);
 
-// Inimigo
-const enemyMesh = new THREE.Group();
-const enemyMat = new THREE.MeshStandardMaterial({ color: 0xa1a1aa });
-const enemyBody = new THREE.Mesh(new THREE.BoxGeometry(1, 1.8, 1), enemyMat);
-const enemyMarker = new THREE.Mesh(
-  new THREE.BoxGeometry(0.32, 0.22, 0.38),
-  new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
-);
-enemyMarker.position.set(0.55, 0.35, 0);
-enemyMesh.add(enemyBody, enemyMarker);
-scene.add(enemyMesh);
-
+const enemySystem = createEnemySystem(scene);
 const combat = createCombatSystem(scene);
 
 const btnHitbox = document.getElementById('btn-hitbox');
@@ -80,15 +69,6 @@ const playerState = {
   comboQueued: false,
   attackHitApplied: false,
   invuln: 0
-};
-
-const enemyState = {
-  hp: 100,
-  facing: -1,
-  ai: 'chase',
-  timer: 0,
-  hitApplied: false,
-  hitFlash: 0
 };
 
 function setPlayerFacing(vx, vz) {
@@ -133,16 +113,7 @@ function resetGame() {
   playerMesh.scale.set(1, 1, 1);
   swordPivot.rotation.set(0, 0.2, 0);
 
-  enemyState.hp = 100;
-  enemyState.facing = -1;
-  enemyState.ai = 'chase';
-  enemyState.timer = 0;
-  enemyState.hitApplied = false;
-  enemyState.hitFlash = 0;
-
-  enemyMesh.position.set(6, 0.9, 0);
-  enemyMesh.rotation.set(0, Math.PI, 0);
-
+  enemySystem.resetWaves();
   endBanner.classList.remove('show');
 }
 
@@ -289,7 +260,6 @@ function loop(now) {
   last = now;
 
   if (playerState.invuln > 0) playerState.invuln = Math.max(0, playerState.invuln - dt);
-  if (enemyState.hitFlash > 0) enemyState.hitFlash = Math.max(0, enemyState.hitFlash - dt);
 
   if (!gameOver) {
     let dirX = 0;
@@ -327,56 +297,10 @@ function loop(now) {
       }
     }
 
-    // IA simples do Inimigo dentro dos limites da pista
-    if (enemyState.hp > 0) {
-      const diffX = playerMesh.position.x - enemyMesh.position.x;
-      const diffZ = playerMesh.position.z - enemyMesh.position.z;
-      const dist = Math.hypot(diffX, diffZ);
-
-      if (enemyState.ai === 'chase') {
-        if (Math.abs(diffX) > 0.1) {
-          enemyState.facing = diffX >= 0 ? 1 : -1;
-          enemyMesh.rotation.y = enemyState.facing === 1 ? 0 : Math.PI;
-        }
-
-        if (dist <= 1.75) {
-          enemyState.ai = 'windup';
-          enemyState.timer = 0.65;
-        } else {
-          enemyMesh.position.x = THREE.MathUtils.clamp(
-            enemyMesh.position.x + (diffX / dist) * 2.3 * dt,
-            WORLD_BOUNDS.minX,
-            WORLD_BOUNDS.maxX
-          );
-          enemyMesh.position.z = THREE.MathUtils.clamp(
-            enemyMesh.position.z + (diffZ / dist) * 1.8 * dt,
-            WORLD_BOUNDS.minZ,
-            WORLD_BOUNDS.maxZ
-          );
-        }
-      } else if (enemyState.ai === 'windup') {
-        enemyState.timer -= dt;
-        if (enemyState.timer <= 0) {
-          enemyState.ai = 'attack';
-          enemyState.timer = 0.24;
-          enemyState.hitApplied = false;
-        }
-      } else if (enemyState.ai === 'attack') {
-        enemyState.timer -= dt;
-        if (enemyState.timer <= 0) {
-          enemyState.ai = 'cooldown';
-          enemyState.timer = 0.7;
-        }
-      } else if (enemyState.ai === 'cooldown') {
-        enemyState.timer -= dt;
-        if (enemyState.timer <= 0) {
-          enemyState.ai = 'chase';
-        }
-      }
-    }
+    enemySystem.updateEnemies(dt, playerMesh, gameOver);
   }
 
-  combat.updateBoxes({ playerMesh, playerState, enemyMesh, enemyState });
+  combat.updateBoxes({ playerMesh, playerState, enemies: enemySystem.enemies });
 
   if (!gameOver) {
     if (playerState.attackTime > 0) {
@@ -406,32 +330,31 @@ function loop(now) {
     combat.resolveHits({
       playerMesh,
       playerState,
-      enemyMesh,
-      enemyState,
-      onVictory: () => showEnd('Vitória!', '#fde047'),
+      enemies: enemySystem.enemies,
       onDefeat: () => showEnd('Fim de Jogo', '#fca5a5')
     });
+
+    if (!gameOver) {
+      const waveStatus = enemySystem.advanceWaveIfCleared();
+      if (waveStatus === 'all_cleared') {
+        showEnd('Vitória! Todas as ondas derrotadas', '#fde047');
+      }
+    }
   } else {
     playerMesh.scale.x = 1;
     swordPivot.rotation.set(0, 0.25, 0);
   }
 
+  enemySystem.updateVisuals();
   playerMat.color.setHex(playerState.invuln > 0 ? 0xfca5a5 : 0xef4444);
 
-  if (enemyState.hitFlash > 0) {
-    enemyMat.color.setHex(0xfde047);
-  } else if (enemyState.ai === 'windup') {
-    enemyMat.color.setHex(0xf97316);
-  } else if (enemyState.ai === 'attack') {
-    enemyMat.color.setHex(0xdc2626);
-  } else {
-    enemyMat.color.setHex(enemyState.hp > 0 ? 0xa1a1aa : 0x3f3f46);
-  }
-
+  const waveInfo = enemySystem.getWaveInfo();
   const comboLabel = playerState.attackTime > 0
     ? `${playerState.comboStep}/3`
     : (playerState.comboWindowTimer > 0 && playerState.comboStep > 0 ? `próx ${playerState.comboStep + 1}/3` : '-');
-  statusText.textContent = `Samurai HP: ${playerState.hp} | Inimigo HP: ${enemyState.hp} | Combo: ${comboLabel}`;
+
+  statusText.textContent =
+    `HP: ${playerState.hp} | Onda: ${waveInfo.currentWave}/${waveInfo.totalWaves} | Inimigos: ${waveInfo.aliveCount} | Combo: ${comboLabel}`;
 
   camera.position.x = playerMesh.position.x;
   camera.lookAt(playerMesh.position.x, 1.5, 0);
