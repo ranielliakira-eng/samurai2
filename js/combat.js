@@ -1,4 +1,5 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+import { WORLD_BOUNDS } from './world.js';
 
 const COMBO_CONFIG = {
   1: { reach: 1.5, sizeX: 1.5, sizeY: 1.35, sizeZ: 1.1, damage: 25, knockback: 1.2 },
@@ -8,18 +9,12 @@ const COMBO_CONFIG = {
 
 export function createCombatSystem(scene) {
   const playerHurtbox = new THREE.Box3();
-  const enemyHurtbox = new THREE.Box3();
   const swordHitbox = new THREE.Box3();
-  const enemyHitbox = new THREE.Box3();
 
   const playerBoxHelper = new THREE.Box3Helper(playerHurtbox, 0x22c55e); // verde
-  const enemyBoxHelper = new THREE.Box3Helper(enemyHurtbox, 0x38bdf8);   // azul
   const swordBoxHelper = new THREE.Box3Helper(swordHitbox, 0xef4444);   // vermelho
-  const enemyAtkHelper = new THREE.Box3Helper(enemyHitbox, 0xfacc15);   // amarelo
-
   swordBoxHelper.visible = false;
-  enemyAtkHelper.visible = false;
-  scene.add(playerBoxHelper, enemyBoxHelper, swordBoxHelper, enemyAtkHelper);
+  scene.add(playerBoxHelper, swordBoxHelper);
 
   let showBoxes = true;
 
@@ -32,19 +27,12 @@ export function createCombatSystem(scene) {
     return showBoxes;
   }
 
-  function updateBoxes({ playerMesh, playerState, enemyMesh, enemyState }) {
+  function updateBoxes({ playerMesh, playerState, enemies }) {
     playerHurtbox.setFromCenterAndSize(
       new THREE.Vector3(playerMesh.position.x, playerMesh.position.y, playerMesh.position.z),
       new THREE.Vector3(0.95, 1.8, 0.95)
     );
-
-    enemyHurtbox.setFromCenterAndSize(
-      new THREE.Vector3(enemyMesh.position.x, enemyMesh.position.y, enemyMesh.position.z),
-      new THREE.Vector3(0.95, 1.8, 0.95)
-    );
-
     playerBoxHelper.visible = showBoxes && playerState.hp > 0;
-    enemyBoxHelper.visible = showBoxes && enemyState.hp > 0;
 
     // Hitbox do Samurai acompanhando o golpe atual e a direção para onde ele olha
     if (playerState.attackTime > 0 && playerState.hp > 0) {
@@ -65,59 +53,82 @@ export function createCombatSystem(scene) {
       swordBoxHelper.visible = false;
     }
 
-    // Hitbox do Inimigo
-    if (enemyState.ai === 'attack' && enemyState.hp > 0) {
-      const reach = 1.4;
-      const centerX = enemyMesh.position.x + enemyState.facing * (0.5 + reach / 2);
-      enemyHitbox.setFromCenterAndSize(
-        new THREE.Vector3(centerX, enemyMesh.position.y, enemyMesh.position.z),
-        new THREE.Vector3(reach, 1.3, 1.0)
+    // Hurtboxes e hitboxes de cada inimigo
+    for (const enemy of enemies) {
+      const [bw, bh, bd] = enemy.boxSize;
+      enemy.hurtbox.setFromCenterAndSize(
+        new THREE.Vector3(enemy.mesh.position.x, enemy.mesh.position.y, enemy.mesh.position.z),
+        new THREE.Vector3(bw, bh, bd)
       );
-      enemyAtkHelper.visible = showBoxes;
-    } else {
-      enemyHitbox.makeEmpty();
-      enemyAtkHelper.visible = false;
+      enemy.hurtboxHelper.visible = showBoxes && enemy.hp > 0;
+
+      if (enemy.ai === 'attack' && enemy.hp > 0) {
+        const [aw, ah, ad] = enemy.atkSize;
+        const reach = aw;
+        const centerX = enemy.mesh.position.x + enemy.facing * (bw * 0.5 + reach * 0.5);
+        enemy.hitbox.setFromCenterAndSize(
+          new THREE.Vector3(centerX, enemy.mesh.position.y, enemy.mesh.position.z),
+          new THREE.Vector3(reach, ah, ad)
+        );
+        enemy.hitboxHelper.visible = showBoxes;
+      } else {
+        enemy.hitbox.makeEmpty();
+        enemy.hitboxHelper.visible = false;
+      }
     }
   }
 
-  function resolveHits({ playerMesh, playerState, enemyMesh, enemyState, onVictory, onDefeat }) {
-    // Golpe do Samurai -> Hurtbox do Inimigo (sem dano por contato)
-    if (playerState.attackTime > 0 && !playerState.attackHitApplied && enemyState.hp > 0) {
-      if (swordHitbox.intersectsBox(enemyHurtbox)) {
-        const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
-        playerState.attackHitApplied = true;
-        enemyState.hp = Math.max(0, enemyState.hp - cfg.damage);
-        enemyState.hitFlash = playerState.comboStep === 3 ? 0.24 : 0.16;
-        enemyMesh.position.x = THREE.MathUtils.clamp(
-          enemyMesh.position.x + (playerState.facingX || 1) * cfg.knockback,
-          -28,
-          28
-        );
+  function resolveHits({ playerMesh, playerState, enemies, onDefeat }) {
+    const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
 
-        if (enemyState.hp === 0) {
-          enemyMesh.rotation.z = Math.PI / 2;
-          enemyMesh.position.y = 0.5;
-          onVictory();
+    // Golpe do Samurai -> Hurtboxes dos inimigos (sem dano por contato)
+    if (playerState.attackTime > 0 && !playerState.attackHitApplied) {
+      let hitSomeone = false;
+
+      for (const enemy of enemies) {
+        if (enemy.hp > 0 && swordHitbox.intersectsBox(enemy.hurtbox)) {
+          hitSomeone = true;
+          enemy.hp = Math.max(0, enemy.hp - cfg.damage);
+          enemy.hitFlash = playerState.comboStep === 3 ? 0.24 : 0.16;
+          enemy.mesh.position.x = THREE.MathUtils.clamp(
+            enemy.mesh.position.x + (playerState.facingX || 1) * cfg.knockback,
+            WORLD_BOUNDS.minX,
+            WORLD_BOUNDS.maxX
+          );
+
+          if (enemy.hp === 0) {
+            enemy.mesh.rotation.z = Math.PI / 2;
+            enemy.mesh.position.y = 0.5;
+            enemy.hitbox.makeEmpty();
+            enemy.hitboxHelper.visible = false;
+          }
         }
+      }
+
+      if (hitSomeone) {
+        playerState.attackHitApplied = true;
       }
     }
 
-    // Golpe do Inimigo -> Hurtbox do Samurai
-    if (enemyState.ai === 'attack' && !enemyState.hitApplied && playerState.invuln <= 0) {
-      if (enemyHitbox.intersectsBox(playerHurtbox)) {
-        enemyState.hitApplied = true;
-        playerState.hp = Math.max(0, playerState.hp - 20);
-        playerState.invuln = 0.5;
-        playerMesh.position.x = THREE.MathUtils.clamp(
-          playerMesh.position.x + enemyState.facing * 1.1,
-          -28,
-          28
-        );
+    // Golpes dos inimigos -> Hurtbox do Samurai
+    if (playerState.invuln <= 0 && playerState.hp > 0) {
+      for (const enemy of enemies) {
+        if (enemy.ai === 'attack' && !enemy.hitApplied && enemy.hitbox.intersectsBox(playerHurtbox)) {
+          enemy.hitApplied = true;
+          playerState.hp = Math.max(0, playerState.hp - enemy.damage);
+          playerState.invuln = 0.55;
+          playerMesh.position.x = THREE.MathUtils.clamp(
+            playerMesh.position.x + enemy.facing * 1.1,
+            WORLD_BOUNDS.minX,
+            WORLD_BOUNDS.maxX
+          );
 
-        if (playerState.hp === 0) {
-          playerMesh.rotation.z = Math.PI / 2;
-          playerMesh.position.y = 0.5;
-          onDefeat();
+          if (playerState.hp === 0) {
+            playerMesh.rotation.z = Math.PI / 2;
+            playerMesh.position.y = 0.5;
+            onDefeat();
+          }
+          break;
         }
       }
     }
