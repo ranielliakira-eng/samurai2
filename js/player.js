@@ -1,8 +1,8 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
 import { WORLD_BOUNDS } from './world.js';
 
-export const ATTACK_DURATION = 0.25;
-export const COMBO_WINDOW_DURATION = 0.62;
+export const ATTACK_DURATION = 0.28;
+export const COMBO_WINDOW_DURATION = 0.65;
 
 export function createPlayerSystem(scene) {
   const armorRedMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.38, metalness: 0.28 });
@@ -18,7 +18,12 @@ export function createPlayerSystem(scene) {
   const pelvisGroup = new THREE.Group();
   const upperBodyGroup = new THREE.Group();
 
-  // 1. Quadril, faixa (Obi) e saia de placas articuladas (Kusazuri)
+  // Nota de orientação local do samurai:
+  // +X = frente do personagem (para onde o rosto e o ataque olham)
+  // -X = trás do personagem (onde fica a nuca e o shikoro)
+  // +Z / -Z = lados esquerdo e direito
+
+  // 1. Quadril, faixa (Obi) e saia de placas (Kusazuri)
   const hipCore = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.22, 16), darkClothMat);
   hipCore.position.set(0, -0.24, 0);
 
@@ -28,7 +33,6 @@ export function createPlayerSystem(scene) {
   const sashAccent = new THREE.Mesh(new THREE.CylinderGeometry(0.362, 0.362, 0.035, 18), goldTrimMat);
   sashAccent.position.set(0, -0.18, 0);
 
-  // Nó lateral da faixa
   const sashKnotL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.08), whiteSashMat);
   sashKnotL.position.set(-0.04, -0.19, -0.37);
   sashKnotL.rotation.y = 0.25;
@@ -68,7 +72,7 @@ export function createPlayerSystem(scene) {
   const skirtL = createKusazuriPlate(-0.26, 0.08);
   const skirtR = createKusazuriPlate(0.26, 0.08);
 
-  // 2. Tronco couraçado (Do) com detalhes de placas e bordas douradas
+  // 2. Tronco couraçado (Do)
   const torsoShell = new THREE.Mesh(new THREE.CylinderGeometry(0.305, 0.345, 0.62, 16), armorRedMat);
   torsoShell.scale.set(0.92, 1, 1.12);
   torsoShell.position.set(0, 0.16, 0);
@@ -93,21 +97,21 @@ export function createPlayerSystem(scene) {
   ribGold3.scale.set(0.95, 1, 1.14);
   ribGold3.position.set(0, -0.06, 0);
 
-  // 3. Cabeça, Menpo, Kabuto com abas (Fukigaeshi) e chifres (Kuwagata)
+  // 3. Cabeça, Menpo e Kabuto com Shikoro realmente atrás (-X)
   const headGroup = new THREE.Group();
   headGroup.position.set(0.02, 0.64, 0);
 
   const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.235, 16, 14), skinMat);
 
+  // Menpo na frente (+X)
   const menpoShell = new THREE.Mesh(
-    new THREE.SphereGeometry(0.242, 14, 12, 0, Math.PI, 0.48, 1.05),
+    new THREE.SphereGeometry(0.242, 14, 12, -Math.PI * 0.45, Math.PI * 0.9, 0.48, 1.05),
     armorDeepMat
   );
-  menpoShell.rotation.y = -Math.PI / 2;
   menpoShell.position.set(0.02, -0.02, 0);
 
-  const menpoGold = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 0.18), goldTrimMat);
-  menpoGold.position.set(0.22, -0.06, 0);
+  const menpoGold = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.16), goldTrimMat);
+  menpoGold.position.set(0.23, -0.06, 0);
 
   const eyeLeft = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), darkClothMat);
   eyeLeft.position.set(0.21, 0.04, -0.075);
@@ -126,35 +130,33 @@ export function createPlayerSystem(scene) {
   );
   kabutoGoldBand.position.set(-0.02, 0.07, 0);
 
-  // Tehen (anel superior do capacete)
   const tehenRing = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.015, 8, 14), goldTrimMat);
   tehenRing.rotation.x = Math.PI / 2;
   tehenRing.position.set(-0.02, 0.33, 0);
 
-  // Shikoro (protetor de nuca em camadas)
+  // Shikoro (protetor de nuca): arco centrado em -X (trás)
   const neckGuardUpper = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.3, 0.35, 0.12, 16, 1, true, Math.PI * 0.55, Math.PI * 0.9),
+    new THREE.SphereGeometry(0.315, 16, 8, Math.PI * 0.62, Math.PI * 0.76, Math.PI * 0.45, Math.PI * 0.22),
     armorRedMat
   );
-  neckGuardUpper.position.set(-0.05, -0.03, 0);
-  neckGuardUpper.rotation.z = 0.22;
+  neckGuardUpper.position.set(-0.02, 0.02, 0);
 
   const neckGuardLower = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.35, 0.4, 0.12, 16, 1, true, Math.PI * 0.55, Math.PI * 0.9),
+    new THREE.SphereGeometry(0.34, 16, 8, Math.PI * 0.62, Math.PI * 0.76, Math.PI * 0.58, Math.PI * 0.24),
     armorDeepMat
   );
-  neckGuardLower.position.set(-0.07, -0.13, 0);
-  neckGuardLower.rotation.z = 0.28;
+  neckGuardLower.position.set(-0.03, -0.02, 0);
 
-  // Fukigaeshi (abas laterais dobradas na frente do capacete)
-  const fukigaeshiL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.025), armorRedMat);
-  fukigaeshiL.position.set(0.16, 0.01, -0.25);
-  fukigaeshiL.rotation.y = 0.45;
-  fukigaeshiL.rotation.z = -0.15;
+  // Fukigaeshi simétricos nas laterais frontais
+  const fukigaeshiL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, 0.022), armorRedMat);
+  fukigaeshiL.position.set(0.15, 0.01, -0.25);
+  fukigaeshiL.rotation.y = -0.38;
+  fukigaeshiL.rotation.z = -0.12;
 
-  const fukigaeshiR = fukigaeshiL.clone();
-  fukigaeshiR.position.z = 0.25;
-  fukigaeshiR.rotation.y = -0.45;
+  const fukigaeshiR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, 0.022), armorRedMat);
+  fukigaeshiR.position.set(0.15, 0.01, 0.25);
+  fukigaeshiR.rotation.y = 0.38;
+  fukigaeshiR.rotation.z = -0.12;
 
   function createCrescentHorn(sideSign) {
     const hornGroup = new THREE.Group();
@@ -195,7 +197,7 @@ export function createPlayerSystem(scene) {
     centerCrest
   );
 
-  // 4. Pernas articuladas (Haidate / Suneate com caneleiras douradas e Tabi)
+  // 4. Pernas articuladas
   function createSamuraiLeg(zOffset) {
     const hipPivot = new THREE.Group();
     hipPivot.position.set(0, -0.3, zOffset);
@@ -240,34 +242,37 @@ export function createPlayerSystem(scene) {
   const leftLeg = createSamuraiLeg(-0.17);
   const rightLeg = createSamuraiLeg(0.17);
 
-  // 5. Braços com ombreiras (Sode) e braçais (Kote)
+  // 5. Braços e ombreiras (Sode) viradas para FORA (eixo Z)
   function createSamuraiArm(zOffset, sideSign) {
     const shoulderPivot = new THREE.Group();
     shoulderPivot.position.set(0, 0.36, zOffset);
 
+    const sodeGroup = new THREE.Group();
+    sodeGroup.position.set(0, -0.03, sideSign * 0.11);
+    sodeGroup.rotation.z = sideSign * -0.18;
+
+    const phiStartSode = sideSign > 0 ? -Math.PI * 0.45 : Math.PI * 0.55;
     const sode = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.15, 0.205, 0.27, 12, 1, false, -0.9, 1.8),
+      new THREE.CylinderGeometry(0.16, 0.2, 0.26, 14, 1, false, phiStartSode, Math.PI * 0.9),
       armorRedMat
     );
     sode.rotation.y = Math.PI / 2;
-    sode.position.set(0, -0.02, sideSign * 0.07);
-    sode.rotation.x = sideSign * -0.25;
 
     const sodeMid = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.182, 0.03, 12, 1, true, -0.9, 1.8),
+      new THREE.CylinderGeometry(0.182, 0.184, 0.028, 14, 1, true, phiStartSode, Math.PI * 0.9),
       goldTrimMat
     );
     sodeMid.rotation.y = Math.PI / 2;
-    sodeMid.position.set(0, -0.03, sideSign * 0.09);
-    sodeMid.rotation.x = sideSign * -0.25;
+    sodeMid.position.y = 0.01;
 
     const sodeGold = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.208, 0.21, 0.042, 12, 1, true, -0.9, 1.8),
+      new THREE.CylinderGeometry(0.204, 0.206, 0.04, 14, 1, true, phiStartSode, Math.PI * 0.9),
       goldTrimMat
     );
     sodeGold.rotation.y = Math.PI / 2;
-    sodeGold.position.set(0, -0.14, sideSign * 0.11);
-    sodeGold.rotation.x = sideSign * -0.25;
+    sodeGold.position.y = -0.11;
+
+    sodeGroup.add(sode, sodeMid, sodeGold);
 
     const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.23, 10), darkClothMat);
     upperArm.position.set(0, -0.115, 0);
@@ -285,14 +290,14 @@ export function createPlayerSystem(scene) {
     hand.position.set(0, -0.24, 0);
 
     elbowPivot.add(forearm, cuffGold, hand);
-    shoulderPivot.add(sode, sodeMid, sodeGold, upperArm, elbowPivot);
+    shoulderPivot.add(sodeGroup, upperArm, elbowPivot);
     return { shoulderPivot, elbowPivot };
   }
 
   const leftArm = createSamuraiArm(-0.36, -1);
   const rightArm = createSamuraiArm(0.36, 1);
 
-  // 6. Bainha (Saya) com cordão (Sageo) e Katana
+  // 6. Bainha (Saya) e Katana
   const sheathGroup = new THREE.Group();
   sheathGroup.position.set(-0.18, -0.2, -0.35);
   sheathGroup.rotation.set(-0.22, -0.35, Math.PI / 2);
@@ -454,7 +459,6 @@ export function createPlayerSystem(scene) {
       slashTrailMat.opacity = 0;
     }
 
-    // Pernas e quadril
     if (isMounted) {
       pelvisGroup.position.y = 0.02;
       leftLeg.hipPivot.rotation.z = 0.36;
@@ -483,7 +487,6 @@ export function createPlayerSystem(scene) {
       rightLeg.kneePivot.rotation.z = -0.28;
     }
 
-    // Movimento fora de ataque (inclui balanço natural dos braços ao andar)
     if (!isAttacking) {
       const walkSwing = isMoving && !isMounted ? Math.sin(walkPhase) : 0;
       const idleBreath = !isMoving ? Math.sin(performance.now() * 0.0035) * 0.025 : 0;
@@ -492,69 +495,63 @@ export function createPlayerSystem(scene) {
       upperBodyGroup.rotation.z = isMoving ? -0.05 - Math.abs(walkSwing) * 0.03 : -0.02;
       headGroup.rotation.y = -upperBodyGroup.rotation.y * 0.5;
 
-      // Braço esquerdo balança em oposição à perna direita ao caminhar
       leftArm.shoulderPivot.rotation.z = -0.25 - walkSwing * 0.38 + idleBreath;
       leftArm.shoulderPivot.rotation.x = 0.12;
       leftArm.elbowPivot.rotation.z = -0.48 - Math.max(0, -walkSwing) * 0.25;
 
-      // Braço direito e espada acompanham o passo com elegância, sem apontar para cima
       const mountArmZ = isMounted ? -0.34 : -0.28;
       rightArm.shoulderPivot.rotation.z = mountArmZ + walkSwing * 0.34 + idleBreath;
       rightArm.shoulderPivot.rotation.x = isMounted ? -0.14 : -0.08;
       rightArm.elbowPivot.rotation.z = isMounted ? -0.62 : -0.52;
 
-      swordPivot.rotation.set(0, 0.12, isMounted ? -0.58 : -0.48);
+      swordPivot.rotation.set(0, 0.1, 0.25);
       slashTrail.rotation.set(0, 0, 0);
       return;
     }
 
-    // Cortes ajustados para não parecerem golpeando o chão nem subindo de baixo para cima
     if (state.comboStep === 1) {
-      // Corte 1: descida limpa da altura do ombro até a linha do peito/cintura (nunca no chão)
       slashTrail.rotation.set(0, 0, 0);
-      upperBodyGroup.rotation.y = -0.1 + progress * 0.2;
-      upperBodyGroup.rotation.z = -0.14 * Math.sin(progress * Math.PI);
+      upperBodyGroup.rotation.y = -0.08 + progress * 0.18;
+      upperBodyGroup.rotation.z = -0.12 * Math.sin(progress * Math.PI);
       headGroup.rotation.y = 0;
 
-      rightArm.shoulderPivot.rotation.z = -1.15 + progress * 1.35; // vai de -1.15 até +0.20 (linha do peito/frente)
-      rightArm.shoulderPivot.rotation.x = -0.05;
-      rightArm.elbowPivot.rotation.z = -0.22;
+      rightArm.shoulderPivot.rotation.z = -1.48 + progress * 1.12;
+      rightArm.shoulderPivot.rotation.x = 0;
+      rightArm.elbowPivot.rotation.z = -0.2;
 
-      leftArm.shoulderPivot.rotation.z = -0.85 + progress * 1.0;
+      leftArm.shoulderPivot.rotation.z = -1.1 + progress * 0.85;
       leftArm.elbowPivot.rotation.z = -0.25;
 
-      swordPivot.rotation.set(0, 0.08, -0.75 + progress * 1.05);
+      swordPivot.rotation.set(0, 0.05, -0.35 + progress * 0.55);
     } else if (state.comboStep === 2) {
-      // Corte 2: corte horizontal lateral na altura do tronco
       slashTrail.rotation.set(Math.PI / 2, 0, 0);
       upperBodyGroup.rotation.y = -0.55 + progress * 1.15;
-      upperBodyGroup.rotation.z = -0.05;
+      upperBodyGroup.rotation.z = -0.04;
       headGroup.rotation.y = 0;
 
-      rightArm.shoulderPivot.rotation.z = -0.15; // mantém o braço na altura do peito/ombro
-      rightArm.shoulderPivot.rotation.x = -0.22;
-      rightArm.elbowPivot.rotation.z = -0.15;
+      rightArm.shoulderPivot.rotation.z = -0.65;
+      rightArm.shoulderPivot.rotation.x = -0.25;
+      rightArm.elbowPivot.rotation.z = -0.12;
 
-      leftArm.shoulderPivot.rotation.z = -0.2;
+      leftArm.shoulderPivot.rotation.z = -0.3;
       leftArm.elbowPivot.rotation.z = -0.25;
 
-      swordPivot.rotation.set(0, -1.15 + progress * 2.2, 0.05);
+      swordPivot.rotation.set(0, -1.1 + progress * 2.2, 0.1);
     } else {
-      // Corte 3: estocada horizontal firme na altura do peito/abdômen
       slashTrail.rotation.set(0, Math.PI / 2, 0);
       const thrust = Math.sin(progress * Math.PI);
-      upperBodyGroup.rotation.y = 0.05 * thrust;
-      upperBodyGroup.rotation.z = -0.12 * thrust;
+      upperBodyGroup.rotation.y = 0.04 * thrust;
+      upperBodyGroup.rotation.z = -0.1 * thrust;
       headGroup.rotation.y = 0;
 
-      rightArm.shoulderPivot.rotation.z = -0.05 - 0.15 * thrust;
+      rightArm.shoulderPivot.rotation.z = -0.55 - 0.25 * thrust;
       rightArm.shoulderPivot.rotation.x = 0;
-      rightArm.elbowPivot.rotation.z = -0.06;
+      rightArm.elbowPivot.rotation.z = -0.05;
 
-      leftArm.shoulderPivot.rotation.z = -0.15 - 0.15 * thrust;
+      leftArm.shoulderPivot.rotation.z = -0.25 - 0.15 * thrust;
       leftArm.elbowPivot.rotation.z = -0.18;
 
-      swordPivot.rotation.set(0, 0.18 * thrust, 0.06);
+      swordPivot.rotation.set(0, 0.1 * thrust, 0.25);
     }
   }
 
@@ -565,7 +562,7 @@ export function createPlayerSystem(scene) {
     if (gameOver) {
       playerMesh.scale.set(1, 1, 1);
       slashTrailMat.opacity = 0;
-      swordPivot.rotation.set(0, 0.12, -0.48);
+      swordPivot.rotation.set(0, 0.1, 0.25);
       return;
     }
 
@@ -604,7 +601,7 @@ export function createPlayerSystem(scene) {
     pelvisGroup.position.set(0, 0, 0);
     upperBodyGroup.rotation.set(0, 0, 0);
     headGroup.rotation.set(0, 0, 0);
-    swordPivot.rotation.set(0, 0.12, -0.48);
+    swordPivot.rotation.set(0, 0.1, 0.25);
     slashTrailMat.opacity = 0;
   }
 
