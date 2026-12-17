@@ -55,35 +55,99 @@ const KIND_STATS = {
 
 const DEATH_ANIM_DURATION = 0.65;
 
-function addCharacterDetails(group, stats, mat) {
+function buildEnemyFigure(group, stats, mat) {
+  const isRonin = stats.vulnerableOnlyInCooldown;
   const trimMat = new THREE.MeshStandardMaterial({ color: stats.trimColor, roughness: 0.6 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.8 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.75 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: stats.markerColor, emissive: stats.markerColor, emissiveIntensity: 0.35 });
 
-  // Faixa/cinto na cintura
-  const sash = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.22, 1.06), trimMat);
+  // Tronco (centro em y = 0.05)
+  const torsoW = isRonin ? 0.72 : 0.58;
+  const torsoD = isRonin ? 0.82 : 0.68;
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, 0.72, torsoD), mat);
+  torso.position.set(0, 0.02, 0);
+
+  // Faixa/cinto
+  const sash = new THREE.Mesh(new THREE.BoxGeometry(torsoW + 0.06, 0.16, torsoD + 0.06), trimMat);
   sash.position.set(0, -0.22, 0);
-  group.add(sash);
 
-  if (stats.vulnerableOnlyInCooldown) {
-    // Detalhes do Ronin: ombreiras e chapéu kasa largo
-    const shoulderGeo = new THREE.BoxGeometry(0.45, 0.22, 1.26);
-    const shoulders = new THREE.Mesh(shoulderGeo, trimMat);
-    shoulders.position.set(0, 0.68, 0);
+  // Cabeça
+  const head = new THREE.Mesh(new THREE.SphereGeometry(isRonin ? 0.32 : 0.28, 12, 10), isRonin ? skinMat : mat);
+  head.position.set(0, 0.62, 0);
+
+  // Olhos / viseira voltados para +X (frente local)
+  const eyeStrip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, isRonin ? 0.34 : 0.3), eyeMat);
+  eyeStrip.position.set(isRonin ? 0.27 : 0.24, 0.64, 0);
+
+  group.add(torso, sash, head, eyeStrip);
+
+  if (isRonin) {
+    // Ombreiras + chapéu kasa largo
+    const shoulderL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.2, 0.34), trimMat);
+    shoulderL.position.set(0, 0.32, -0.48);
+    const shoulderR = shoulderL.clone();
+    shoulderR.position.z = 0.48;
 
     const kasaHat = new THREE.Mesh(
-      new THREE.ConeGeometry(1.05, 0.45, 16),
+      new THREE.ConeGeometry(0.95, 0.42, 16),
       new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.8 })
     );
-    kasaHat.position.set(0, 1.12, 0);
-    group.add(shoulders, kasaHat);
+    kasaHat.position.set(0, 0.96, 0);
+    group.add(shoulderL, shoulderR, kasaHat);
   } else {
-    // Detalhes do Ninja: capuz superior com faixa
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.36, 1.04), mat);
-    hood.position.set(0, 0.74, 0);
-    const headband = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.14, 1.08), darkMat);
-    headband.position.set(0, 0.78, 0);
-    group.add(hood, headband);
+    // Faixa vermelha + ponta esvoaçante atrás da cabeça
+    const headband = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 0.58), trimMat);
+    headband.position.set(0, 0.72, 0);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.16), trimMat);
+    tail.position.set(-0.36, 0.66, 0);
+    tail.rotation.z = -0.35;
+    group.add(headband, tail);
   }
+
+  // Pernas articuladas (pivôs na altura do quadril)
+  const legGeo = new THREE.BoxGeometry(0.24, 0.54, 0.24);
+  const footGeo = new THREE.BoxGeometry(0.32, 0.12, 0.24);
+
+  const leftLegPivot = new THREE.Group();
+  leftLegPivot.position.set(0, -0.32, -0.17);
+  const leftLeg = new THREE.Mesh(legGeo, darkMat);
+  leftLeg.position.set(0, -0.27, 0);
+  const leftFoot = new THREE.Mesh(footGeo, darkMat);
+  leftFoot.position.set(0.05, -0.52, 0);
+  leftLegPivot.add(leftLeg, leftFoot);
+
+  const rightLegPivot = new THREE.Group();
+  rightLegPivot.position.set(0, -0.32, 0.17);
+  const rightLeg = new THREE.Mesh(legGeo, darkMat);
+  rightLeg.position.set(0, -0.27, 0);
+  const rightFoot = new THREE.Mesh(footGeo, darkMat);
+  rightFoot.position.set(0.05, -0.52, 0);
+  rightLegPivot.add(rightLeg, rightFoot);
+
+  // Braços articulados (pivôs nos ombros)
+  const armGeo = new THREE.BoxGeometry(0.22, 0.5, 0.22);
+  const handGeo = new THREE.BoxGeometry(0.2, 0.16, 0.2);
+
+  const leftArmPivot = new THREE.Group();
+  leftArmPivot.position.set(0, 0.26, -torsoD * 0.5 - 0.12);
+  const leftArm = new THREE.Mesh(armGeo, mat);
+  leftArm.position.set(0, -0.22, 0);
+  const leftHand = new THREE.Mesh(handGeo, isRonin ? skinMat : darkMat);
+  leftHand.position.set(0, -0.46, 0);
+  leftArmPivot.add(leftArm, leftHand);
+
+  const rightArmPivot = new THREE.Group();
+  rightArmPivot.position.set(0, 0.26, torsoD * 0.5 + 0.12);
+  const rightArm = new THREE.Mesh(armGeo, mat);
+  rightArm.position.set(0, -0.22, 0);
+  const rightHand = new THREE.Mesh(handGeo, isRonin ? skinMat : darkMat);
+  rightHand.position.set(0, -0.46, 0);
+  rightArmPivot.add(rightArm, rightHand);
+
+  group.add(leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot);
+
+  return { leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot };
 }
 
 function resolveSpawnPosition(spawn) {
@@ -143,15 +207,7 @@ export function createEnemySystem(scene) {
     const group = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ color: stats.color });
 
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.8, 1), mat);
-    const marker = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.22, 0.38),
-      new THREE.MeshStandardMaterial({ color: stats.markerColor })
-    );
-    marker.position.set(0.55, 0.35, 0);
-
-    group.add(body, marker);
-    addCharacterDetails(group, stats, mat);
+    const limbs = buildEnemyFigure(group, stats, mat);
     group.scale.setScalar(stats.scale);
 
     const pos = resolveSpawnPosition(spawn);
@@ -180,6 +236,8 @@ export function createEnemySystem(scene) {
       spawnType: spawn.spawnType || 'road',
       mesh: group,
       mat,
+      limbs,
+      animPhase: Math.random() * Math.PI * 2,
       baseY,
       vy: pos.vy,
       vzStep: pos.vzStep,
@@ -283,10 +341,17 @@ export function createEnemySystem(scene) {
         continue;
       }
 
+      const { leftLegPivot, rightLegPivot, leftArmPivot, rightArmPivot } = enemy.limbs;
+
       if (enemy.droppingFromRoof) {
         enemy.vy -= 24 * dt;
         enemy.mesh.position.y += enemy.vy * dt;
         enemy.mesh.position.z = Math.min(enemy.targetZ, enemy.mesh.position.z + enemy.vzStep * dt);
+
+        leftLegPivot.rotation.z = -0.35;
+        rightLegPivot.rotation.z = 0.35;
+        leftArmPivot.rotation.z = -0.9;
+        rightArmPivot.rotation.z = -0.9;
 
         if (enemy.mesh.position.y <= enemy.baseY) {
           enemy.mesh.position.y = enemy.baseY;
@@ -303,6 +368,13 @@ export function createEnemySystem(scene) {
 
       if (enemy.emergingFromAlley) {
         enemy.mesh.position.z += enemy.vzStep * dt;
+        enemy.animPhase += dt * 12;
+        const swing = Math.sin(enemy.animPhase) * 0.5;
+        leftLegPivot.rotation.z = swing;
+        rightLegPivot.rotation.z = -swing;
+        leftArmPivot.rotation.z = -swing * 0.7;
+        rightArmPivot.rotation.z = swing * 0.7;
+
         if (enemy.mesh.position.z >= WORLD_BOUNDS.minZ + 0.35) {
           enemy.mesh.position.z = WORLD_BOUNDS.minZ + 0.35;
           enemy.emergingFromAlley = false;
@@ -337,8 +409,18 @@ export function createEnemySystem(scene) {
             WORLD_BOUNDS.minZ,
             WORLD_BOUNDS.maxZ
           );
+          enemy.animPhase += dt * 10;
+          const swing = Math.sin(enemy.animPhase) * 0.55;
+          leftLegPivot.rotation.z = swing;
+          rightLegPivot.rotation.z = -swing;
+          leftArmPivot.rotation.z = -swing * 0.75;
+          rightArmPivot.rotation.z = swing * 0.75;
         }
       } else if (enemy.ai === 'windup') {
+        leftLegPivot.rotation.z = 0;
+        rightLegPivot.rotation.z = 0;
+        leftArmPivot.rotation.z = -1.2;
+        rightArmPivot.rotation.z = -1.2;
         enemy.timer -= dt;
         if (enemy.timer <= 0) {
           enemy.ai = 'attack';
@@ -346,12 +428,18 @@ export function createEnemySystem(scene) {
           enemy.hitApplied = false;
         }
       } else if (enemy.ai === 'attack') {
+        leftArmPivot.rotation.z = 1.1;
+        rightArmPivot.rotation.z = 1.1;
         enemy.timer -= dt;
         if (enemy.timer <= 0) {
           enemy.ai = 'cooldown';
           enemy.timer = enemy.cooldownDuration;
         }
       } else if (enemy.ai === 'cooldown') {
+        leftLegPivot.rotation.z = 0;
+        rightLegPivot.rotation.z = 0;
+        leftArmPivot.rotation.z = 0.15;
+        rightArmPivot.rotation.z = 0.15;
         enemy.timer -= dt;
         if (enemy.timer <= 0) {
           enemy.ai = 'chase';
