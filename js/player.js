@@ -18,21 +18,6 @@ export function createPlayerSystem(scene) {
   const pelvisGroup = new THREE.Group();
   const upperBodyGroup = new THREE.Group();
 
-  // Observando a captura:
-  // A câmera olha para -Z e o personagem gira com rotation.y = Math.atan2(-facingZ, facingX).
-  // Quando facingX = 1, facingZ = 0: rotation.y = 0 -> +X aponta para a DIREITA da tela,
-  // -X aponta para a ESQUERDA da tela, +Z aponta para a FRENTE da tela (em direção à câmera),
-  // e -Z aponta para o FUNDO da tela.
-  //
-  // Na captura anterior:
-  // - O rosto e os chifres estavam voltados para +Z (em direção à câmera/frente da tela),
-  //   mas o neckGuard foi criado em -X (que na tela é a esquerda), parecendo estar "no rosto/lado"!
-  // - As ombreiras em CylinderGeometry(rTop, rBot, h, seg, 1, false, thetaStart, thetaLength):
-  //   no cilindro sem rotação, o eixo principal é Y, e o ângulo theta começa em +Z (theta=0) e vai
-  //   para +X (theta=PI/2). Quando girávamos rotation.y = PI/2, o arco acabava abrindo em +X (frente)
-  //   em vez de abrir para fora no eixo Z!
-  //
-  // Vamos orientar TUDO de forma explícita e limpa:
   // Frente visual do personagem no modelo = +Z (em direção à câmera quando rotation.y = 0),
   // Trás (nuca) = -Z,
   // Esquerda = -X, Direita = +X.
@@ -55,7 +40,6 @@ export function createPlayerSystem(scene) {
 
   function createKusazuriPlate(xPos) {
     const g = new THREE.Group();
-    // Placa curva aberta para +Z (frente)
     const plate = new THREE.Mesh(
       new THREE.CylinderGeometry(0.165, 0.21, 0.31, 12, 1, false, -0.8, 1.6),
       armorRedMat
@@ -112,7 +96,6 @@ export function createPlayerSystem(scene) {
 
   const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.235, 16, 14), skinMat);
 
-  // Menpo na frente (+Z)
   const menpoShell = new THREE.Mesh(
     new THREE.SphereGeometry(0.242, 14, 12, -Math.PI * 0.45, Math.PI * 0.9, 0.48, 1.05),
     armorDeepMat
@@ -144,25 +127,22 @@ export function createPlayerSystem(scene) {
   tehenRing.position.set(0, 0.33, -0.02);
 
   // Shikoro (protetor de nuca) ESTRITAMENTE ATRÁS (-Z):
-  // Usamos um cilindro aberto centrado em -Z (phiStart = Math.PI * 0.65, phiLength = Math.PI * 0.7)
-  // e girado em rotation.y = Math.PI / 2 para o arco apontar para -Z (trás da cabeça)!
+  // Em CylinderGeometry, theta=0 é +Z e theta=PI é -Z. Sem rotation.y, phiStart = Math.PI * 0.65
+  // com phiLength = Math.PI * 0.7 cobre a parte traseira (-Z) da nuca.
   const neckGuardUpper = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.295, 0.335, 0.11, 16, 1, true, Math.PI * 0.65, Math.PI * 0.7),
+    new THREE.CylinderGeometry(0.275, 0.31, 0.11, 16, 1, true, Math.PI * 0.65, Math.PI * 0.7),
     armorRedMat
   );
-  neckGuardUpper.rotation.y = Math.PI / 2;
-  neckGuardUpper.position.set(0, 0.02, -0.03);
-  neckGuardUpper.rotation.x = -0.18;
+  neckGuardUpper.position.set(0, 0.02, -0.02);
+  neckGuardUpper.rotation.x = -0.16;
 
   const neckGuardLower = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.335, 0.38, 0.11, 16, 1, true, Math.PI * 0.65, Math.PI * 0.7),
+    new THREE.CylinderGeometry(0.31, 0.345, 0.11, 16, 1, true, Math.PI * 0.65, Math.PI * 0.7),
     armorDeepMat
   );
-  neckGuardLower.rotation.y = Math.PI / 2;
-  neckGuardLower.position.set(0, -0.08, -0.05);
-  neckGuardLower.rotation.x = -0.24;
+  neckGuardLower.position.set(0, -0.08, -0.03);
+  neckGuardLower.rotation.x = -0.22;
 
-  // Fukigaeshi nas laterais frontais (+Z, ±X)
   const fukigaeshiL = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.13, 0.12), armorRedMat);
   fukigaeshiL.position.set(-0.25, 0.01, 0.15);
   fukigaeshiL.rotation.y = 0.38;
@@ -257,39 +237,34 @@ export function createPlayerSystem(scene) {
   const leftLeg = createSamuraiLeg(-0.17);
   const rightLeg = createSamuraiLeg(0.17);
 
-  // 5. Braços e ombreiras (Sode) viradas para os LADOS externos (-X / +X):
-  // Em CylinderGeometry, theta = 0 é +Z e theta = PI/2 é +X.
-  // Para a placa envolver a parte externa do ombro (-X para esquerda, +X para direita)
-  // sem apontar para a frente (+Z):
-  // - Lado direito (+X): centro do arco em +X (theta em torno de +PI/2, ex: phiStart = 0.15, phiLength = PI * 0.85)
-  // - Lado esquerdo (-X): centro do arco em -X (theta em torno de -PI/2, ex: phiStart = -PI * 0.95, phiLength = PI * 0.85)
+  // 5. Braços e ombreiras (Sode) ajustadas junto ao ombro/corpo
   function createSamuraiArm(xOffset, sideSign) {
     const shoulderPivot = new THREE.Group();
     shoulderPivot.position.set(xOffset, 0.36, 0);
 
     const sodeGroup = new THREE.Group();
-    sodeGroup.position.set(sideSign * 0.11, -0.02, 0);
-    sodeGroup.rotation.z = sideSign * -0.22; // abre levemente para fora na lateral
+    sodeGroup.position.set(sideSign * 0.035, -0.03, 0);
+    sodeGroup.rotation.z = sideSign * -0.1;
 
-    const phiStartSode = sideSign > 0 ? 0.12 : -Math.PI * 0.97;
-    const phiLenSode = Math.PI * 0.85;
+    const phiStartSode = sideSign > 0 ? 0.15 : -Math.PI * 0.95;
+    const phiLenSode = Math.PI * 0.8;
 
     const sode = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.155, 0.195, 0.26, 14, 1, false, phiStartSode, phiLenSode),
+      new THREE.CylinderGeometry(0.125, 0.15, 0.22, 14, 1, false, phiStartSode, phiLenSode),
       armorRedMat
     );
 
     const sodeMid = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.177, 0.179, 0.028, 14, 1, true, phiStartSode, phiLenSode),
+      new THREE.CylinderGeometry(0.138, 0.14, 0.024, 14, 1, true, phiStartSode, phiLenSode),
       goldTrimMat
     );
     sodeMid.position.y = 0.01;
 
     const sodeGold = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.199, 0.201, 0.04, 14, 1, true, phiStartSode, phiLenSode),
+      new THREE.CylinderGeometry(0.153, 0.155, 0.035, 14, 1, true, phiStartSode, phiLenSode),
       goldTrimMat
     );
-    sodeGold.position.y = -0.11;
+    sodeGold.position.y = -0.095;
 
     sodeGroup.add(sode, sodeMid, sodeGold);
 
@@ -313,14 +288,10 @@ export function createPlayerSystem(scene) {
     return { shoulderPivot, elbowPivot };
   }
 
-  const leftArm = createSamuraiArm(-0.36, -1);
-  const rightArm = createSamuraiArm(0.36, 1);
+  const leftArm = createSamuraiArm(-0.31, -1);
+  const rightArm = createSamuraiArm(0.31, 1);
 
-  // 6. Bainha (Saya) e Katana:
-  // No braço pendurado em -Y, para o ataque ir para a FRENTE (+Z),
-  // usamos rotation.x NEGATIVO para mover o braço para +Z (frente)!
-  // Na espada, vamos apontar a lâmina ao longo de +Z (frente) no swordPivot:
-  // hilt em -Z, tsuba em +Z, blade em +Z.
+  // 6. Bainha (Saya) e Katana
   const sheathGroup = new THREE.Group();
   sheathGroup.position.set(-0.34, -0.2, -0.12);
   sheathGroup.rotation.set(Math.PI / 2 - 0.2, 0, -0.25);
@@ -335,7 +306,6 @@ export function createPlayerSystem(scene) {
   const swordPivot = new THREE.Group();
   swordPivot.position.set(0.02, -0.22, 0.02);
 
-  // Lâmina alinhada ao longo do eixo +Z (frente)
   const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.26, 10), darkClothMat);
   hilt.rotation.x = Math.PI / 2;
   hilt.position.set(0, 0, -0.1);
@@ -414,13 +384,21 @@ export function createPlayerSystem(scene) {
 
   let walkPhase = 0;
 
-  function setFacing(vx, vz) {
+  function normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  function setFacing(vx, vz, dt = 0.016) {
     const len = Math.hypot(vx, vz);
     if (len < 0.05) return;
     state.facingX = vx / len;
     state.facingZ = vz / len;
-    // Modelo tem frente local em +Z: atan2(vx, vz) faz +Z apontar exatamente para (vx, vz)
-    playerMesh.rotation.y = Math.atan2(state.facingX, state.facingZ);
+    const targetYaw = Math.atan2(state.facingX, state.facingZ);
+    const diff = normalizeAngle(targetYaw - playerMesh.rotation.y);
+    const turnRate = Math.min(1, dt * 16);
+    playerMesh.rotation.y = normalizeAngle(playerMesh.rotation.y + diff * turnRate);
   }
 
   function startComboAttack(step) {
@@ -445,7 +423,7 @@ export function createPlayerSystem(scene) {
   function updateMovement(dt, dirX, dirZ, moveSpeedX, moveSpeedZ, floorY) {
     const isMoving = Math.hypot(dirX, dirZ) > 0.12;
     if (isMoving) {
-      setFacing(dirX, dirZ);
+      setFacing(dirX, dirZ, dt);
     }
 
     playerMesh.position.x = THREE.MathUtils.clamp(
@@ -485,7 +463,6 @@ export function createPlayerSystem(scene) {
       slashTrailMat.opacity = 0;
     }
 
-    // Pernas (frente = +Z: rotation.x negativo leva a perna para +Z)
     if (isMounted) {
       pelvisGroup.position.y = 0.02;
       leftLeg.hipPivot.rotation.x = -0.36;
@@ -514,10 +491,6 @@ export function createPlayerSystem(scene) {
       rightLeg.kneePivot.rotation.x = 0.26;
     }
 
-    // Braços e postura fora de ataque
-    // Como a frente do modelo é +Z, rotation.x NEGATIVO leva o braço para a FRENTE (+Z),
-    // e rotation.x POSITIVO leva o braço para TRÁS (-Z).
-    // Nunca usamos rotação que "quebra" para trás na guarda.
     if (!isAttacking) {
       const walkSwing = isMoving && !isMounted ? Math.sin(walkPhase) : 0;
       const idleBreath = !isMoving ? Math.sin(performance.now() * 0.0035) * 0.025 : 0;
@@ -526,26 +499,21 @@ export function createPlayerSystem(scene) {
       upperBodyGroup.rotation.x = isMoving ? -0.04 : -0.02;
       headGroup.rotation.y = -upperBodyGroup.rotation.y * 0.5;
 
-      // Braço esquerdo balança em oposição à perna esquerda
       leftArm.shoulderPivot.rotation.x = walkSwing * 0.34 - 0.12 + idleBreath;
       leftArm.shoulderPivot.rotation.z = -0.08;
       leftArm.elbowPivot.rotation.x = -0.45 - Math.max(0, -walkSwing) * 0.2;
 
-      // Braço direito em guarda frontal natural, sem ir para trás
       const mountArmX = isMounted ? -0.35 : -0.28;
       rightArm.shoulderPivot.rotation.x = mountArmX - walkSwing * 0.28 + idleBreath;
       rightArm.shoulderPivot.rotation.z = 0.08;
       rightArm.elbowPivot.rotation.x = isMounted ? -0.58 : -0.5;
 
-      // Lâmina (+Z) apontada levemente para frente/baixo
       swordPivot.rotation.set(0.22, -0.1, 0);
       slashTrail.rotation.set(0, Math.PI / 2, 0);
       return;
     }
 
     if (state.comboStep === 1) {
-      // Golpe 1: corte de cima para baixo na frente (+Z):
-      // shoulderPivot.rotation.x vai de -1.45 (alto/frente) até -0.25 (altura do peito/frente)
       slashTrail.rotation.set(0, Math.PI / 2, 0);
       upperBodyGroup.rotation.y = -0.06 + progress * 0.14;
       upperBodyGroup.rotation.x = -0.12 * Math.sin(progress * Math.PI);
@@ -560,7 +528,6 @@ export function createPlayerSystem(scene) {
 
       swordPivot.rotation.set(-0.35 + progress * 0.55, 0, 0);
     } else if (state.comboStep === 2) {
-      // Golpe 2: corte lateral horizontal na frente (+Z)
       slashTrail.rotation.set(Math.PI / 2, Math.PI / 2, 0);
       upperBodyGroup.rotation.y = -0.5 + progress * 1.05;
       upperBodyGroup.rotation.x = -0.04;
@@ -575,7 +542,6 @@ export function createPlayerSystem(scene) {
 
       swordPivot.rotation.set(0.08, -1.05 + progress * 2.1, 0);
     } else {
-      // Golpe 3: estocada frontal reta (+Z)
       slashTrail.rotation.set(0, 0, 0);
       const thrust = Math.sin(progress * Math.PI);
       upperBodyGroup.rotation.y = 0.04 * thrust;
