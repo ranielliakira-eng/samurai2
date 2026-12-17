@@ -16,10 +16,23 @@ document.body.appendChild(renderer.domElement);
 
 const world = buildJapaneseWorld(scene);
 
-// Samurai + Espada 3D
+// Samurai + Espada 3D com detalhes visuais
 const playerMesh = new THREE.Group();
 const playerMat = new THREE.MeshStandardMaterial({ color: 0xef4444 });
 const playerBody = new THREE.Mesh(new THREE.BoxGeometry(1, 1.8, 1), playerMat);
+
+const sashMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(1.06, 0.22, 1.06),
+  new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.75 })
+);
+sashMesh.position.set(0, -0.2, 0);
+
+const kasaHat = new THREE.Mesh(
+  new THREE.ConeGeometry(0.95, 0.42, 16),
+  new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.75 })
+);
+kasaHat.position.set(0, 1.12, 0);
+
 const frontMarker = new THREE.Mesh(
   new THREE.BoxGeometry(0.35, 0.25, 0.4),
   new THREE.MeshStandardMaterial({ color: 0xfde047 })
@@ -28,14 +41,21 @@ frontMarker.position.set(0.55, 0.35, 0);
 
 const swordPivot = new THREE.Group();
 swordPivot.position.set(0.45, 0.05, 0.45);
+
+const swordGuard = new THREE.Mesh(
+  new THREE.BoxGeometry(0.08, 0.24, 0.24),
+  new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.6, roughness: 0.35 })
+);
+swordGuard.position.set(0.04, 0, 0);
+
 const swordBlade = new THREE.Mesh(
   new THREE.BoxGeometry(1.45, 0.08, 0.12),
   new THREE.MeshStandardMaterial({ color: 0xf4f4f5, metalness: 0.75, roughness: 0.25 })
 );
-swordBlade.position.set(0.72, 0, 0);
-swordPivot.add(swordBlade);
+swordBlade.position.set(0.76, 0, 0);
+swordPivot.add(swordGuard, swordBlade);
 
-playerMesh.add(playerBody, frontMarker, swordPivot);
+playerMesh.add(playerBody, sashMesh, kasaHat, frontMarker, swordPivot);
 scene.add(playerMesh);
 
 const horseMount = createHorseMount(scene);
