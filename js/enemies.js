@@ -674,6 +674,3 @@ export function createEnemySystem(scene) {
     advanceWaveIfCleared
   };
 }
-```[cite: 1, 2, 3]
-
-Suba esse `js/enemies.js` para o GitHub Pages e veja como os ninjas ficam com o capuz, fitas que balançam, olhos vermelhos, espada e poses de corrida, ataque e queda[cite: 1, 2, 3]. Qual *sprite sheet* você quer mandar em seguida?
