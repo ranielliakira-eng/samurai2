@@ -16,31 +16,72 @@ document.body.appendChild(renderer.domElement);
 
 const world = buildJapaneseWorld(scene);
 
-// Samurai + Espada 3D com detalhes visuais
+// Samurai bonequinho articulado + Espada 3D
 const playerMesh = new THREE.Group();
 const playerMat = new THREE.MeshStandardMaterial({ color: 0xef4444 });
-const playerBody = new THREE.Mesh(new THREE.BoxGeometry(1, 1.8, 1), playerMat);
+const darkMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.75 });
+const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.75 });
 
-const sashMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(1.06, 0.22, 1.06),
-  new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.75 })
-);
-sashMesh.position.set(0, -0.2, 0);
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.74, 0.72), playerMat);
+torso.position.set(0, 0.02, 0);
+
+const sashMesh = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.78), darkMat);
+sashMesh.position.set(0, -0.22, 0);
+
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 12), skinMat);
+head.position.set(0, 0.64, 0);
+
+const eyes = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.28), darkMat);
+eyes.position.set(0.26, 0.65, 0);
 
 const kasaHat = new THREE.Mesh(
-  new THREE.ConeGeometry(0.95, 0.42, 16),
+  new THREE.ConeGeometry(0.92, 0.38, 16),
   new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.75 })
 );
-kasaHat.position.set(0, 1.12, 0);
+kasaHat.position.set(0, 0.94, 0);
 
-const frontMarker = new THREE.Mesh(
-  new THREE.BoxGeometry(0.35, 0.25, 0.4),
-  new THREE.MeshStandardMaterial({ color: 0xfde047 })
-);
-frontMarker.position.set(0.55, 0.35, 0);
+// Pernas articuladas
+const legGeo = new THREE.BoxGeometry(0.24, 0.54, 0.24);
+const footGeo = new THREE.BoxGeometry(0.32, 0.12, 0.24);
+
+const leftLegPivot = new THREE.Group();
+leftLegPivot.position.set(0, -0.32, -0.17);
+const leftLeg = new THREE.Mesh(legGeo, darkMat);
+leftLeg.position.set(0, -0.27, 0);
+const leftFoot = new THREE.Mesh(footGeo, darkMat);
+leftFoot.position.set(0.05, -0.52, 0);
+leftLegPivot.add(leftLeg, leftFoot);
+
+const rightLegPivot = new THREE.Group();
+rightLegPivot.position.set(0, -0.32, 0.17);
+const rightLeg = new THREE.Mesh(legGeo, darkMat);
+rightLeg.position.set(0, -0.27, 0);
+const rightFoot = new THREE.Mesh(footGeo, darkMat);
+rightFoot.position.set(0.05, -0.52, 0);
+rightLegPivot.add(rightLeg, rightFoot);
+
+// Braços articulados
+const armGeo = new THREE.BoxGeometry(0.22, 0.5, 0.22);
+const handGeo = new THREE.BoxGeometry(0.2, 0.16, 0.2);
+
+const leftArmPivot = new THREE.Group();
+leftArmPivot.position.set(0, 0.26, -0.48);
+const leftArm = new THREE.Mesh(armGeo, playerMat);
+leftArm.position.set(0, -0.22, 0);
+const leftHand = new THREE.Mesh(handGeo, skinMat);
+leftHand.position.set(0, -0.46, 0);
+leftArmPivot.add(leftArm, leftHand);
+
+const rightArmPivot = new THREE.Group();
+rightArmPivot.position.set(0, 0.26, 0.48);
+const rightArm = new THREE.Mesh(armGeo, playerMat);
+rightArm.position.set(0, -0.22, 0);
+const rightHand = new THREE.Mesh(handGeo, skinMat);
+rightHand.position.set(0, -0.46, 0);
+rightArmPivot.add(rightArm, rightHand);
 
 const swordPivot = new THREE.Group();
-swordPivot.position.set(0.45, 0.05, 0.45);
+swordPivot.position.set(0.42, 0.02, 0.48);
 
 const swordGuard = new THREE.Mesh(
   new THREE.BoxGeometry(0.08, 0.24, 0.24),
@@ -55,7 +96,18 @@ const swordBlade = new THREE.Mesh(
 swordBlade.position.set(0.76, 0, 0);
 swordPivot.add(swordGuard, swordBlade);
 
-playerMesh.add(playerBody, sashMesh, kasaHat, frontMarker, swordPivot);
+playerMesh.add(
+  torso,
+  sashMesh,
+  head,
+  eyes,
+  kasaHat,
+  leftLegPivot,
+  rightLegPivot,
+  leftArmPivot,
+  rightArmPivot,
+  swordPivot
+);
 scene.add(playerMesh);
 
 const horseMount = createHorseMount(scene);
@@ -76,6 +128,7 @@ function handleToggleBoxes() {
 btnHitbox.addEventListener('click', handleToggleBoxes);
 
 let gameOver = false;
+let walkPhase = 0;
 
 const ATTACK_DURATION = 0.22;
 const COMBO_WINDOW_DURATION = 0.55;
@@ -134,6 +187,7 @@ function resetGame() {
   playerState.attackHitApplied = false;
   playerState.invuln = 0;
   gameOver = false;
+  walkPhase = 0;
 
   playerMesh.position.set(0, 0.9, 0);
   playerMesh.rotation.set(0, 0, 0);
@@ -199,6 +253,30 @@ function updateSwordVisual() {
     swordPivot.rotation.y = -1.35 + progress * 2.7;
     swordPivot.rotation.z = -0.35 + progress * 0.7;
   }
+}
+
+function updatePlayerLimbs(dt, isMoving) {
+  if (horseMount.state.mounted) {
+    leftLegPivot.rotation.z = 0.55;
+    rightLegPivot.rotation.z = 0.55;
+  } else if (!playerState.grounded) {
+    leftLegPivot.rotation.z = -0.35;
+    rightLegPivot.rotation.z = 0.35;
+  } else if (isMoving) {
+    walkPhase += dt * 11;
+    const swing = Math.sin(walkPhase) * 0.55;
+    leftLegPivot.rotation.z = swing;
+    rightLegPivot.rotation.z = -swing;
+    leftArmPivot.rotation.z = -swing * 0.75;
+    rightArmPivot.rotation.z = playerState.attackTime > 0 ? 0.9 : swing * 0.5;
+    return;
+  } else {
+    leftLegPivot.rotation.z = 0;
+    rightLegPivot.rotation.z = 0;
+  }
+
+  leftArmPivot.rotation.z = 0;
+  rightArmPivot.rotation.z = playerState.attackTime > 0 ? 0.9 : 0;
 }
 
 function updateMountButtonUI() {
@@ -324,7 +402,8 @@ function loop(now) {
     if (Math.abs(joyVector.x) > 0.12) dirX = joyVector.x;
     if (Math.abs(joyVector.y) > 0.12) dirZ = joyVector.y;
 
-    if (Math.hypot(dirX, dirZ) > 0.12) {
+    const isMoving = Math.hypot(dirX, dirZ) > 0.12;
+    if (isMoving) {
       setPlayerFacing(dirX, dirZ);
     }
 
@@ -355,6 +434,7 @@ function loop(now) {
       playerMesh.position.y = floorY;
     }
 
+    updatePlayerLimbs(dt, isMoving);
     horseMount.syncHorseTransform(playerMesh, playerState);
     enemySystem.updateEnemies(dt, playerMesh, gameOver);
   }
