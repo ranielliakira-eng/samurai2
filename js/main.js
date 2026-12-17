@@ -1,0 +1,280 @@
+import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+import { createCombatSystem } from './combat.js';
+import { buildJapaneseWorld } from './world.js';
+import { createEnemySystem } from './enemies.js';
+import { createHorseMount } from './mount.js';
+import { createPlayerSystem } from './player.js';
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 6.2, 6.6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+const world = buildJapaneseWorld(scene);
+const player = createPlayerSystem(scene);
+const horseMount = createHorseMount(scene);
+const enemySystem = createEnemySystem(scene);
+const combat = createCombatSystem(scene);
+
+const btnHitbox = document.getElementById('btn-hitbox');
+const btnMount = document.getElementById('btn-mount');
+const statusText = document.getElementById('status-text');
+const endBanner = document.getElementById('end-banner');
+const endTitle = document.getElementById('end-title');
+
+function handleToggleBoxes() {
+  const active = combat.toggleBoxes();
+  btnHitbox.textContent = active ? 'Boxes: ON (H)' : 'Boxes: OFF (H)';
+  btnHitbox.classList.toggle('active', active);
+}
+btnHitbox.addEventListener('click', handleToggleBoxes);
+
+let gameOver = false;
+
+function getGroundY() {
+  return horseMount.state.mounted ? 2.15 : 0.9;
+}
+
+function showEnd(title, color) {
+  gameOver = true;
+  endTitle.textContent = title;
+  endTitle.style.color = color;
+  endBanner.classList.add('show');
+}
+
+function resetGame() {
+  gameOver = false;
+  player.reset();
+  horseMount.resetMount(player.mesh, player.state);
+  enemySystem.resetWaves();
+  endBanner.classList.remove('show');
+}
+
+resetGame();
+
+document.getElementById('btn-restart').addEventListener('click', resetGame);
+document.getElementById('btn-reset-top').addEventListener('click', resetGame);
+
+const keys = {};
+const joyVector = { x: 0, y: 0 };
+
+function triggerJump() {
+  if (!gameOver && player.state.grounded) {
+    player.state.vy = horseMount.state.mounted ? 10.5 : 9;
+    player.state.grounded = false;
+  }
+}
+
+function triggerMountToggle() {
+  if (gameOver || player.state.hp <= 0) return;
+  const result = horseMount.toggleMount(player.mesh, player.state);
+  if (result === 'mounted') {
+    player.setFacing(player.state.facingX, player.state.facingZ);
+  }
+}
+
+function triggerAttack() {
+  if (gameOver) return;
+  player.requestAttack();
+}
+
+function updateMountButtonUI() {
+  const ready = horseMount.canMount(player.mesh);
+  btnMount.classList.toggle('ready', ready);
+  btnMount.classList.toggle('mounted', horseMount.state.mounted);
+  btnMount.textContent = horseMount.state.mounted ? 'DESCER' : 'CAVALO';
+}
+
+// --- JOYSTICK VIRTUAL ---
+const joyBase = document.getElementById('joystick-base');
+const joyKnob = document.getElementById('joystick-knob');
+const maxRadius = 36;
+let activePointerId = null;
+
+function updateJoystick(clientX, clientY) {
+  const rect = joyBase.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist > maxRadius) {
+    dx = (dx / dist) * maxRadius;
+    dy = (dy / dist) * maxRadius;
+  }
+
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  joyVector.x = dx / maxRadius;
+  joyVector.y = dy / maxRadius;
+}
+
+function resetJoystick() {
+  activePointerId = null;
+  joyVector.x = 0;
+  joyVector.y = 0;
+  joyKnob.style.transform = 'translate(0px, 0px)';
+}
+
+joyBase.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  activePointerId = e.pointerId;
+  joyBase.setPointerCapture(e.pointerId);
+  updateJoystick(e.clientX, e.clientY);
+});
+joyBase.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== activePointerId) return;
+  e.preventDefault();
+  updateJoystick(e.clientX, e.clientY);
+});
+joyBase.addEventListener('pointerup', (e) => {
+  if (e.pointerId === activePointerId) resetJoystick();
+});
+joyBase.addEventListener('pointercancel', (e) => {
+  if (e.pointerId === activePointerId) resetJoystick();
+});
+
+// --- BOTÕES DIREITOS ---
+const btnJump = document.getElementById('btn-jump');
+const btnAttack = document.getElementById('btn-attack');
+
+btnMount.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  btnMount.classList.add('active');
+  triggerMountToggle();
+});
+btnMount.addEventListener('pointerup', () => btnMount.classList.remove('active'));
+btnMount.addEventListener('pointercancel', () => btnMount.classList.remove('active'));
+
+btnJump.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  btnJump.classList.add('active');
+  triggerJump();
+});
+btnJump.addEventListener('pointerup', () => btnJump.classList.remove('active'));
+btnJump.addEventListener('pointercancel', () => btnJump.classList.remove('active'));
+
+btnAttack.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  btnAttack.classList.add('active');
+  triggerAttack();
+});
+btnAttack.addEventListener('pointerup', () => btnAttack.classList.remove('active'));
+btnAttack.addEventListener('pointercancel', () => btnAttack.classList.remove('active'));
+
+// --- TECLADO ---
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (e.code === 'KeyH') handleToggleBoxes();
+  if (e.code === 'KeyR') resetGame();
+  if (e.code === 'KeyE' || e.code === 'KeyF') triggerMountToggle();
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerJump();
+  if (e.code === 'Space') {
+    e.preventDefault();
+    triggerAttack();
+  }
+});
+window.addEventListener('keyup', (e) => (keys[e.code] = false));
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  let isMoving = false;
+
+  if (!gameOver) {
+    let dirX = 0;
+    let dirZ = 0;
+    if (keys['KeyA'] || keys['ArrowLeft']) dirX -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) dirX += 1;
+    if (keys['KeyW']) dirZ -= 1;
+    if (keys['KeyS']) dirZ += 1;
+
+    if (Math.abs(joyVector.x) > 0.12) dirX = joyVector.x;
+    if (Math.abs(joyVector.y) > 0.12) dirZ = joyVector.y;
+
+    const moveSpeedX = horseMount.state.mounted ? 7.8 : 6.0;
+    const moveSpeedZ = horseMount.state.mounted ? 5.6 : 4.5;
+
+    isMoving = player.updateMovement(dt, dirX, dirZ, moveSpeedX, moveSpeedZ, getGroundY());
+
+    horseMount.syncHorseTransform(player.mesh, player.state);
+    enemySystem.updateEnemies(dt, player.mesh, gameOver);
+    combat.resolveBodyCollisions({
+      playerMesh: player.mesh,
+      playerState: player.state,
+      enemies: enemySystem.enemies,
+      isMounted: horseMount.state.mounted
+    });
+    horseMount.syncHorseTransform(player.mesh, player.state);
+  }
+
+  combat.updateBoxes({
+    playerMesh: player.mesh,
+    playerState: player.state,
+    enemies: enemySystem.enemies,
+    isMounted: horseMount.state.mounted
+  });
+
+  player.updateTimersAndVisuals(dt, gameOver);
+  player.updatePose(dt, isMoving, horseMount.state.mounted);
+
+  if (!gameOver) {
+    combat.resolveHits({
+      playerMesh: player.mesh,
+      playerState: player.state,
+      enemies: enemySystem.enemies,
+      onEnemyDefeated: (enemy) => enemySystem.startEnemyDeath(enemy),
+      onDefeat: () => showEnd('Fim de Jogo', '#fca5a5'),
+      isMounted: horseMount.state.mounted
+    });
+
+    if (!gameOver) {
+      const waveStatus = enemySystem.advanceWaveIfCleared();
+      if (waveStatus === 'all_cleared') {
+        showEnd('Vitória! Todas as ondas derrotadas', '#fde047');
+      }
+    }
+  }
+
+  enemySystem.updateVisuals();
+  updateMountButtonUI();
+
+  const waveInfo = enemySystem.getWaveInfo();
+  const comboLabel = player.state.attackTime > 0
+    ? `${player.state.comboStep}/3`
+    : (player.state.comboWindowTimer > 0 && player.state.comboStep > 0 ? `próx ${player.state.comboStep + 1}/3` : '-');
+  const mountLabel = horseMount.state.mounted
+    ? 'Montado'
+    : (horseMount.canMount(player.mesh) ? 'Cavalo perto (E)' : 'A pé');
+
+  statusText.textContent =
+    `HP: ${player.state.hp} | Onda: ${waveInfo.currentWave}/${waveInfo.totalWaves} | Inimigos: ${waveInfo.aliveCount} | ${mountLabel} | Combo: ${comboLabel}`;
+
+  const camTargetY = horseMount.state.mounted ? 2.0 : 1.35;
+  const camTargetZ = -1.2;
+  camera.position.set(player.mesh.position.x, camTargetY + 4.85, camTargetZ + 7.8);
+  camera.lookAt(player.mesh.position.x, camTargetY, camTargetZ);
+
+  world.updateChunks(player.mesh.position.x);
+  world.sun.position.set(player.mesh.position.x + 8, 14, 9);
+  world.sun.target.position.set(player.mesh.position.x, 0, 0);
+  world.sun.target.updateMatrixWorld();
+
+  renderer.render(scene, camera);
+}
+
+requestAnimationFrame(loop);
