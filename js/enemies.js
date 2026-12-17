@@ -25,6 +25,7 @@ const KIND_STATS = {
     speedZ: 2.25,
     color: 0x27272a,
     markerColor: 0xef4444,
+    trimColor: 0xdc2626,
     damage: 18,
     cooldown: 0.72,
     windup: 0.56,
@@ -38,8 +39,9 @@ const KIND_STATS = {
     hp: 150,
     speedX: 2.45,
     speedZ: 1.95,
-    color: 0x71717a,
+    color: 0x52525b,
     markerColor: 0xf97316,
+    trimColor: 0xd97706,
     damage: 30,
     cooldown: 0.72,
     windup: 1.05,
@@ -52,6 +54,37 @@ const KIND_STATS = {
 };
 
 const DEATH_ANIM_DURATION = 0.65;
+
+function addCharacterDetails(group, stats, mat) {
+  const trimMat = new THREE.MeshStandardMaterial({ color: stats.trimColor, roughness: 0.6 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.8 });
+
+  // Faixa/cinto na cintura
+  const sash = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.22, 1.06), trimMat);
+  sash.position.set(0, -0.22, 0);
+  group.add(sash);
+
+  if (stats.vulnerableOnlyInCooldown) {
+    // Detalhes do Ronin: ombreiras e chapéu kasa largo
+    const shoulderGeo = new THREE.BoxGeometry(0.45, 0.22, 1.26);
+    const shoulders = new THREE.Mesh(shoulderGeo, trimMat);
+    shoulders.position.set(0, 0.68, 0);
+
+    const kasaHat = new THREE.Mesh(
+      new THREE.ConeGeometry(1.05, 0.45, 16),
+      new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.8 })
+    );
+    kasaHat.position.set(0, 1.12, 0);
+    group.add(shoulders, kasaHat);
+  } else {
+    // Detalhes do Ninja: capuz superior com faixa
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.36, 1.04), mat);
+    hood.position.set(0, 0.74, 0);
+    const headband = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.14, 1.08), darkMat);
+    headband.position.set(0, 0.78, 0);
+    group.add(hood, headband);
+  }
+}
 
 function resolveSpawnPosition(spawn) {
   if (spawn.spawnType === 'alley') {
@@ -118,6 +151,7 @@ export function createEnemySystem(scene) {
     marker.position.set(0.55, 0.35, 0);
 
     group.add(body, marker);
+    addCharacterDetails(group, stats, mat);
     group.scale.setScalar(stats.scale);
 
     const pos = resolveSpawnPosition(spawn);
@@ -249,7 +283,6 @@ export function createEnemySystem(scene) {
         continue;
       }
 
-      // Salto do telhado da casa para dentro da pista
       if (enemy.droppingFromRoof) {
         enemy.vy -= 24 * dt;
         enemy.mesh.position.y += enemy.vy * dt;
@@ -268,7 +301,6 @@ export function createEnemySystem(scene) {
         continue;
       }
 
-      // Avanço rápido da viela sombria para dentro da pista
       if (enemy.emergingFromAlley) {
         enemy.mesh.position.z += enemy.vzStep * dt;
         if (enemy.mesh.position.z >= WORLD_BOUNDS.minZ + 0.35) {
@@ -343,7 +375,6 @@ export function createEnemySystem(scene) {
       } else if (enemy.vulnerableOnlyInCooldown && enemy.ai === 'cooldown') {
         enemy.mat.color.setHex(0x38bdf8);
       } else if (enemy.emergingFromAlley) {
-        // Tom bem escuro ao sair da viela para reforçar o efeito de vir do escuro
         enemy.mat.color.setHex(0x18181b);
       } else {
         enemy.mat.color.setHex(enemy.baseColor);
