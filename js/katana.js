@@ -142,7 +142,7 @@ export function findRightHandBone(root) {
 // porque os eixos do osso dependem do export do Mixamo.
 export function attachKatanaToRightHand(root, {
   position = new THREE.Vector3(0, 0, 0), // guarda na origem do osso da mao
-  rotation = new THREE.Euler(Math.PI, 0, 0), // lamina no eixo -Y do osso (para fora da mao)
+  rotation = new THREE.Euler(-Math.PI / 2, 0, 0), // lamina no eixo -Z do osso, perpendicular ao antebraco
   scale = 1,
 } = {}) {
   const hand = findRightHandBone(root);
