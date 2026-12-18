@@ -103,7 +103,7 @@ export function createCombatSystem(scene) {
       );
       enemy.hurtboxHelper.visible = showBoxes;
 
-      if (enemy.ai === 'attack') {
+      if (enemy.ai === 'attack' && !(enemy.kind === 'ronin' && enemy.timer > 0.27)) {
         const [aw, ah, ad] = enemy.atkSize;
         const dirX = enemy.dirX ?? (enemy.facing || 1);
         const dirZ = enemy.dirZ ?? 0;
