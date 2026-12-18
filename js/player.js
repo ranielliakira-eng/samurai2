@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261218d';
+import { attachKatanaToRightHand } from './katana.js?v=20261218e';
 
 export const ATTACK_DURATION = 0.28;
 export const COMBO_WINDOW_DURATION = 0.65;
