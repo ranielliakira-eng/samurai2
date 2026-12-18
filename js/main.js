@@ -83,8 +83,13 @@ function triggerAttack() {
   player.requestAttack();
 }
 
+// 1) Botão do cavalo aparece apenas quando estiver perto (ou já montado para descer)
 function updateMountButtonUI() {
   const ready = horseMount.canMount(player.mesh);
+  const visible = horseMount.state.mounted || ready;
+
+  btnMount.style.display = visible ? '' : 'none';
+  btnMount.disabled = !visible;
   btnMount.classList.toggle('ready', ready);
   btnMount.classList.toggle('mounted', horseMount.state.mounted);
   btnMount.textContent = horseMount.state.mounted ? 'DESCER' : 'CAVALO';
@@ -145,6 +150,7 @@ const btnAttack = document.getElementById('btn-attack');
 
 btnMount.addEventListener('pointerdown', (e) => {
   e.preventDefault();
+  if (!horseMount.state.mounted && !horseMount.canMount(player.mesh)) return;
   btnMount.classList.add('active');
   triggerMountToggle();
 });
@@ -186,6 +192,9 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+
+// Estado suavizado para acompanhamento da câmera em profundidade (Z)
+let smoothCamZ = camera.position.z;
 
 let last = performance.now();
 function loop(now) {
@@ -264,17 +273,23 @@ function loop(now) {
   statusText.textContent =
     `HP: ${player.state.hp} | Onda: ${waveInfo.currentWave}/${waveInfo.totalWaves} | Inimigos: ${waveInfo.aliveCount} | ${mountLabel} | Combo: ${comboLabel}`;
 
+  // 2) Câmera acompanha o jogador em X e em profundidade (Z)
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
-  const camTargetZ = -1.4;
+  const camTargetZ = player.mesh.position.z - 1.4;
   const distZ = isMobilePortrait ? 10.6 : 8.4;
   const distY = distZ * 0.577; // ~30 graus de elevação (tan(30°) ≈ 0.577)
-  camera.position.set(player.mesh.position.x, camTargetY + distY, camTargetZ + distZ);
+
+  const desiredCamZ = camTargetZ + distZ;
+  const alpha = 1 - Math.exp(-8 * dt);
+  smoothCamZ += (desiredCamZ - smoothCamZ) * alpha;
+
+  camera.position.set(player.mesh.position.x, camTargetY + distY, smoothCamZ);
   camera.lookAt(player.mesh.position.x, camTargetY, camTargetZ);
 
   world.updateChunks(player.mesh.position.x);
-  world.sun.position.set(player.mesh.position.x + 8, 14, 9);
-  world.sun.target.position.set(player.mesh.position.x, 0, 0);
+  world.sun.position.set(player.mesh.position.x + 8, 14, player.mesh.position.z + 9);
+  world.sun.target.position.set(player.mesh.position.x, 0, player.mesh.position.z);
   world.sun.target.updateMatrixWorld();
 
   renderer.render(scene, camera);
