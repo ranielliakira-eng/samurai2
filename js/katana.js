@@ -35,7 +35,7 @@ function wrapTexture() {
 
 function bladeGeometry() {
   // Perfil curvo (sori) no plano XY: dorso em x~0, fio em x positivo.
-  const L = 0.70;          // comprimento da lamina
+  const L = 0.78;          // comprimento da lamina
   const W = 0.045;         // largura
   const curve = 0.035;     // deslocamento da ponta pela curvatura
   const shape = new THREE.Shape();

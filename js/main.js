@@ -3,7 +3,7 @@ import { createCombatSystem } from './combat.js';
 import { buildJapaneseWorld } from './world.js';
 import { createEnemySystem } from './enemies.js';
 import { createHorseMount } from './mount.js';
-import { createPlayerSystem } from './player.js';
+import { createPlayerSystem } from './player.js?v=20261218b';
 
 const scene = new THREE.Scene();
 

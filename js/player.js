@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js';
+import { attachKatanaToRightHand } from './katana.js?v=20261218b';
 
 export const ATTACK_DURATION = 0.28;
 export const COMBO_WINDOW_DURATION = 0.65;
@@ -56,7 +56,7 @@ export function createPlayerSystem(scene) {
     // O .glb tem origem no chão; o jogo espera os pés em y = -0.86
     // (mesh em y = 0.9 a pé), então compensamos aqui.
     model.position.y = -0.86;
-    model.scale.setScalar(0.98); // 1,75 m -> altura do personagem do jogo
+    model.scale.setScalar(1.06); // 1,75 m -> altura do personagem do jogo
     model.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
@@ -65,6 +65,8 @@ export function createPlayerSystem(scene) {
         for (const mat of mats) {
           if (mat && mat.isMeshStandardMaterial && !armorRedMats.includes(mat)) {
             armorRedMats.push(mat);
+            // Clareia a textura no cenario claro do jogo
+            if (mat.map) { mat.emissiveMap = mat.map; mat.emissive.setHex(0x4a4a4a); }
           }
         }
       }
@@ -232,7 +234,7 @@ export function createPlayerSystem(scene) {
   function updateTimersAndVisuals(dt, gameOver) {
     if (state.invuln > 0) state.invuln = Math.max(0, state.invuln - dt);
     for (const mat of armorRedMats) {
-      mat.emissive.setHex(state.invuln > 0 ? 0x7f1d1d : 0x000000);
+      mat.emissive.setHex(state.invuln > 0 ? 0x7f1d1d : 0x4a4a4a);
     }
 
     if (gameOver) {
