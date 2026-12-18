@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261218t';
+import { attachKatanaToRightHand } from './katana.js?v=20261218u';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
 const NINJA_URL = new URL('../assets/ninja.glb', import.meta.url).href;
@@ -66,7 +66,7 @@ function attachNinjaModel(enemy, template = ninjaTemplate, clips = ninjaClips, m
     }
   }
   if (enemy.actions.walk) enemy.actions.walk.timeScale = 1.4;
-  if (enemy.actions.attack) enemy.actions.attack.timeScale = enemy.kind === 'ronin' ? 4.5 : 3.0;
+  if (enemy.actions.attack) enemy.actions.attack.timeScale = enemy.kind === 'ronin' ? 5.5 : 3.0;
   if (enemy.actions.death) enemy.actions.death.timeScale = 1.6;
   enemy.currentAction = null;
 }
@@ -123,7 +123,7 @@ const KIND_STATS = {
     trimColor: 0xd97706,
     damage: 30,
     cooldown: 0.72,
-    windup: 1.05,
+    windup: 1.4, // ronin trava e telegrafa antes do golpe
     invulnDuration: 1.05,
     vulnerableOnlyInCooldown: true,
     scale: 1.22,
@@ -591,10 +591,17 @@ export function createEnemySystem(scene) {
       if (enemy.mixer && enemy.ai !== 'dead') {
         if (enemy.droppingFromRoof) playNinja(enemy, 'jump');
         else if (enemy.hurtFeedbackTimer > 0.12) playNinja(enemy, 'impact', 0.05);
-        else if (enemy.ai === 'windup' || enemy.ai === 'attack') playNinja(enemy, 'attack', 0.08);
+        else if (enemy.ai === 'windup') playNinja(enemy, enemy.kind === 'ronin' ? 'idle' : 'attack', 0.08);
+        else if (enemy.ai === 'attack') {
+          if (enemy.prevAi !== 'attack' && enemy.kind === 'ronin' && enemy.actions.attack) {
+            playNinja(enemy, 'attack', 0.05);
+            enemy.actions.attack.time = enemy.actions.attack.getClip().duration * 0.4;
+          } else playNinja(enemy, 'attack', 0.08);
+        }
         else if (enemy.ai === 'chase' || enemy.emergingFromAlley) playNinja(enemy, 'walk');
         else playNinja(enemy, 'idle');
         enemy.mixer.update(dt);
+        enemy.prevAi = enemy.ai;
       }
 
       if (enemy.hp <= 0 || enemy.ai === 'dead') {
@@ -693,7 +700,7 @@ export function createEnemySystem(scene) {
           swordGroup.rotation.set(0, 0.2, -0.4);
         }
       } else if (enemy.ai === 'windup') {
-        aimEnemyToward(enemy, diffX, diffZ, dt, 8);
+        if (!(enemy.kind === 'ronin' && enemy.timer < 0.8)) aimEnemyToward(enemy, diffX, diffZ, dt, 8);
         bodyRoot.rotation.z = 0.06;
         leftLeg.hipPivot.rotation.z = -0.24;
         leftLeg.kneePivot.rotation.z = -0.3;
@@ -707,7 +714,7 @@ export function createEnemySystem(scene) {
         enemy.timer -= dt;
         if (enemy.timer <= 0) {
           enemy.ai = 'attack';
-          enemy.timer = 0.24;
+          enemy.timer = enemy.kind === 'ronin' ? 0.45 : 0.24;
           enemy.hitApplied = false;
         }
       } else if (enemy.ai === 'attack') {
