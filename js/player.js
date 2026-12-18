@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218af';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218ag';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
@@ -218,11 +218,18 @@ export function createPlayerSystem(scene) {
   }
 
   const wristBend = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -0.4));
+  const wristBendInv = wristBend.clone().invert();
+  let wristBent = false;
   function updatePose(dt, isMoving, isMounted) {
     if (mixer) mixer.update(dt);
-    // Dobra o pulso para a katana apontar para cima andando/parado
-    if (rightHandBone && state.attackTime <= 0 && state.hp > 0) {
-      rightHandBone.quaternion.multiply(wristBend);
+    // Dobra o pulso para a katana apontar para cima andando/parado.
+    // Desfaz a dobra do frame anterior antes: na pose montada (clipe
+    // parado) a animacao nao reescreve o osso e a dobra acumulava,
+    // fazendo a katana girar sem parar.
+    if (rightHandBone) {
+      if (wristBent) rightHandBone.quaternion.multiply(wristBendInv);
+      wristBent = state.attackTime <= 0 && state.hp > 0;
+      if (wristBent) rightHandBone.quaternion.multiply(wristBend);
     }
 
     const isAttacking = state.attackTime > 0;
