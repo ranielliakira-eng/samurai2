@@ -5,10 +5,10 @@ export const ATTACK_DURATION = 0.28;
 export const COMBO_WINDOW_DURATION = 0.65;
 
 export function createPlayerSystem(scene) {
-  const armorRedMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.38, metalness: 0.28 });
-  const armorDeepMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.45, metalness: 0.22 });
-  const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.28, metalness: 0.75 });
-  const silverMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.18, metalness: 0.9 });
+  const armorRedMat = new THREE.MeshStandardMaterial({ color: 0xc41e1e, roughness: 0.36, metalness: 0.28 });
+  const armorDeepMat = new THREE.MeshStandardMaterial({ color: 0x7a1616, roughness: 0.44, metalness: 0.24 });
+  const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xe59400, roughness: 0.26, metalness: 0.78 });
+  const silverMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.16, metalness: 0.92 });
   const darkClothMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xf3c69f, roughness: 0.72 });
   const whiteSashMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.68 });
@@ -18,172 +18,213 @@ export function createPlayerSystem(scene) {
   const pelvisGroup = new THREE.Group();
   const upperBodyGroup = new THREE.Group();
 
-  // Frente visual do personagem no modelo = +Z (em direção à câmera quando rotation.y = 0),
-  // Trás (nuca) = -Z,
-  // Esquerda = -X, Direita = +X.
+  // Orientação padrão do modelo:
+  // Frente = +Z (em direção à câmera quando rotation.y = 0)
+  // Trás (nuca) = -Z
+  // Esquerda = -X, Direita = +X
 
-  // 1. Quadril, faixa (Obi) e saia de placas (Kusazuri)
-  const hipCore = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.22, 16), darkClothMat);
-  hipCore.position.set(0, -0.24, 0);
+  // 1. Quadril, faixa branca (Obi) e saia de placas (Kusazuri)
+  const hipCore = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.2, 16), darkClothMat);
+  hipCore.position.set(0, -0.23, 0);
 
-  const sashRing = new THREE.Mesh(new THREE.CylinderGeometry(0.355, 0.355, 0.13, 18), whiteSashMat);
-  sashRing.position.set(0, -0.18, 0);
+  const sashRing = new THREE.Mesh(new THREE.CylinderGeometry(0.315, 0.315, 0.11, 18), whiteSashMat);
+  sashRing.position.set(0, -0.17, 0);
 
-  const sashAccent = new THREE.Mesh(new THREE.CylinderGeometry(0.362, 0.362, 0.035, 18), goldTrimMat);
-  sashAccent.position.set(0, -0.18, 0);
+  const sashAccent = new THREE.Mesh(new THREE.CylinderGeometry(0.322, 0.322, 0.028, 18), goldTrimMat);
+  sashAccent.position.set(0, -0.17, 0);
 
-  const sashKnotL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.11), whiteSashMat);
-  sashKnotL.position.set(-0.37, -0.19, -0.04);
+  const sashKnotL = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.1, 0.1), whiteSashMat);
+  sashKnotL.position.set(-0.33, -0.18, -0.02);
 
-  const sashKnotR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.11), whiteSashMat);
-  sashKnotR.position.set(0.37, -0.19, -0.04);
+  const sashKnotR = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.1, 0.1), whiteSashMat);
+  sashKnotR.position.set(0.33, -0.18, -0.02);
 
-  function createKusazuriPlate(xPos) {
+  function createKusazuriPlate(xPos, zPos, yRot, arcStart, arcLen) {
     const g = new THREE.Group();
-    const plate = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.165, 0.21, 0.31, 12, 1, false, -0.8, 1.6),
+    const upperTier = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.145, 0.165, 0.11, 12, 1, false, arcStart, arcLen),
       armorRedMat
     );
+    upperTier.position.y = 0.05;
 
-    const midRib = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.19, 0.192, 0.028, 12, 1, true, -0.8, 1.6),
-      armorDeepMat
+    const lowerTier = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.168, 0.19, 0.12, 12, 1, false, arcStart, arcLen),
+      armorRedMat
     );
-    midRib.position.y = -0.02;
+    lowerTier.position.y = -0.065;
 
-    const trim = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.213, 0.215, 0.045, 12, 1, true, -0.8, 1.6),
+    const midGold = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.167, 0.169, 0.022, 12, 1, true, arcStart, arcLen),
       goldTrimMat
     );
-    trim.position.y = -0.135;
+    midGold.position.y = -0.005;
 
-    g.add(plate, midRib, trim);
-    g.position.set(xPos, -0.35, 0.02);
+    const bottomGold = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.192, 0.194, 0.028, 12, 1, true, arcStart, arcLen),
+      goldTrimMat
+    );
+    bottomGold.position.y = -0.115;
+
+    g.add(upperTier, lowerTier, midGold, bottomGold);
+    g.position.set(xPos, -0.31, zPos);
+    g.rotation.y = yRot;
     return g;
   }
 
-  const skirtL = createKusazuriPlate(-0.24);
-  const skirtR = createKusazuriPlate(0.24);
+  const skirtL = createKusazuriPlate(-0.22, 0.02, 0.15, -0.75, 1.5);
+  const skirtR = createKusazuriPlate(0.22, 0.02, -0.15, -0.75, 1.5);
+  const frontKusazuri = createKusazuriPlate(0, 0.15, 0, -0.55, 1.1);
+  const backKusazuri = createKusazuriPlate(0, -0.14, Math.PI, -0.6, 1.2);
 
-  // 2. Tronco couraçado (Do)
-  const torsoShell = new THREE.Mesh(new THREE.CylinderGeometry(0.305, 0.345, 0.62, 16), armorRedMat);
-  torsoShell.scale.set(1.12, 1, 0.92);
-  torsoShell.position.set(0, 0.16, 0);
+  // 2. Tronco couraçado (Do) em camadas lamelares
+  const torsoShell = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.305, 0.58, 16), armorRedMat);
+  torsoShell.scale.set(1.08, 1, 0.88);
+  torsoShell.position.set(0, 0.15, 0);
 
-  const chestPlate = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.32, 0.34, 0.24, 14, 1, false, -0.95, 1.9),
+  const chestLamella = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.288, 0.31, 0.24, 14, 1, false, -0.9, 1.8),
     armorDeepMat
   );
-  chestPlate.scale.set(1.12, 1, 0.95);
-  chestPlate.position.set(0, 0.24, 0.03);
+  chestLamella.scale.set(1.09, 1, 0.92);
+  chestLamella.position.set(0, 0.21, 0.025);
 
-  const ribGold1 = new THREE.Mesh(new THREE.CylinderGeometry(0.325, 0.335, 0.048, 16), goldTrimMat);
-  ribGold1.scale.set(1.14, 1, 0.95);
-  ribGold1.position.set(0, 0.34, 0);
+  const backLamella = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.288, 0.31, 0.26, 14, 1, false, Math.PI - 0.85, 1.7),
+    armorDeepMat
+  );
+  backLamella.scale.set(1.09, 1, 0.92);
+  backLamella.position.set(0, 0.18, -0.02);
 
-  const ribGold2 = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.35, 0.048, 16), goldTrimMat);
-  ribGold2.scale.set(1.14, 1, 0.95);
-  ribGold2.position.set(0, 0.14, 0);
+  const ribGold1 = new THREE.Mesh(new THREE.CylinderGeometry(0.292, 0.298, 0.036, 16), goldTrimMat);
+  ribGold1.scale.set(1.1, 1, 0.92);
+  ribGold1.position.set(0, 0.32, 0);
 
-  const ribGold3 = new THREE.Mesh(new THREE.CylinderGeometry(0.352, 0.36, 0.05, 16), goldTrimMat);
-  ribGold3.scale.set(1.14, 1, 0.95);
-  ribGold3.position.set(0, -0.06, 0);
+  const ribGold2 = new THREE.Mesh(new THREE.CylinderGeometry(0.302, 0.308, 0.036, 16), goldTrimMat);
+  ribGold2.scale.set(1.1, 1, 0.92);
+  ribGold2.position.set(0, 0.18, 0);
 
-  // 3. Cabeça, Menpo e Kabuto:
-  // Frente = +Z, Trás (nuca) = -Z
+  const ribGold3 = new THREE.Mesh(new THREE.CylinderGeometry(0.312, 0.318, 0.036, 16), goldTrimMat);
+  ribGold3.scale.set(1.1, 1, 0.92);
+  ribGold3.position.set(0, 0.04, 0);
+
+  const ribGold4 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.326, 0.04, 16), goldTrimMat);
+  ribGold4.scale.set(1.1, 1, 0.92);
+  ribGold4.position.set(0, -0.09, 0);
+
+  // 3. Cabeça, máscara Menpo e capacete Kabuto (frente = +Z, nuca = -Z)
   const headGroup = new THREE.Group();
-  headGroup.position.set(0, 0.64, 0.02);
+  headGroup.position.set(0, 0.61, 0.02);
 
-  const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.235, 16, 14), skinMat);
+  const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), skinMat);
 
-  const menpoShell = new THREE.Mesh(
-    new THREE.SphereGeometry(0.242, 14, 12, -Math.PI * 0.45, Math.PI * 0.9, 0.48, 1.05),
-    armorDeepMat
+  const menpoMask = new THREE.Mesh(
+    new THREE.SphereGeometry(0.228, 14, 12, -Math.PI * 0.42, Math.PI * 0.84, 0.55, 0.95),
+    armorRedMat
   );
-  menpoShell.position.set(0, -0.02, 0.02);
+  menpoMask.position.set(0, -0.025, 0.02);
 
-  const menpoGold = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.06), goldTrimMat);
-  menpoGold.position.set(0, -0.06, 0.23);
+  const menpoJawGold = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.024, 0.05), goldTrimMat);
+  menpoJawGold.position.set(0, -0.085, 0.215);
 
-  const eyeLeft = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), darkClothMat);
-  eyeLeft.position.set(-0.075, 0.04, 0.21);
+  const menpoMustache = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.018, 0.045), armorDeepMat);
+  menpoMustache.position.set(0, -0.035, 0.222);
+
+  const eyeLeft = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), whiteSashMat);
+  eyeLeft.position.set(-0.072, 0.035, 0.2);
   const eyeRight = eyeLeft.clone();
-  eyeRight.position.x = 0.075;
+  eyeRight.position.x = 0.072;
+
+  const browLeft = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.02, 0.04), armorDeepMat);
+  browLeft.position.set(-0.072, 0.065, 0.205);
+  browLeft.rotation.z = -0.15;
+  const browRight = browLeft.clone();
+  browRight.position.x = 0.072;
+  browRight.rotation.z = 0.15;
 
   const kabutoBowl = new THREE.Mesh(
-    new THREE.SphereGeometry(0.285, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    new THREE.SphereGeometry(0.268, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.54),
     armorRedMat
   );
-  kabutoBowl.position.set(0, 0.05, -0.02);
+  kabutoBowl.position.set(0, 0.05, -0.015);
 
   const kabutoGoldBand = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.29, 0.295, 0.04, 18, 1, true),
+    new THREE.CylinderGeometry(0.273, 0.278, 0.034, 18, 1, true),
     goldTrimMat
   );
-  kabutoGoldBand.position.set(0, 0.07, -0.02);
+  kabutoGoldBand.position.set(0, 0.07, -0.015);
 
-  const tehenRing = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.015, 8, 14), goldTrimMat);
+  const tehenRing = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.014, 8, 14), goldTrimMat);
   tehenRing.rotation.x = Math.PI / 2;
-  tehenRing.position.set(0, 0.33, -0.02);
+  tehenRing.position.set(0, 0.305, -0.015);
 
-  // Shikoro (protetor de nuca) ESTRITAMENTE ATRÁS (-Z)
   const neckGuardUpper = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.275, 0.31, 0.11, 16, 1, true, Math.PI * 0.65, Math.PI * 0.7),
+    new THREE.CylinderGeometry(0.26, 0.29, 0.085, 16, 1, true, Math.PI * 0.68, Math.PI * 0.64),
     armorRedMat
   );
-  neckGuardUpper.position.set(0, 0.02, -0.02);
-  neckGuardUpper.rotation.x = -0.16;
+  neckGuardUpper.position.set(0, 0.01, -0.015);
+  neckGuardUpper.rotation.x = -0.14;
 
   const neckGuardLower = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.31, 0.345, 0.11, 16, 1, true, Math.PI * 0.65, Math.PI * 0.7),
+    new THREE.CylinderGeometry(0.29, 0.32, 0.085, 16, 1, true, Math.PI * 0.68, Math.PI * 0.64),
     armorDeepMat
   );
-  neckGuardLower.position.set(0, -0.08, -0.03);
-  neckGuardLower.rotation.x = -0.22;
+  neckGuardLower.position.set(0, -0.065, -0.025);
+  neckGuardLower.rotation.x = -0.18;
 
-  const fukigaeshiL = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.13, 0.12), armorRedMat);
-  fukigaeshiL.position.set(-0.25, 0.01, 0.15);
-  fukigaeshiL.rotation.y = 0.38;
-  fukigaeshiL.rotation.x = 0.12;
+  const neckGoldTrim = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.321, 0.323, 0.02, 16, 1, true, Math.PI * 0.68, Math.PI * 0.64),
+    goldTrimMat
+  );
+  neckGoldTrim.position.set(0, -0.105, -0.025);
+  neckGoldTrim.rotation.x = -0.18;
 
-  const fukigaeshiR = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.13, 0.12), armorRedMat);
-  fukigaeshiR.position.set(0.25, 0.01, 0.15);
-  fukigaeshiR.rotation.y = -0.38;
-  fukigaeshiR.rotation.x = 0.12;
+  const fukigaeshiL = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.11, 0.1), armorRedMat);
+  fukigaeshiL.position.set(-0.235, 0.015, 0.13);
+  fukigaeshiL.rotation.y = 0.36;
+  fukigaeshiL.rotation.x = 0.1;
+
+  const fukigaeshiR = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.11, 0.1), armorRedMat);
+  fukigaeshiR.position.set(0.235, 0.015, 0.13);
+  fukigaeshiR.rotation.y = -0.36;
+  fukigaeshiR.rotation.x = 0.1;
 
   function createCrescentHorn(sideSign) {
     const hornGroup = new THREE.Group();
-    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.05, 0.2, 10), silverMat);
-    lower.position.set(sideSign * 0.04, 0.07, 0.04);
-    lower.rotation.x = 0.55;
-    lower.rotation.z = sideSign * -0.22;
+    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.045, 0.19, 10), silverMat);
+    lower.position.set(sideSign * 0.045, 0.065, 0.03);
+    lower.rotation.x = 0.5;
+    lower.rotation.z = sideSign * -0.24;
 
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.026, 0.22, 10), silverMat);
-    upper.position.set(sideSign * 0.07, 0.21, 0.12);
-    upper.rotation.x = -0.25;
-    upper.rotation.z = sideSign * -0.15;
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.024, 0.21, 10), silverMat);
+    upper.position.set(sideSign * 0.08, 0.195, 0.1);
+    upper.rotation.x = -0.22;
+    upper.rotation.z = sideSign * -0.18;
 
     hornGroup.add(lower, upper);
-    hornGroup.position.set(sideSign * 0.08, 0.13, 0.22);
+    hornGroup.position.set(sideSign * 0.075, 0.125, 0.2);
     return hornGroup;
   }
 
   const hornL = createCrescentHorn(-1);
   const hornR = createCrescentHorn(1);
-  const centerCrest = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 10), goldTrimMat);
-  centerCrest.position.set(0, 0.14, 0.24);
+  const centerCrest = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 10), goldTrimMat);
+  centerCrest.position.set(0, 0.135, 0.22);
 
   headGroup.add(
     headSphere,
-    menpoShell,
-    menpoGold,
+    menpoMask,
+    menpoJawGold,
+    menpoMustache,
     eyeLeft,
     eyeRight,
+    browLeft,
+    browRight,
     kabutoBowl,
     kabutoGoldBand,
     tehenRing,
     neckGuardUpper,
     neckGuardLower,
+    neckGoldTrim,
     fukigaeshiL,
     fukigaeshiR,
     hornL,
@@ -194,140 +235,145 @@ export function createPlayerSystem(scene) {
   // 4. Pernas articuladas (frente = +Z)
   function createSamuraiLeg(xOffset) {
     const hipPivot = new THREE.Group();
-    hipPivot.position.set(xOffset, -0.3, 0);
+    hipPivot.position.set(xOffset, -0.28, 0);
 
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.125, 0.29, 12), darkClothMat);
-    thigh.position.set(0, -0.14, 0);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.115, 0.28, 12), darkClothMat);
+    thigh.position.set(0, -0.135, 0);
 
     const thighGuard = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.15, 0.135, 0.14, 12, 1, false, -0.7, 1.4),
-      armorDeepMat
+      new THREE.CylinderGeometry(0.14, 0.125, 0.13, 12, 1, false, -0.65, 1.3),
+      armorRedMat
     );
-    thighGuard.position.set(0, -0.14, 0.02);
+    thighGuard.position.set(0, -0.135, 0.02);
 
     const kneePivot = new THREE.Group();
-    kneePivot.position.set(0, -0.28, 0);
+    kneePivot.position.set(0, -0.27, 0);
 
-    const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 10), armorRedMat);
-    kneeCap.position.set(0, 0, 0.04);
+    const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), armorRedMat);
+    kneeCap.position.set(0, 0, 0.035);
 
-    const kneeGold = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), goldTrimMat);
-    kneeGold.position.set(0, 0, 0.11);
+    const kneeGold = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), goldTrimMat);
+    kneeGold.position.set(0, 0, 0.105);
 
-    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.09, 0.29, 12), armorRedMat);
-    shin.position.set(0, -0.145, 0);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.28, 12), armorRedMat);
+    shin.position.set(0, -0.14, 0);
 
-    const shinGold1 = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.104, 0.032, 12), goldTrimMat);
-    shinGold1.position.set(0, -0.09, 0);
+    const shinGold1 = new THREE.Mesh(new THREE.CylinderGeometry(0.103, 0.099, 0.028, 12), goldTrimMat);
+    shinGold1.position.set(0, -0.085, 0);
 
-    const shinGold2 = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.096, 0.036, 12), goldTrimMat);
-    shinGold2.position.set(0, -0.22, 0);
+    const shinGold2 = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.091, 0.032, 12), goldTrimMat);
+    shinGold2.position.set(0, -0.21, 0);
 
-    const foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.15, 6, 10), whiteSashMat);
+    const foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.14, 6, 10), whiteSashMat);
     foot.rotation.x = Math.PI / 2;
-    foot.position.set(0, -0.29, 0.07);
+    foot.position.set(0, -0.28, 0.065);
 
     kneePivot.add(kneeCap, kneeGold, shin, shinGold1, shinGold2, foot);
     hipPivot.add(thigh, thighGuard, kneePivot);
     return { hipPivot, kneePivot };
   }
 
-  const leftLeg = createSamuraiLeg(-0.17);
-  const rightLeg = createSamuraiLeg(0.17);
+  const leftLeg = createSamuraiLeg(-0.16);
+  const rightLeg = createSamuraiLeg(0.16);
 
-  // 5. Braços e ombreiras (Sode) ajustadas junto ao ombro/corpo
+  // 5. Braços e ombreiras em camadas (Sode) ajustadas ao corpo
   function createSamuraiArm(xOffset, sideSign) {
     const shoulderPivot = new THREE.Group();
-    shoulderPivot.position.set(xOffset, 0.36, 0);
+    shoulderPivot.position.set(xOffset, 0.34, 0);
 
     const sodeGroup = new THREE.Group();
-    sodeGroup.position.set(sideSign * 0.035, -0.03, 0);
-    sodeGroup.rotation.z = sideSign * -0.1;
+    sodeGroup.position.set(sideSign * 0.03, -0.025, 0);
+    sodeGroup.rotation.z = sideSign * -0.08;
 
-    const phiStartSode = sideSign > 0 ? 0.15 : -Math.PI * 0.95;
-    const phiLenSode = Math.PI * 0.8;
+    const phiStartSode = sideSign > 0 ? 0.18 : -Math.PI * 0.92;
+    const phiLenSode = Math.PI * 0.74;
 
-    const sode = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.125, 0.15, 0.22, 14, 1, false, phiStartSode, phiLenSode),
+    const sodeTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.115, 0.128, 0.095, 14, 1, false, phiStartSode, phiLenSode),
       armorRedMat
     );
+    sodeTop.position.y = 0.045;
 
-    const sodeMid = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.138, 0.14, 0.024, 14, 1, true, phiStartSode, phiLenSode),
+    const sodeBot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.128, 0.142, 0.11, 14, 1, false, phiStartSode, phiLenSode),
+      armorRedMat
+    );
+    sodeBot.position.y = -0.055;
+
+    const sodeMidGold = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.13, 0.132, 0.022, 14, 1, true, phiStartSode, phiLenSode),
       goldTrimMat
     );
-    sodeMid.position.y = 0.01;
+    sodeMidGold.position.y = -0.002;
 
-    const sodeGold = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.153, 0.155, 0.035, 14, 1, true, phiStartSode, phiLenSode),
+    const sodeBotGold = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.144, 0.146, 0.028, 14, 1, true, phiStartSode, phiLenSode),
       goldTrimMat
     );
-    sodeGold.position.y = -0.095;
+    sodeBotGold.position.y = -0.1;
 
-    sodeGroup.add(sode, sodeMid, sodeGold);
+    sodeGroup.add(sodeTop, sodeBot, sodeMidGold, sodeBotGold);
 
-    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.23, 10), darkClothMat);
-    upperArm.position.set(0, -0.115, 0);
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.075, 0.22, 10), darkClothMat);
+    upperArm.position.set(0, -0.11, 0);
 
     const elbowPivot = new THREE.Group();
-    elbowPivot.position.set(0, -0.23, 0);
+    elbowPivot.position.set(0, -0.22, 0);
 
-    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.23, 10), armorRedMat);
-    forearm.position.set(0, -0.115, 0);
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.22, 10), armorRedMat);
+    forearm.position.set(0, -0.11, 0);
 
-    const cuffGold = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.08, 0.035, 10), goldTrimMat);
-    cuffGold.position.set(0, -0.2, 0);
+    const koteMidGold = new THREE.Mesh(new THREE.CylinderGeometry(0.081, 0.078, 0.022, 10), goldTrimMat);
+    koteMidGold.position.set(0, -0.105, 0);
 
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), skinMat);
-    hand.position.set(0, -0.24, 0);
+    const cuffGold = new THREE.Mesh(new THREE.CylinderGeometry(0.077, 0.075, 0.03, 10), goldTrimMat);
+    cuffGold.position.set(0, -0.19, 0);
 
-    const koteMidGold = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.086, 0.083, 0.024, 10),
-      goldTrimMat
-    );
-    koteMidGold.position.set(0, -0.11, 0);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), skinMat);
+    hand.position.set(0, -0.23, 0);
+
     elbowPivot.add(forearm, koteMidGold, cuffGold, hand);
     shoulderPivot.add(sodeGroup, upperArm, elbowPivot);
     return { shoulderPivot, elbowPivot };
   }
 
-  const leftArm = createSamuraiArm(-0.31, -1);
-  const rightArm = createSamuraiArm(0.31, 1);
+  const leftArm = createSamuraiArm(-0.295, -1);
+  const rightArm = createSamuraiArm(0.295, 1);
 
-  // 6. Bainha (Saya) e Katana
+  // 6. Bainha (Saya) e Katana (lâmina ao longo de +Z)
   const sheathGroup = new THREE.Group();
-  sheathGroup.position.set(-0.34, -0.2, -0.12);
-  sheathGroup.rotation.set(Math.PI / 2 - 0.2, 0, -0.25);
+  sheathGroup.position.set(-0.31, -0.19, -0.08);
+  sheathGroup.rotation.set(Math.PI / 2 - 0.18, 0, -0.22);
 
-  const sheathBody = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.9, 10), armorDeepMat);
-  const sheathGoldCap = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.06, 10), goldTrimMat);
-  sheathGoldCap.position.y = 0.42;
-  const sageoCord = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 10), cordMat);
-  sageoCord.position.y = 0.22;
+  const sheathBody = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.032, 0.85, 10), armorRedMat);
+  const sheathGoldCap = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.05, 10), goldTrimMat);
+  sheathGoldCap.position.y = 0.4;
+  const sageoCord = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.035, 10), cordMat);
+  sageoCord.position.y = 0.2;
   sheathGroup.add(sheathBody, sheathGoldCap, sageoCord);
 
   const swordPivot = new THREE.Group();
-  swordPivot.position.set(0.02, -0.22, 0.02);
+  swordPivot.position.set(0.02, -0.21, 0.02);
 
-  const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.26, 10), darkClothMat);
+  const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.25, 10), darkClothMat);
   hilt.rotation.x = Math.PI / 2;
   hilt.position.set(0, 0, -0.1);
 
-  const pommel = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.04, 10), goldTrimMat);
+  const pommel = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.036, 10), goldTrimMat);
   pommel.rotation.x = Math.PI / 2;
-  pommel.position.set(0, 0, -0.24);
+  pommel.position.set(0, 0, -0.23);
 
-  const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.098, 0.03, 14), goldTrimMat);
+  const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.092, 0.026, 14), goldTrimMat);
   tsuba.rotation.x = Math.PI / 2;
-  tsuba.position.set(0, 0, 0.04);
+  tsuba.position.set(0, 0, 0.035);
 
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 1.26), silverMat);
-  blade.position.set(0, 0, 0.68);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.018, 1.24), silverMat);
+  blade.position.set(0, 0, 0.66);
 
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 4), silverMat);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.13, 4), silverMat);
   tip.rotation.x = Math.PI / 2;
   tip.rotation.y = Math.PI / 4;
-  tip.position.set(0, 0, 1.36);
+  tip.position.set(0, 0, 1.33);
 
   const slashTrailMat = new THREE.MeshBasicMaterial({
     color: 0xe0f2fe,
@@ -336,7 +382,7 @@ export function createPlayerSystem(scene) {
     side: THREE.DoubleSide
   });
   const slashTrail = new THREE.Mesh(
-    new THREE.RingGeometry(0.75, 1.38, 18, 1, -0.65, 1.3),
+    new THREE.RingGeometry(0.72, 1.35, 18, 1, -0.65, 1.3),
     slashTrailMat
   );
   slashTrail.rotation.y = Math.PI / 2;
@@ -345,49 +391,14 @@ export function createPlayerSystem(scene) {
   swordPivot.add(hilt, pommel, tsuba, blade, tip, slashTrail);
   rightArm.elbowPivot.add(swordPivot);
 
-  // --- Detalhes extras de armadura samurai ---
-  const frontKusazuri = new THREE.Group();
-  const fPlate = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.14, 0.17, 0.25, 10, 1, false, -0.55, 1.1),
-    armorDeepMat
-  );
-  const fTrim = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.172, 0.174, 0.036, 10, 1, true, -0.55, 1.1),
-    goldTrimMat
-  );
-  fTrim.position.y = -0.105;
-  frontKusazuri.add(fPlate, fTrim);
-  frontKusazuri.position.set(0, -0.33, 0.16);
-
-  const backKusazuri = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.17, 0.2, 0.26, 10, 1, false, Math.PI - 0.6, 1.2),
-    armorDeepMat
-  );
-  backKusazuri.position.set(0, -0.34, -0.15);
-
-  const backPlate = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.32, 0.34, 0.26, 14, 1, false, Math.PI - 0.85, 1.7),
-    armorDeepMat
-  );
-  backPlate.scale.set(1.12, 1, 0.94);
-  backPlate.position.set(0, 0.18, -0.02);
-
-  const neckGoldTrim = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.346, 0.348, 0.025, 16, 1, true, Math.PI * 0.65, Math.PI * 0.7),
-    goldTrimMat
-  );
-  neckGoldTrim.position.set(0, -0.125, -0.03);
-  neckGoldTrim.rotation.x = -0.22;
-
-  headGroup.add(neckGoldTrim);
-
   upperBodyGroup.add(
     torsoShell,
-    chestPlate,
-    backPlate,
+    chestLamella,
+    backLamella,
     ribGold1,
     ribGold2,
     ribGold3,
+    ribGold4,
     headGroup,
     leftArm.shoulderPivot,
     rightArm.shoulderPivot
@@ -603,7 +614,7 @@ export function createPlayerSystem(scene) {
 
   function updateTimersAndVisuals(dt, gameOver) {
     if (state.invuln > 0) state.invuln = Math.max(0, state.invuln - dt);
-    armorRedMat.color.setHex(state.invuln > 0 ? 0xfca5a5 : 0xb91c1c);
+    armorRedMat.color.setHex(state.invuln > 0 ? 0xfca5a5 : 0xc41e1e);
 
     if (gameOver) {
       playerMesh.scale.set(1, 1, 1);
@@ -662,6 +673,3 @@ export function createPlayerSystem(scene) {
     reset
   };
 }
-
-
-Salve este código em `js/player.js`, publique no GitHub Pages e faça um *refresh* forçado para conferir. Há algum detalhe específico que você gostaria de realçar ainda mais no visual do samurai?
