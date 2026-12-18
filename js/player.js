@@ -83,7 +83,8 @@ export function createPlayerSystem(scene) {
         new THREE.RingGeometry(0.76, 1.44, 24, 1, -0.74, 1.48), slashTrailMat
       );
       slashTrail.rotation.y = Math.PI / 2;
-      slashTrail.position.set(0, 0.35, 0);
+      slashTrail.scale.setScalar(0.5);
+      slashTrail.position.set(0, 0.12, 0);
       swordNode.add(slashTrail);
     }
 

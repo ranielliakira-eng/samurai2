@@ -36,7 +36,7 @@ function wrapTexture() {
 function bladeGeometry() {
   // Perfil curvo (sori) no plano XY: dorso em x~0, fio em x positivo.
   const L = 0.70;          // comprimento da lamina
-  const W = 0.032;         // largura
+  const W = 0.045;         // largura
   const curve = 0.035;     // deslocamento da ponta pela curvatura
   const shape = new THREE.Shape();
   const N = 24;
@@ -72,7 +72,7 @@ export function createKatana() {
 
   // Metalness moderado: sem mapa de ambiente no jogo, metal puro fica preto.
   const steel = new THREE.MeshStandardMaterial({
-    color: 0xe9eef3, metalness: 0.35, roughness: 0.27,
+    color: 0xe9eef3, metalness: 0.35, roughness: 0.27, emissive: 0x2a3138,
   });
   const gold = new THREE.MeshStandardMaterial({
     color: 0xc9a227, metalness: 0.85, roughness: 0.35,
@@ -141,8 +141,8 @@ export function findRightHandBone(root) {
 // o ajuste fino do angulo da empunhadura e feito olhando a previa do rig,
 // porque os eixos do osso dependem do export do Mixamo.
 export function attachKatanaToRightHand(root, {
-  position = new THREE.Vector3(0, 0.02, 0.01),
-  rotation = new THREE.Euler(Math.PI / 2, 0, 0),
+  position = new THREE.Vector3(0, -9, 2), // cm no osso Mixamo: cabo atravessa a palma
+  rotation = new THREE.Euler(Math.PI, 0, 0), // lamina no eixo -Y do osso (para fora da mao)
   scale = 1,
 } = {}) {
   const hand = findRightHandBone(root);
