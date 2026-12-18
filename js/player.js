@@ -126,9 +126,7 @@ export function createPlayerSystem(scene) {
   tehenRing.rotation.x = Math.PI / 2;
   tehenRing.position.set(0, 0.33, -0.02);
 
-  // Shikoro (protetor de nuca) ESTRITAMENTE ATRÁS (-Z):
-  // Em CylinderGeometry, theta=0 é +Z e theta=PI é -Z. Sem rotation.y, phiStart = Math.PI * 0.65
-  // com phiLength = Math.PI * 0.7 cobre a parte traseira (-Z) da nuca.
+  // Shikoro (protetor de nuca) ESTRITAMENTE ATRÁS (-Z)
   const neckGuardUpper = new THREE.Mesh(
     new THREE.CylinderGeometry(0.275, 0.31, 0.11, 16, 1, true, Math.PI * 0.65, Math.PI * 0.7),
     armorRedMat
@@ -283,7 +281,12 @@ export function createPlayerSystem(scene) {
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), skinMat);
     hand.position.set(0, -0.24, 0);
 
-    elbowPivot.add(forearm, cuffGold, hand);
+    const koteMidGold = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.086, 0.083, 0.024, 10),
+      goldTrimMat
+    );
+    koteMidGold.position.set(0, -0.11, 0);
+    elbowPivot.add(forearm, koteMidGold, cuffGold, hand);
     shoulderPivot.add(sodeGroup, upperArm, elbowPivot);
     return { shoulderPivot, elbowPivot };
   }
@@ -342,9 +345,46 @@ export function createPlayerSystem(scene) {
   swordPivot.add(hilt, pommel, tsuba, blade, tip, slashTrail);
   rightArm.elbowPivot.add(swordPivot);
 
+  // --- Detalhes extras de armadura samurai ---
+  const frontKusazuri = new THREE.Group();
+  const fPlate = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.17, 0.25, 10, 1, false, -0.55, 1.1),
+    armorDeepMat
+  );
+  const fTrim = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.172, 0.174, 0.036, 10, 1, true, -0.55, 1.1),
+    goldTrimMat
+  );
+  fTrim.position.y = -0.105;
+  frontKusazuri.add(fPlate, fTrim);
+  frontKusazuri.position.set(0, -0.33, 0.16);
+
+  const backKusazuri = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.17, 0.2, 0.26, 10, 1, false, Math.PI - 0.6, 1.2),
+    armorDeepMat
+  );
+  backKusazuri.position.set(0, -0.34, -0.15);
+
+  const backPlate = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.34, 0.26, 14, 1, false, Math.PI - 0.85, 1.7),
+    armorDeepMat
+  );
+  backPlate.scale.set(1.12, 1, 0.94);
+  backPlate.position.set(0, 0.18, -0.02);
+
+  const neckGoldTrim = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.346, 0.348, 0.025, 16, 1, true, Math.PI * 0.65, Math.PI * 0.7),
+    goldTrimMat
+  );
+  neckGoldTrim.position.set(0, -0.125, -0.03);
+  neckGoldTrim.rotation.x = -0.22;
+
+  headGroup.add(neckGoldTrim);
+
   upperBodyGroup.add(
     torsoShell,
     chestPlate,
+    backPlate,
     ribGold1,
     ribGold2,
     ribGold3,
@@ -360,6 +400,8 @@ export function createPlayerSystem(scene) {
     sashKnotR,
     skirtL,
     skirtR,
+    frontKusazuri,
+    backKusazuri,
     leftLeg.hipPivot,
     rightLeg.hipPivot,
     sheathGroup,
@@ -620,3 +662,6 @@ export function createPlayerSystem(scene) {
     reset
   };
 }
+
+
+Salve este código em `js/player.js`, publique no GitHub Pages e faça um *refresh* forçado para conferir. Há algum detalhe específico que você gostaria de realçar ainda mais no visual do samurai?
