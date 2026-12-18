@@ -1,3 +1,4 @@
+
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
 import { WORLD_BOUNDS } from './world.js';
 
@@ -42,10 +43,27 @@ export function createCombatSystem(scene) {
       const mountReachBonus = isMounted ? 0.25 : 0;
       const reach = cfg.reach + mountReachBonus;
       const offsetDist = (isMounted ? 0.85 : 0.5) + reach / 2;
-      const centerX = playerMesh.position.x + playerState.facingX * offsetDist;
-      const centerZ = playerMesh.position.z + playerState.facingZ * offsetDist;
-      const boxW = Math.abs(playerState.facingX) > Math.abs(playerState.facingZ) ? reach : cfg.sizeZ;
-      const boxD = Math.abs(playerState.facingZ) > Math.abs(playerState.facingX) ? reach : cfg.sizeZ;
+
+      const fx = playerState.facingX ?? 0;
+      const fz = playerState.facingZ ?? 1;
+      const fLen = Math.hypot(fx, fz) || 1;
+      const nx = fx / fLen;
+      const nz = fz / fLen;
+
+      const centerX = playerMesh.position.x + nx * offsetDist;
+      const centerZ = playerMesh.position.z + nz * offsetDist;
+      const isDiagonal = Math.abs(nx) > 0.25 && Math.abs(nz) > 0.25;
+
+      const boxW = isDiagonal
+        ? reach * 0.9
+        : Math.abs(nx) > Math.abs(nz)
+          ? reach
+          : cfg.sizeZ;
+      const boxD = isDiagonal
+        ? reach * 0.9
+        : Math.abs(nz) > Math.abs(nx)
+          ? reach
+          : cfg.sizeZ;
 
       swordHitbox.setFromCenterAndSize(
         new THREE.Vector3(centerX, playerMesh.position.y + 0.05, centerZ),
@@ -75,11 +93,32 @@ export function createCombatSystem(scene) {
 
       if (enemy.ai === 'attack') {
         const [aw, ah, ad] = enemy.atkSize;
-        const reach = aw;
-        const centerX = enemy.mesh.position.x + enemy.facing * (bw * 0.5 + reach * 0.5);
+        const dirX = enemy.dirX ?? (enemy.facing || 1);
+        const dirZ = enemy.dirZ ?? 0;
+        const dirLen = Math.hypot(dirX, dirZ) || 1;
+        const ndx = dirX / dirLen;
+        const ndz = dirZ / dirLen;
+
+        const baseRadius = Math.max(bw, bd) * 0.5;
+        const offsetDist = baseRadius + aw * 0.45;
+        const centerX = enemy.mesh.position.x + ndx * offsetDist;
+        const centerZ = enemy.mesh.position.z + ndz * offsetDist;
+
+        const isDiagonal = Math.abs(ndx) > 0.25 && Math.abs(ndz) > 0.25;
+        const boxW = isDiagonal
+          ? Math.max(aw * 0.92, ad)
+          : Math.abs(ndx) >= Math.abs(ndz)
+            ? aw
+            : ad;
+        const boxD = isDiagonal
+          ? Math.max(aw * 0.92, ad)
+          : Math.abs(ndz) > Math.abs(ndx)
+            ? aw
+            : ad;
+
         enemy.hitbox.setFromCenterAndSize(
-          new THREE.Vector3(centerX, enemy.mesh.position.y, enemy.mesh.position.z),
-          new THREE.Vector3(reach, ah, ad)
+          new THREE.Vector3(centerX, enemy.mesh.position.y, centerZ),
+          new THREE.Vector3(boxW, ah, boxD)
         );
         enemy.hitboxHelper.visible = showBoxes;
       } else {
@@ -182,6 +221,12 @@ export function createCombatSystem(scene) {
     if (playerState.attackTime > 0 && !playerState.attackHitApplied) {
       let hitSomeone = false;
 
+      const fx = playerState.facingX ?? 1;
+      const fz = playerState.facingZ ?? 0;
+      const fLen = Math.hypot(fx, fz) || 1;
+      const pnx = fx / fLen;
+      const pnz = fz / fLen;
+
       for (const enemy of enemies) {
         if (enemy.hp > 0 && enemy.ai !== 'dead' && swordHitbox.intersectsBox(enemy.hurtbox)) {
           hitSomeone = true;
@@ -192,19 +237,30 @@ export function createCombatSystem(scene) {
           if (isInvuln || blockedByCooldownRule) {
             enemy.hurtFeedbackTimer = 0.14;
             enemy.mesh.position.x = THREE.MathUtils.clamp(
-              enemy.mesh.position.x + (playerState.facingX || 1) * 0.25,
+              enemy.mesh.position.x + pnx * 0.25,
               WORLD_BOUNDS.minX,
               WORLD_BOUNDS.maxX
+            );
+            enemy.mesh.position.z = THREE.MathUtils.clamp(
+              enemy.mesh.position.z + pnz * 0.25,
+              WORLD_BOUNDS.minZ,
+              WORLD_BOUNDS.maxZ
             );
             continue;
           }
 
           enemy.hp = Math.max(0, enemy.hp - cfg.damage);
           enemy.hitFlash = playerState.comboStep === 3 ? 0.24 : 0.16;
+          const totalKnock = cfg.knockback + mountKnockBonus;
           enemy.mesh.position.x = THREE.MathUtils.clamp(
-            enemy.mesh.position.x + (playerState.facingX || 1) * (cfg.knockback + mountKnockBonus),
+            enemy.mesh.position.x + pnx * totalKnock,
             WORLD_BOUNDS.minX,
             WORLD_BOUNDS.maxX
+          );
+          enemy.mesh.position.z = THREE.MathUtils.clamp(
+            enemy.mesh.position.z + pnz * totalKnock,
+            WORLD_BOUNDS.minZ,
+            WORLD_BOUNDS.maxZ
           );
 
           if (enemy.hp === 0 && typeof onEnemyDefeated === 'function') {
@@ -224,10 +280,22 @@ export function createCombatSystem(scene) {
           enemy.hitApplied = true;
           playerState.hp = Math.max(0, playerState.hp - enemy.damage);
           playerState.invuln = 0.55;
+
+          const edx = enemy.dirX ?? (enemy.facing || 1);
+          const edz = enemy.dirZ ?? 0;
+          const eLen = Math.hypot(edx, edz) || 1;
+          const enx = edx / eLen;
+          const enz = edz / eLen;
+
           playerMesh.position.x = THREE.MathUtils.clamp(
-            playerMesh.position.x + enemy.facing * 1.1,
+            playerMesh.position.x + enx * 1.1,
             WORLD_BOUNDS.minX,
             WORLD_BOUNDS.maxX
+          );
+          playerMesh.position.z = THREE.MathUtils.clamp(
+            playerMesh.position.z + enz * 1.1,
+            WORLD_BOUNDS.minZ,
+            WORLD_BOUNDS.maxZ
           );
 
           if (playerState.hp === 0) {
