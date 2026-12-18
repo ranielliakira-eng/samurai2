@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js';
+import { attachKatanaToRightHand } from './katana.js?v=20261218q';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
 const NINJA_URL = new URL('../assets/ninja.glb', import.meta.url).href;
@@ -51,6 +52,7 @@ function attachNinjaModel(enemy, template = ninjaTemplate, clips = ninjaClips, m
     }
   });
   enemy.mesh.add(model);
+  if (enemy.kind === 'ronin') attachKatanaToRightHand(model, { scale: 100 });
   enemy.ninjaMats = mats;
   enemy.mixer = new THREE.AnimationMixer(model);
   enemy.actions = {};
