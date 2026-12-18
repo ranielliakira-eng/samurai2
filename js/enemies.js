@@ -1,5 +1,72 @@
-import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js';
+
+// Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
+const NINJA_URL = new URL('../assets/ninja.glb', import.meta.url).href;
+let ninjaTemplate = null;
+let ninjaClips = {};
+const ninjaWaiters = [];
+new GLTFLoader().load(NINJA_URL, (gltf) => {
+  ninjaTemplate = gltf.scene;
+  for (const clip of gltf.animations) ninjaClips[clip.name] = clip;
+  for (const fn of ninjaWaiters.splice(0)) fn();
+}, undefined, (e) => console.error('Falha ao carregar ninja:', e));
+
+function dummyLimbs() {
+  const g = () => new THREE.Group();
+  return {
+    bodyRoot: g(),
+    leftLeg: { hipPivot: g(), kneePivot: g() },
+    rightLeg: { hipPivot: g(), kneePivot: g() },
+    leftArm: { shoulderPivot: g(), elbowPivot: g() },
+    rightArm: { shoulderPivot: g(), elbowPivot: g() },
+    swordGroup: g()
+  };
+}
+
+function attachNinjaModel(enemy) {
+  const model = cloneSkeleton(ninjaTemplate);
+  model.rotation.y = Math.PI / 2; // modelo olha +Z, inimigo anda em +X
+  model.position.y = -0.9;
+  model.scale.setScalar(1.02);
+  const mats = [];
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.material = o.material.clone();
+      if (o.material.map) { o.material.emissiveMap = o.material.map; o.material.emissive.setHex(0x333333); }
+      mats.push(o.material);
+    }
+  });
+  enemy.mesh.add(model);
+  enemy.ninjaMats = mats;
+  enemy.mixer = new THREE.AnimationMixer(model);
+  enemy.actions = {};
+  for (const [name, clip] of Object.entries(ninjaClips)) {
+    enemy.actions[name] = enemy.mixer.clipAction(clip);
+  }
+  for (const name of ['attack', 'impact', 'death', 'jump']) {
+    if (enemy.actions[name]) {
+      enemy.actions[name].setLoop(THREE.LoopOnce, 1);
+      enemy.actions[name].clampWhenFinished = true;
+    }
+  }
+  if (enemy.actions.walk) enemy.actions.walk.timeScale = 1.4;
+  if (enemy.actions.attack) enemy.actions.attack.timeScale = 3.0;
+  if (enemy.actions.death) enemy.actions.death.timeScale = 1.6;
+  enemy.currentAction = null;
+}
+
+function playNinja(enemy, name, fade = 0.15) {
+  if (!enemy.actions || !enemy.actions[name]) return;
+  if (enemy.currentAction === enemy.actions[name]) return;
+  const next = enemy.actions[name];
+  next.reset().fadeIn(fade).play();
+  if (enemy.currentAction) enemy.currentAction.fadeOut(fade);
+  enemy.currentAction = next;
+}
 
 const WAVES = [
   [
@@ -337,7 +404,8 @@ export function createEnemySystem(scene) {
     const group = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ color: stats.color });
 
-    const limbs = buildEnemyFigure(group, stats, mat);
+    const isNinja = spawn.kind === 'ninja';
+    const limbs = isNinja ? dummyLimbs() : buildEnemyFigure(group, stats, mat);
     group.scale.setScalar(stats.scale);
 
     const pos = resolveSpawnPosition(spawn);
@@ -361,7 +429,7 @@ export function createEnemySystem(scene) {
     const initialFacing = safeX >= 0 ? -1 : 1;
     group.rotation.y = initialFacing === 1 ? 0 : Math.PI;
 
-    return {
+    const entity = {
       kind: spawn.kind,
       spawnType: spawn.spawnType || 'road',
       mesh: group,
@@ -403,6 +471,11 @@ export function createEnemySystem(scene) {
       hurtboxHelper,
       hitboxHelper
     };
+    if (isNinja) {
+      if (ninjaTemplate) attachNinjaModel(entity);
+      else ninjaWaiters.push(() => { if (enemies.includes(entity)) attachNinjaModel(entity); });
+    }
+    return entity;
   }
 
   function aimEnemyToward(enemy, dx, dz, dt, turnSpeed = 12) {
@@ -425,7 +498,9 @@ export function createEnemySystem(scene) {
     enemy.timer = 0;
     enemy.invulnTimer = 0;
     enemy.hurtFeedbackTimer = 0;
+    enemy.deathDuration = enemy.mixer ? 1.7 : DEATH_ANIM_DURATION;
     enemy.deathTimer = enemy.deathDuration;
+    if (enemy.mixer) playNinja(enemy, 'death', 0.08);
     enemy.deathFinished = false;
     enemy.hitbox.makeEmpty();
     enemy.hitboxHelper.visible = false;
@@ -462,13 +537,19 @@ export function createEnemySystem(scene) {
     leftArm.shoulderPivot.rotation.z = 0.55 * eased;
     rightArm.shoulderPivot.rotation.z = 0.4 * eased;
 
-    enemy.mesh.rotation.z = (Math.PI / 2.6) * eased;
-    enemy.mesh.position.y = THREE.MathUtils.lerp(enemy.baseY, fallY, eased);
+    if (enemy.mixer) {
+      enemy.mixer.update(dt);
+    } else {
+      enemy.mesh.rotation.z = (Math.PI / 2.6) * eased;
+      enemy.mesh.position.y = THREE.MathUtils.lerp(enemy.baseY, fallY, eased);
+    }
 
     if (enemy.deathTimer === 0) {
       enemy.deathFinished = true;
-      enemy.mesh.rotation.z = Math.PI / 2.6;
-      enemy.mesh.position.y = fallY;
+      if (!enemy.mixer) {
+        enemy.mesh.rotation.z = Math.PI / 2.6;
+        enemy.mesh.position.y = fallY;
+      }
       enemy.hurtbox.makeEmpty();
       enemy.hurtboxHelper.visible = false;
       enemy.mesh.visible = false;
@@ -490,6 +571,15 @@ export function createEnemySystem(scene) {
       if (enemy.hitFlash > 0) enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
       if (enemy.invulnTimer > 0) enemy.invulnTimer = Math.max(0, enemy.invulnTimer - dt);
       if (enemy.hurtFeedbackTimer > 0) enemy.hurtFeedbackTimer = Math.max(0, enemy.hurtFeedbackTimer - dt);
+
+      if (enemy.mixer && enemy.ai !== 'dead') {
+        if (enemy.droppingFromRoof) playNinja(enemy, 'jump');
+        else if (enemy.hurtFeedbackTimer > 0.12) playNinja(enemy, 'impact', 0.05);
+        else if (enemy.ai === 'windup' || enemy.ai === 'attack') playNinja(enemy, 'attack', 0.08);
+        else if (enemy.ai === 'chase' || enemy.emergingFromAlley) playNinja(enemy, 'walk');
+        else playNinja(enemy, 'idle');
+        enemy.mixer.update(dt);
+      }
 
       if (enemy.hp <= 0 || enemy.ai === 'dead') {
         enemy.hitbox.makeEmpty();
@@ -639,6 +729,12 @@ export function createEnemySystem(scene) {
 
   function updateVisuals() {
     for (const enemy of enemies) {
+      if (enemy.ninjaMats) {
+        const hex = enemy.hitFlash > 0 ? 0x8a6d00
+          : enemy.ai === 'windup' ? 0x5a2a00
+          : enemy.ai === 'attack' ? 0x5a0000 : 0x333333;
+        for (const m of enemy.ninjaMats) m.emissive.setHex(hex);
+      }
       if (enemy.hitFlash > 0) {
         enemy.mat.color.setHex(0xfde047);
       } else if (enemy.hurtFeedbackTimer > 0) {
