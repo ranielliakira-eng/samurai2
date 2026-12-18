@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261218y';
+import { attachKatanaToRightHand } from './katana.js?v=20261218z';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
 const NINJA_URL = new URL('../assets/ninja.glb', import.meta.url).href;
@@ -700,7 +700,7 @@ export function createEnemySystem(scene) {
           swordGroup.rotation.set(0, 0.2, -0.4);
         }
       } else if (enemy.ai === 'windup') {
-        if (!(enemy.kind === 'ronin' && enemy.timer < 0.8)) aimEnemyToward(enemy, diffX, diffZ, dt, 8);
+        if (enemy.kind !== 'ronin') aimEnemyToward(enemy, diffX, diffZ, dt, 8); // ronin trava a rotacao no windup/ataque
         bodyRoot.rotation.z = 0.06;
         leftLeg.hipPivot.rotation.z = -0.24;
         leftLeg.kneePivot.rotation.z = -0.3;
