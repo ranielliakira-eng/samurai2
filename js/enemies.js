@@ -14,6 +14,16 @@ new GLTFLoader().load(NINJA_URL, (gltf) => {
   for (const fn of ninjaWaiters.splice(0)) fn();
 }, undefined, (e) => console.error('Falha ao carregar ninja:', e));
 
+const RONIN_URL = new URL('../assets/ronin.glb', import.meta.url).href;
+let roninTemplate = null;
+let roninClips = {};
+const roninWaiters = [];
+new GLTFLoader().load(RONIN_URL, (gltf) => {
+  roninTemplate = gltf.scene;
+  for (const clip of gltf.animations) roninClips[clip.name] = clip;
+  for (const fn of roninWaiters.splice(0)) fn();
+}, undefined, (e) => console.error('Falha ao carregar ronin:', e));
+
 function dummyLimbs() {
   const g = () => new THREE.Group();
   return {
@@ -26,11 +36,11 @@ function dummyLimbs() {
   };
 }
 
-function attachNinjaModel(enemy) {
-  const model = cloneSkeleton(ninjaTemplate);
+function attachNinjaModel(enemy, template = ninjaTemplate, clips = ninjaClips, modelScale = 1.02) {
+  const model = cloneSkeleton(template);
   model.rotation.y = Math.PI / 2; // modelo olha +Z, inimigo anda em +X
   model.position.y = -0.9;
-  model.scale.setScalar(1.02);
+  model.scale.setScalar(modelScale);
   const mats = [];
   model.traverse((o) => {
     if (o.isMesh) {
@@ -44,7 +54,7 @@ function attachNinjaModel(enemy) {
   enemy.ninjaMats = mats;
   enemy.mixer = new THREE.AnimationMixer(model);
   enemy.actions = {};
-  for (const [name, clip] of Object.entries(ninjaClips)) {
+  for (const [name, clip] of Object.entries(clips)) {
     enemy.actions[name] = enemy.mixer.clipAction(clip);
   }
   for (const name of ['attack', 'impact', 'death', 'jump']) {
@@ -54,7 +64,7 @@ function attachNinjaModel(enemy) {
     }
   }
   if (enemy.actions.walk) enemy.actions.walk.timeScale = 1.4;
-  if (enemy.actions.attack) enemy.actions.attack.timeScale = 3.0;
+  if (enemy.actions.attack) enemy.actions.attack.timeScale = enemy.kind === 'ronin' ? 4.5 : 3.0;
   if (enemy.actions.death) enemy.actions.death.timeScale = 1.6;
   enemy.currentAction = null;
 }
@@ -404,7 +414,7 @@ export function createEnemySystem(scene) {
     const group = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ color: stats.color });
 
-    const isNinja = spawn.kind === 'ninja';
+    const isNinja = spawn.kind === 'ninja' || spawn.kind === 'ronin';
     const limbs = isNinja ? dummyLimbs() : buildEnemyFigure(group, stats, mat);
     group.scale.setScalar(stats.scale);
 
@@ -471,7 +481,11 @@ export function createEnemySystem(scene) {
       hurtboxHelper,
       hitboxHelper
     };
-    if (isNinja) {
+    if (spawn.kind === 'ronin') {
+      const attach = () => attachNinjaModel(entity, roninTemplate, roninClips, 1.0);
+      if (roninTemplate) attach();
+      else roninWaiters.push(() => { if (enemies.includes(entity)) attach(); });
+    } else if (isNinja) {
       if (ninjaTemplate) attachNinjaModel(entity);
       else ninjaWaiters.push(() => { if (enemies.includes(entity)) attachNinjaModel(entity); });
     }
