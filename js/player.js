@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261218b';
+import { attachKatanaToRightHand } from './katana.js?v=20261218c';
 
 export const ATTACK_DURATION = 0.28;
 export const COMBO_WINDOW_DURATION = 0.65;
@@ -86,6 +86,7 @@ export function createPlayerSystem(scene) {
       );
       slashTrail.rotation.y = Math.PI / 2;
       slashTrail.scale.setScalar(0.5);
+      slashTrail.visible = false; // arco removido: parecia um disco no chao
       slashTrail.position.set(0, 0.12, 0);
       swordNode.add(slashTrail);
     }
@@ -181,6 +182,8 @@ export function createPlayerSystem(scene) {
   }
 
   function updateMovement(dt, dirX, dirZ, moveSpeedX, moveSpeedZ, floorY) {
+    // Trava o deslocamento durante o golpe: sem deslizar pelo chao atacando
+    if (state.attackTime > 0 && state.grounded) { dirX = 0; dirZ = 0; }
     const isMoving = Math.hypot(dirX, dirZ) > 0.12;
     if (isMoving) setFacing(dirX, dirZ, dt);
 

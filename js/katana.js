@@ -141,7 +141,7 @@ export function findRightHandBone(root) {
 // o ajuste fino do angulo da empunhadura e feito olhando a previa do rig,
 // porque os eixos do osso dependem do export do Mixamo.
 export function attachKatanaToRightHand(root, {
-  position = new THREE.Vector3(0, -9, 2), // cm no osso Mixamo: cabo atravessa a palma
+  position = new THREE.Vector3(0, 0, 0), // guarda na origem do osso da mao
   rotation = new THREE.Euler(Math.PI, 0, 0), // lamina no eixo -Y do osso (para fora da mao)
   scale = 1,
 } = {}) {
