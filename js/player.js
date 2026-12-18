@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218ag';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218ah';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
@@ -53,6 +53,7 @@ export function createPlayerSystem(scene) {
   let slashTrailMat = null;
   let slashTrail = null;
   let rightHandBone = null;
+  let rightArmBone = null;
   let loaded = false;
 
   const loader = new GLTFLoader();
@@ -83,6 +84,7 @@ export function createPlayerSystem(scene) {
     // por isso scale 100). A bainha já vem fundida no modelo.
     const swordNode = attachKatanaToRightHand(model, { scale: 100 });
     rightHandBone = findRightHandBone(model);
+    model.traverse((o) => { if (o.isBone && o.name.includes('RightArm')) rightArmBone = o; });
     if (swordNode) {
       slashTrailMat = new THREE.MeshBasicMaterial({
         color: 0xe2e8f0, transparent: true, opacity: 0, side: THREE.DoubleSide
@@ -220,6 +222,10 @@ export function createPlayerSystem(scene) {
   const wristBend = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -0.4));
   const wristBendInv = wristBend.clone().invert();
   let wristBent = false;
+  // Braco direito levantado montado, pronto para desferir o golpe
+  const armRaise = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -1.15));
+  const armRaiseInv = armRaise.clone().invert();
+  let armRaised = false;
   function updatePose(dt, isMoving, isMounted) {
     if (mixer) mixer.update(dt);
     // Dobra o pulso para a katana apontar para cima andando/parado.
@@ -230,6 +236,11 @@ export function createPlayerSystem(scene) {
       if (wristBent) rightHandBone.quaternion.multiply(wristBendInv);
       wristBent = state.attackTime <= 0 && state.hp > 0;
       if (wristBent) rightHandBone.quaternion.multiply(wristBend);
+    }
+    if (rightArmBone) {
+      if (armRaised) rightArmBone.quaternion.multiply(armRaiseInv);
+      armRaised = isMounted && state.attackTime <= 0 && state.hp > 0;
+      if (armRaised) rightArmBone.quaternion.multiply(armRaise);
     }
 
     const isAttacking = state.attackTime > 0;
