@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261218ae';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218af';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
@@ -52,6 +52,7 @@ export function createPlayerSystem(scene) {
   let armorRedMats = [];
   let slashTrailMat = null;
   let slashTrail = null;
+  let rightHandBone = null;
   let loaded = false;
 
   const loader = new GLTFLoader();
@@ -81,6 +82,7 @@ export function createPlayerSystem(scene) {
     // Katana no código, presa ao osso da mão direita (rig Mixamo em cm,
     // por isso scale 100). A bainha já vem fundida no modelo.
     const swordNode = attachKatanaToRightHand(model, { scale: 100 });
+    rightHandBone = findRightHandBone(model);
     if (swordNode) {
       slashTrailMat = new THREE.MeshBasicMaterial({
         color: 0xe2e8f0, transparent: true, opacity: 0, side: THREE.DoubleSide
@@ -215,8 +217,13 @@ export function createPlayerSystem(scene) {
     return isMoving;
   }
 
+  const wristBend = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -0.4));
   function updatePose(dt, isMoving, isMounted) {
     if (mixer) mixer.update(dt);
+    // Dobra o pulso para a katana apontar para cima andando/parado
+    if (rightHandBone && state.attackTime <= 0 && state.hp > 0) {
+      rightHandBone.quaternion.multiply(wristBend);
+    }
 
     const isAttacking = state.attackTime > 0;
     if (slashTrailMat) {
