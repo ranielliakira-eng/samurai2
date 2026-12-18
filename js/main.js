@@ -23,9 +23,25 @@ const combat = createCombatSystem(scene);
 
 const btnHitbox = document.getElementById('btn-hitbox');
 const btnMount = document.getElementById('btn-mount');
+const btnPauseTop = document.getElementById('btn-reset-top');
 const statusText = document.getElementById('status-text');
 const endBanner = document.getElementById('end-banner');
 const endTitle = document.getElementById('end-title');
+
+let gameOver = false;
+let paused = false;
+
+function syncPauseButtonUI() {
+  if (!btnPauseTop) return;
+  btnPauseTop.textContent = paused ? 'Retomar (P)' : 'Pausar (P)';
+  btnPauseTop.classList.toggle('active', paused);
+}
+
+function togglePause() {
+  if (gameOver || player.state.hp <= 0) return;
+  paused = !paused;
+  syncPauseButtonUI();
+}
 
 function handleToggleBoxes() {
   const active = combat.toggleBoxes();
@@ -34,7 +50,9 @@ function handleToggleBoxes() {
 }
 btnHitbox.addEventListener('click', handleToggleBoxes);
 
-let gameOver = false;
+if (btnPauseTop) {
+  btnPauseTop.addEventListener('click', togglePause);
+}
 
 function getGroundY() {
   return horseMount.state.mounted ? 2.15 : 0.9;
@@ -42,6 +60,8 @@ function getGroundY() {
 
 function showEnd(title, color) {
   gameOver = true;
+  paused = false;
+  syncPauseButtonUI();
   endTitle.textContent = title;
   endTitle.style.color = color;
   endBanner.classList.add('show');
@@ -49,6 +69,8 @@ function showEnd(title, color) {
 
 function resetGame() {
   gameOver = false;
+  paused = false;
+  syncPauseButtonUI();
   player.reset();
   horseMount.resetMount(player.mesh, player.state);
   enemySystem.resetWaves();
@@ -58,20 +80,19 @@ function resetGame() {
 resetGame();
 
 document.getElementById('btn-restart').addEventListener('click', resetGame);
-document.getElementById('btn-reset-top').addEventListener('click', resetGame);
 
 const keys = {};
 const joyVector = { x: 0, y: 0 };
 
 function triggerJump() {
-  if (!gameOver && player.state.grounded) {
+  if (!gameOver && !paused && player.state.grounded) {
     player.state.vy = horseMount.state.mounted ? 10.5 : 9;
     player.state.grounded = false;
   }
 }
 
 function triggerMountToggle() {
-  if (gameOver || player.state.hp <= 0) return;
+  if (gameOver || paused || player.state.hp <= 0) return;
   const result = horseMount.toggleMount(player.mesh, player.state);
   if (result === 'mounted') {
     player.setFacing(player.state.facingX, player.state.facingZ);
@@ -79,17 +100,16 @@ function triggerMountToggle() {
 }
 
 function triggerAttack() {
-  if (gameOver) return;
+  if (gameOver || paused) return;
   player.requestAttack();
 }
 
-// 1) Botão do cavalo aparece apenas quando estiver perto (ou já montado para descer)
 function updateMountButtonUI() {
   const ready = horseMount.canMount(player.mesh);
   const visible = horseMount.state.mounted || ready;
 
   btnMount.style.display = visible ? '' : 'none';
-  btnMount.disabled = !visible;
+  btnMount.disabled = !visible || paused;
   btnMount.classList.toggle('ready', ready);
   btnMount.classList.toggle('mounted', horseMount.state.mounted);
   btnMount.textContent = horseMount.state.mounted ? 'DESCER' : 'CAVALO';
@@ -127,13 +147,14 @@ function resetJoystick() {
 }
 
 joyBase.addEventListener('pointerdown', (e) => {
+  if (paused) return;
   e.preventDefault();
   activePointerId = e.pointerId;
   joyBase.setPointerCapture(e.pointerId);
   updateJoystick(e.clientX, e.clientY);
 });
 joyBase.addEventListener('pointermove', (e) => {
-  if (e.pointerId !== activePointerId) return;
+  if (paused || e.pointerId !== activePointerId) return;
   e.preventDefault();
   updateJoystick(e.clientX, e.clientY);
 });
@@ -150,7 +171,7 @@ const btnAttack = document.getElementById('btn-attack');
 
 btnMount.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  if (!horseMount.state.mounted && !horseMount.canMount(player.mesh)) return;
+  if (paused || (!horseMount.state.mounted && !horseMount.canMount(player.mesh))) return;
   btnMount.classList.add('active');
   triggerMountToggle();
 });
@@ -159,6 +180,7 @@ btnMount.addEventListener('pointercancel', () => btnMount.classList.remove('acti
 
 btnJump.addEventListener('pointerdown', (e) => {
   e.preventDefault();
+  if (paused) return;
   btnJump.classList.add('active');
   triggerJump();
 });
@@ -167,6 +189,7 @@ btnJump.addEventListener('pointercancel', () => btnJump.classList.remove('active
 
 btnAttack.addEventListener('pointerdown', (e) => {
   e.preventDefault();
+  if (paused) return;
   btnAttack.classList.add('active');
   triggerAttack();
 });
@@ -178,11 +201,14 @@ window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'KeyH') handleToggleBoxes();
   if (e.code === 'KeyR') resetGame();
-  if (e.code === 'KeyE' || e.code === 'KeyF') triggerMountToggle();
-  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerJump();
-  if (e.code === 'Space') {
-    e.preventDefault();
-    triggerAttack();
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  if (!paused) {
+    if (e.code === 'KeyE' || e.code === 'KeyF') triggerMountToggle();
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerJump();
+    if (e.code === 'Space') {
+      e.preventDefault();
+      triggerAttack();
+    }
   }
 });
 window.addEventListener('keyup', (e) => (keys[e.code] = false));
@@ -193,7 +219,6 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Estado suavizado para acompanhamento da câmera em profundidade (Z)
 let smoothCamZ = camera.position.z;
 
 let last = performance.now();
@@ -204,7 +229,7 @@ function loop(now) {
 
   let isMoving = false;
 
-  if (!gameOver) {
+  if (!gameOver && !paused) {
     let dirX = 0;
     let dirZ = 0;
     if (keys['KeyA'] || keys['ArrowLeft']) dirX -= 1;
@@ -238,23 +263,25 @@ function loop(now) {
     isMounted: horseMount.state.mounted
   });
 
-  player.updateTimersAndVisuals(dt, gameOver);
-  player.updatePose(dt, isMoving, horseMount.state.mounted);
-
-  if (!gameOver) {
-    combat.resolveHits({
-      playerMesh: player.mesh,
-      playerState: player.state,
-      enemies: enemySystem.enemies,
-      onEnemyDefeated: (enemy) => enemySystem.startEnemyDeath(enemy),
-      onDefeat: () => showEnd('Fim de Jogo', '#fca5a5'),
-      isMounted: horseMount.state.mounted
-    });
+  if (!paused) {
+    player.updateTimersAndVisuals(dt, gameOver);
+    player.updatePose(dt, isMoving, horseMount.state.mounted);
 
     if (!gameOver) {
-      const waveStatus = enemySystem.advanceWaveIfCleared();
-      if (waveStatus === 'all_cleared') {
-        showEnd('Vitória! Todas as ondas derrotadas', '#fde047');
+      combat.resolveHits({
+        playerMesh: player.mesh,
+        playerState: player.state,
+        enemies: enemySystem.enemies,
+        onEnemyDefeated: (enemy) => enemySystem.startEnemyDeath(enemy),
+        onDefeat: () => showEnd('Fim de Jogo', '#fca5a5'),
+        isMounted: horseMount.state.mounted
+      });
+
+      if (!gameOver) {
+        const waveStatus = enemySystem.advanceWaveIfCleared();
+        if (waveStatus === 'all_cleared') {
+          showEnd('Vitória! Todas as ondas derrotadas', '#fde047');
+        }
       }
     }
   }
@@ -269,16 +296,16 @@ function loop(now) {
   const mountLabel = horseMount.state.mounted
     ? 'Montado'
     : (horseMount.canMount(player.mesh) ? 'Cavalo perto (E)' : 'A pé');
+  const pauseSuffix = paused ? ' | PAUSADO' : '';
 
   statusText.textContent =
-    `HP: ${player.state.hp} | Onda: ${waveInfo.currentWave}/${waveInfo.totalWaves} | Inimigos: ${waveInfo.aliveCount} | ${mountLabel} | Combo: ${comboLabel}`;
+    `HP: ${player.state.hp} | Onda: ${waveInfo.currentWave}/${waveInfo.totalWaves} | Inimigos: ${waveInfo.aliveCount} | ${mountLabel} | Combo: ${comboLabel}${pauseSuffix}`;
 
-  // 2) Câmera acompanha o jogador em X e em profundidade (Z)
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
   const camTargetZ = player.mesh.position.z - 1.4;
   const distZ = isMobilePortrait ? 10.6 : 8.4;
-  const distY = distZ * 0.577; // ~30 graus de elevação (tan(30°) ≈ 0.577)
+  const distY = distZ * 0.577;
 
   const desiredCamZ = camTargetZ + distZ;
   const alpha = 1 - Math.exp(-8 * dt);
