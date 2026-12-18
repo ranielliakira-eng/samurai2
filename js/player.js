@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261218m';
+import { attachKatanaToRightHand } from './katana.js?v=20261218n';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
@@ -40,7 +40,7 @@ export function createPlayerSystem(scene) {
   phHead.position.y = 0.68;
   placeholder.add(phBody, phHead);
   // Luz extra para a armadura nao ficar escura/vermelha demais
-  const fill = new THREE.HemisphereLight(0xffffff, 0x8a7a66, 0.55);
+  const fill = new THREE.HemisphereLight(0xfff2e0, 0x8a7a66, 0.95);
   fill.position.set(0, 3, 0);
   playerMesh.add(fill);
   playerMesh.add(placeholder);
@@ -70,7 +70,7 @@ export function createPlayerSystem(scene) {
           if (mat && mat.isMeshStandardMaterial && !armorRedMats.includes(mat)) {
             armorRedMats.push(mat);
             // Clareia a textura no cenario claro do jogo
-            if (mat.map) { mat.emissiveMap = mat.map; mat.emissive.setHex(0x2e2e2e); }
+            mat.emissive.setHex(0x000000); mat.roughness = 0.85; mat.metalness = 0.05;
           }
         }
       }
@@ -243,7 +243,7 @@ export function createPlayerSystem(scene) {
   function updateTimersAndVisuals(dt, gameOver) {
     if (state.invuln > 0) state.invuln = Math.max(0, state.invuln - dt);
     for (const mat of armorRedMats) {
-      mat.emissive.setHex(state.invuln > 0 ? 0x7f1d1d : 0x2e2e2e);
+      mat.emissive.setHex(state.invuln > 0 ? 0x7f1d1d : 0x000000);
     }
 
     if (gameOver) {
