@@ -698,7 +698,9 @@ export function createEnemySystem(scene) {
     advanceWaveIfCleared
   };
 }
-``` [file-tag: code-generated-file-e89314a9-6a4d-40a4-839d-16001558d162]
+```[cite: 18]
+
+### 2. `combat.js`
 
 ```javascript
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
