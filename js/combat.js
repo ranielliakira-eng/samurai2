@@ -1,12 +1,24 @@
 
-import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+import * as THREE from 'three';
 import { WORLD_BOUNDS } from './world.js';
 
+// Hitbox em meia-lua: alcance menor para frente, arco largo pegando os lados
 const COMBO_CONFIG = {
-  1: { reach: 1.5, sizeX: 1.5, sizeY: 1.35, sizeZ: 1.1, damage: 25, knockback: 1.2 },
-  2: { reach: 1.65, sizeX: 1.65, sizeY: 1.45, sizeZ: 1.2, damage: 30, knockback: 1.45 },
-  3: { reach: 1.9, sizeX: 1.9, sizeY: 1.65, sizeZ: 1.35, damage: 45, knockback: 2.1 }
+  1: { reach: 1.3, sizeX: 1.3, sizeY: 1.2, sizeZ: 2.0, damage: 25, knockback: 1.2 },
+  2: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 30, knockback: 1.45 },
+  3: { reach: 1.65, sizeX: 1.65, sizeY: 1.5, sizeZ: 2.5, damage: 45, knockback: 2.1 }
 };
+
+// Setor de 150 graus a frente do samurai (meia-lua), raio = reach + margem
+function inSwordArc(playerMesh, enemy, nx, nz, reach) {
+  const dx = enemy.mesh.position.x - playerMesh.position.x;
+  const dz = enemy.mesh.position.z - playerMesh.position.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist > reach + 0.55) return false;
+  if (dist < 0.7) return true; // colado no corpo, pega de qualquer lado
+  const dot = (dx * nx + dz * nz) / dist;
+  return dot >= 0.26; // cos(75 graus)
+}
 
 export function createCombatSystem(scene) {
   const playerHurtbox = new THREE.Box3();
@@ -228,7 +240,7 @@ export function createCombatSystem(scene) {
       const pnz = fz / fLen;
 
       for (const enemy of enemies) {
-        if (enemy.hp > 0 && enemy.ai !== 'dead' && swordHitbox.intersectsBox(enemy.hurtbox)) {
+        if (enemy.hp > 0 && enemy.ai !== 'dead' && inSwordArc(playerMesh, enemy, pnx, pnz, cfg.reach + mountKnockBonus)) {
           hitSomeone = true;
 
           const isInvuln = enemy.invulnTimer > 0 || (enemy.invulnDuration > 0 && enemy.ai === 'windup');
