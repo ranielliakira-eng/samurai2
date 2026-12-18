@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261218k';
+import { attachKatanaToRightHand } from './katana.js?v=20261218l';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
@@ -99,25 +99,16 @@ export function createPlayerSystem(scene) {
     for (const clip of gltf.animations) {
       actions[clip.name] = mixer.clipAction(clip);
     }
-    for (const name of ['attack1', 'attack2', 'attack3', 'jump', 'impact']) {
+    for (const name of ['attack1', 'attack2', 'attack3', 'jump', 'impact', 'death']) {
       if (actions[name]) {
         actions[name].setLoop(THREE.LoopOnce, 1);
         actions[name].clampWhenFinished = true;
       }
     }
-    if (actions.walk) actions.walk.timeScale = 1.35;
+    if (actions.walk) actions.walk.timeScale = 1.15;
+    if (actions.death) actions.death.timeScale = 1.5;
     loaded = true;
     playAction('idle', 0);
-    // Animacao de morte emprestada do ninja (mesmo esqueleto Mixamo)
-    new GLTFLoader().load(new URL('../assets/ninja.glb', import.meta.url).href, (ninja) => {
-      const death = ninja.animations.find((c) => c.name === 'death');
-      if (death && mixer) {
-        actions.death = mixer.clipAction(death);
-        actions.death.setLoop(THREE.LoopOnce, 1);
-        actions.death.clampWhenFinished = true;
-        actions.death.timeScale = 1.4;
-      }
-    });
   }, undefined, (error) => {
     console.error('Falha ao carregar o modelo do samurai:', error);
   });
