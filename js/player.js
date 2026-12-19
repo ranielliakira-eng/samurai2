@@ -14,13 +14,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218bn';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218bo';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../assets/samurai.glb?v=20261218bn', import.meta.url).href;
+export const MODEL_URL = new URL('../assets/samurai.glb?v=20261218bo', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -290,8 +290,6 @@ export function createPlayerSystem(scene) {
       // Corpo no chao ao morrer, sem flutuar de lado
       if (modelRef) {
         modelRef.position.y = Math.max(-1.52, modelRef.position.y - dt * 1.1);
-        modelRef.rotation.x = Math.max(-1.35, modelRef.rotation.x - dt * 1.6);
-        modelRef.rotation.y = Math.max(-Math.PI / 2, modelRef.rotation.y - dt * 1.8); // linha cabeca-pes gira horario
       }
       return;
     }
