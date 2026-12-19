@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218av';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218aw';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
@@ -317,6 +317,9 @@ export function createPlayerSystem(scene) {
   }
 
   function reset() {
+    playerMesh.rotation.set(0, 0, 0); // desfaz a queda da morte
+    wristBent = false;
+    armRaised = false;
     state.hp = 100;
     state.facingX = 0;
     state.facingZ = 1;
