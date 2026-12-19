@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzf';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzf';
-import { createEnemySystem } from './enemies.js?v=20261219zzzf';
-import { createHorseMount } from './mount.js?v=20261219zzzf';
-import { createPlayerSystem } from './player.js?v=20261219zzzf';
+import { createCombatSystem } from './combat.js?v=20261219zzzg';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzg';
+import { createEnemySystem } from './enemies.js?v=20261219zzzg';
+import { createHorseMount } from './mount.js?v=20261219zzzg';
+import { createPlayerSystem } from './player.js?v=20261219zzzg';
 
 const scene = new THREE.Scene();
 
@@ -374,7 +374,7 @@ function loop(now) {
       if (!gameOver) {
         const waveStatus = enemySystem.advanceWaveIfCleared();
         if (waveStatus === 'all_cleared') {
-          localStorage.setItem('samurai2-fase2', '1'); showEnd('Vitória! Fase 2 desbloqueada', '#fde047');
+          localStorage.setItem('samurai2-fase2', '1'); showEnd('Os ninjas conseguiram fugir e entraram na vila! Corra, você ainda pode alcançá-los! Fase 2 desbloqueada', '#fde047');
         }
       }
     }
