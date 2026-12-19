@@ -53,7 +53,7 @@ export function buildJapaneseWorld(scene) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
-  const roadMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Terra.jpg?v=20261219u', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 2); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
+  const roadMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Terra.jpg?v=20261219v', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 2); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
   const sideWalkMat = new THREE.MeshStandardMaterial({ color: 0xa1a1aa, roughness: 0.85 });
   const curbStoneMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, roughness: 0.75 });
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xf3ede0, roughness: 0.82 });
@@ -150,7 +150,7 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219u', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219v', import.meta.url).href, (gltf) => {
     for (let i = 0; i <= 4; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(10);
@@ -160,7 +160,7 @@ export function buildJapaneseWorld(scene) {
   });
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219u', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219v', import.meta.url).href, (gltf) => {
     const byName = {};
     gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
     const houseNames = ['merchant-house', 'townhouse-middle', 'tea-house'];
@@ -189,10 +189,17 @@ export function buildJapaneseWorld(scene) {
   });
 
   // Praia a esquerda, atras do inicio
-  const sand = new THREE.Mesh(new THREE.BoxGeometry(26, 0.18, 30), new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Areia.jpg?v=20261219u', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 }));
+  const sand = new THREE.Mesh(new THREE.BoxGeometry(26, 0.18, 30), new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Areia.jpg?v=20261219v', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 }));
   sand.position.set(-44, 0.02, 0); scene.add(sand);
   const sea = new THREE.Mesh(new THREE.BoxGeometry(60, 0.14, 60), new THREE.MeshStandardMaterial({ map: groundTexture('#2e7fb8', ['#3f97cc','#256f9f','#5fb2dd','#ffffff'], 900), roughness: 0.25, metalness: 0.15 }));
-  sea.position.set(-80, 0.0, 0); // beira do mar em x=-50 scene.add(sea);
+  sea.position.set(-80, 0.0, 0); // beira do mar em x=-50
+  scene.add(sea);
+  setInterval(() => { // loop de movimento das ondas
+    const t = performance.now() / 1000;
+    sea.material.map.offset.x = (t * 0.02) % 1;
+    sea.material.map.offset.y = Math.sin(t * 0.7) * 0.03;
+    sea.position.y = Math.sin(t * 0.9) * 0.04;
+  }, 50);
 
   updateChunks(0);
 
