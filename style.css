@@ -36,12 +36,12 @@ body {
 }
 
 .top-btn {
-  padding: 6px 12px;
+  padding: 7px 14px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.3);
   background: rgba(39, 39, 42, 0.9);
   color: #f4f4f5;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -107,8 +107,8 @@ body {
 
 .joystick-base {
   position: relative;
-  width: 124px;
-  height: 124px;
+  width: 143px;
+  height: 143px;
   border-radius: 50%;
   background: rgba(39, 39, 42, 0.78);
   border: 2px solid rgba(255, 255, 255, 0.25);
@@ -141,8 +141,8 @@ body {
 }
 
 .action-btn {
-  width: 68px;
-  height: 68px;
+  width: 78px;
+  height: 78px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.3);
   background: rgba(39, 39, 42, 0.88);
@@ -162,8 +162,8 @@ body {
 }
 
 .btn-mount {
-  width: 68px;
-  height: 68px;
+  width: 78px;
+  height: 78px;
   font-size: 11px;
   background: rgba(120, 53, 15, 0.92);
   border-color: #fbbf24;
