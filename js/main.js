@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzc';
-import { buildJapaneseWorld } from './world.js?v=20261219zzc';
-import { createEnemySystem } from './enemies.js?v=20261219zzc';
-import { createHorseMount } from './mount.js?v=20261219zzc';
-import { createPlayerSystem } from './player.js?v=20261219zzc';
+import { createCombatSystem } from './combat.js?v=20261219zzd';
+import { buildJapaneseWorld } from './world.js?v=20261219zzd';
+import { createEnemySystem } from './enemies.js?v=20261219zzd';
+import { createHorseMount } from './mount.js?v=20261219zzd';
+import { createPlayerSystem } from './player.js?v=20261219zzd';
 
 const scene = new THREE.Scene();
 
@@ -246,6 +246,20 @@ function loop(now) {
     const moveSpeedZ = horseMount.state.mounted ? 5.6 : 3.6;
 
     isMoving = player.updateMovement(dt, dirX, dirZ, moveSpeedX, moveSpeedZ, getGroundY());
+    if (isMoving && horseMount.state.mounted) {
+      window.__gallopT = (window.__gallopT || 0) + dt;
+      if (window.__gallopT > 0.22) { window.__gallopT = 0;
+        try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
+          for (let h = 0; h < 2; h++) {
+            const t0 = AC.currentTime + h * 0.07;
+            const o = AC.createOscillator(); const g = AC.createGain();
+            o.type = 'sine'; o.frequency.setValueAtTime(120, t0); o.frequency.exponentialRampToValueAtTime(55, t0 + 0.09);
+            g.gain.setValueAtTime(0.35, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
+            o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.12);
+          }
+        } catch (e) {}
+      }
+    }
     if (isMoving && player.state.grounded && !horseMount.state.mounted) {
       window.__stepT = (window.__stepT || 0) + dt;
       if (window.__stepT > 0.34) { window.__stepT = 0;
