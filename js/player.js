@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218bh';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218bi';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
@@ -54,6 +54,7 @@ export function createPlayerSystem(scene) {
   let slashTrail = null;
   let rightHandBone = null;
   let rightArmBone = null;
+  let modelRef = null;
   const legBones = [];
   const sittingLegPose = new Map();
   let loaded = false;
@@ -81,6 +82,7 @@ export function createPlayerSystem(scene) {
     });
     playerMesh.remove(placeholder);
     playerMesh.add(model);
+    modelRef = model;
 
     // Katana no código, presa ao osso da mão direita (rig Mixamo em cm,
     // por isso scale 100). A bainha já vem fundida no modelo.
@@ -283,7 +285,13 @@ export function createPlayerSystem(scene) {
       }
     }
 
-    if (loaded && state.hp <= 0) { playAction('death', 0.1); return; }
+    if (loaded && state.hp <= 0) {
+      playAction('death', 0.1);
+      // Corpo no chao ao morrer, sem flutuar de lado
+      if (modelRef) modelRef.position.y = Math.max(-1.28, modelRef.position.y - dt * 1.4);
+      return;
+    }
+    if (modelRef && modelRef.position.y !== -0.86) modelRef.position.y = -0.86;
     if (!loaded || isAttacking) return;
     if (isMounted) playAction('mounted');
     else if (!state.grounded) playAction('jump');
