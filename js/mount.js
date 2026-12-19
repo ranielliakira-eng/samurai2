@@ -246,7 +246,7 @@ if (animFrame) {
       setHorseFacing(playerState.facingX, playerState.facingZ);
     }
 
-    const bob = animateLivingMotion(isMoving);
+    const bob = horseMixer ? 0 : animateLivingMotion(isMoving); // sem tremer: galope ja tem balanco
     // Samurai sentado mais para tras e para baixo, na sela
     horseGroup.position.set(
       playerMesh.position.x + state.facingX * 0.28, bob,
