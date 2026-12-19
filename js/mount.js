@@ -233,13 +233,13 @@ export function createHorseMount(scene) {
       return;
     }
 if (animFrame) {
-      const horseSpeed = Math.hypot(horseGroup.position.x - horsePrevX, horseGroup.position.z - horsePrevZ) * 60;
-      horsePrevX = horseGroup.position.x; horsePrevZ = horseGroup.position.z;
+      const horseSpeed = Math.hypot(playerMesh.position.x - horsePrevX, playerMesh.position.z - horsePrevZ) * 60;
+      horsePrevX = playerMesh.position.x; horsePrevZ = playerMesh.position.z;
       if (horseSpeed > 0.8) horseMoving = true;
       else if (horseSpeed < 0.25) horseMoving = false;
-      playHorse(horseMoving ? 'walk_loop' : 'idle_loop');
+      playHorse(horseMoving ? 'canter_loop' : 'idle_loop');
     }
-    if (horseActions.walk_loop) horseActions.walk_loop.timeScale = 1.7;
+    if (horseActions.canter_loop) horseActions.canter_loop.timeScale = 0.85;
 
     const moveLen = Math.hypot(playerState.facingX, playerState.facingZ);
     if (moveLen > 0.05) {
