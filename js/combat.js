@@ -5,9 +5,9 @@ import { WORLD_BOUNDS } from './world.js';
 // Hitbox em meia-lua: alcance menor para frente, arco largo pegando os lados
 const COMBO_CONFIG = {
   // Mesmo tamanho de caixa nos tres golpes; muda so dano e empurrao
-  1: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 25, knockback: 1.2 },
-  2: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 30, knockback: 1.45 },
-  3: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 45, knockback: 2.1 }
+  1: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 25, knockback: 0 },
+  2: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 30, knockback: 0 },
+  3: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 45, knockback: 0 }
 };
 
 // Setor de 150 graus a frente do samurai (meia-lua), raio = reach + margem
@@ -229,7 +229,7 @@ export function createCombatSystem(scene) {
 
   function resolveHits({ playerMesh, playerState, enemies, onEnemyDefeated, onDefeat, isMounted = false }) {
     const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
-    const mountKnockBonus = isMounted ? 0.55 : 0;
+    const mountKnockBonus = 0;
 
     if (playerState.attackTime > 0 && !playerState.attackHitApplied) {
       let hitSomeone = false;
