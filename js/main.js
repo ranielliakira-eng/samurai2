@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zl';
-import { buildJapaneseWorld } from './world.js?v=20261219zl';
-import { createEnemySystem } from './enemies.js?v=20261219zl';
-import { createHorseMount } from './mount.js?v=20261219zl';
-import { createPlayerSystem } from './player.js?v=20261219zl';
+import { createCombatSystem } from './combat.js?v=20261219zm';
+import { buildJapaneseWorld } from './world.js?v=20261219zm';
+import { createEnemySystem } from './enemies.js?v=20261219zm';
+import { createHorseMount } from './mount.js?v=20261219zm';
+import { createPlayerSystem } from './player.js?v=20261219zm';
 
 const scene = new THREE.Scene();
 
@@ -29,7 +29,7 @@ const endBanner = document.getElementById('end-banner');
 const endTitle = document.getElementById('end-title');
 
 let gameOver = false;
-let paused = false; let jogoIniciado = true; // parado ate clicar em Jogar
+let paused = true; let jogoIniciado = false; // parado ate clicar em Jogar
 window.addEventListener('jogo-iniciado', () => { jogoIniciado = true; paused = false; syncPauseButtonUI(); });
 
 function syncPauseButtonUI() {
