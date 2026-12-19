@@ -10,13 +10,7 @@
 <div style="position:fixed;inset:0;background:linear-gradient(#2e3a67,#b45a7a 55%,#f08a4b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:sans-serif">
 <div style="font-size:40px">⚔️ Samurai</div>
 <div style="font-size:16px;max-width:520px;text-align:center;line-height:1.5;padding:0 20px">Ao entardecer, ninjas raptaram a filha do chefe da aldeia e fugiram pela praia. Você é o samurai da vila: corra atrás deles e resgate-a!</div>
-<div style="font-size:16px;opacity:.9">Escolha a fase</div>
-<button onclick="location.href='jogo/'" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#b91c1c;color:#fff;min-width:280px">▶ Jogar — A Praia até o Castelo</button>
-<button id="btn-fase2" disabled onclick="location.href='fase2/'" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#444;color:#bbb;min-width:280px">🔒 Fase 2 — A Vila à Noite</button>
-<button id="btn-fase3" disabled onclick="location.href='fase3/'" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#444;color:#bbb;min-width:280px">🔒 Fase 3 — A Floresta</button>
+<button onclick="location.href='jogo/'" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#b91c1c;color:#fff;min-width:280px">▶ Começar o jogo</button>
 </div>
-<script>
-if (localStorage.getItem('samurai2-fase3') === '1') { const b3 = document.getElementById('btn-fase3'); b3.disabled = false; b3.textContent = 'Fase 3 — A Floresta'; b3.style.background = '#14532d'; b3.style.color = '#fff'; } if (localStorage.getItem('samurai2-fase2') === '1') { const b = document.getElementById('btn-fase2'); b.disabled = false; b.textContent = 'Fase 2 — A Vila à Noite'; b.style.background = '#7c2d12'; b.style.color = '#fff'; }
-</script>
 </body>
 </html>
