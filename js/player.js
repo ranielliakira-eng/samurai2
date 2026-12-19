@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218ah';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218ai';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
@@ -156,14 +156,14 @@ export function createPlayerSystem(scene) {
     playerMesh.rotation.y = normalizeAngle(playerMesh.rotation.y + diff * turnRate);
   }
 
-  function startComboAttack(step) {
+  function startComboAttack(step, clipName) {
     state.comboStep = step;
     state.attackTime = ATTACK_DURATION;
     state.comboWindowTimer = COMBO_WINDOW_DURATION;
     state.comboQueued = false;
     state.attackHitApplied = false;
     if (loaded) {
-      const name = `attack${step}`;
+      const name = clipName || `attack${step}`;
       if (actions[name]) {
         const clip = actions[name].getClip();
         // Clipes do Mixamo são longos (2,3-3,3 s); toca o trecho do golpe
@@ -179,7 +179,16 @@ export function createPlayerSystem(scene) {
     }
   }
 
-  function requestAttack() {
+  function requestAttack(isMounted = false) {
+    if (isMounted) {
+      // Ataque montado unico: golpe de cima para baixo, forca do combo 3,
+      // sem encadear combo
+      if (state.attackTime <= 0) {
+        startComboAttack(3, 'attack2');
+        state.comboWindowTimer = 0;
+      }
+      return;
+    }
     if (state.attackTime <= 0) {
       const nextStep = state.comboWindowTimer > 0 && state.comboStep < 3
         ? state.comboStep + 1

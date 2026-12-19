@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261218ah';
+import { createCombatSystem } from './combat.js?v=20261218ai';
 import { buildJapaneseWorld } from './world.js';
-import { createEnemySystem } from './enemies.js?v=20261218ah';
+import { createEnemySystem } from './enemies.js?v=20261218ai';
 import { createHorseMount } from './mount.js';
-import { createPlayerSystem } from './player.js?v=20261218ah';
+import { createPlayerSystem } from './player.js?v=20261218ai';
 
 const scene = new THREE.Scene();
 
@@ -101,7 +101,7 @@ function triggerMountToggle() {
 
 function triggerAttack() {
   if (gameOver || paused) return;
-  player.requestAttack();
+  player.requestAttack(horseMount.state.mounted);
 }
 
 function updateMountButtonUI() {
