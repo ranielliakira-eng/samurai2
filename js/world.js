@@ -101,69 +101,6 @@ export function buildJapaneseWorld(scene) {
 
     group.add(road, walkBack, walkFront, curbBack, curbFront, grassBack, grassFront);
 
-    // Casas tradicionais baixas e bem afastadas ao norte (-Z)
-    for (let i = -1; i <= 1; i += 2) {
-      const bx = i * 4.8;
-      const bz = -9.2;
-
-      const wall = new THREE.Mesh(wallGeo, wallMat);
-      wall.position.set(bx, 1.3, bz);
-
-      const eave = new THREE.Mesh(roofEaveGeo, roofTrimMat);
-      eave.position.set(bx, 2.7, bz);
-
-      const roof = new THREE.Mesh(roofMainGeo, roofMat);
-      roof.rotation.y = Math.PI / 4;
-      roof.scale.set(1.08, 1, 0.56);
-      roof.position.set(bx, 3.42, bz);
-
-      const postL = new THREE.Mesh(postGeo, darkWoodMat);
-      postL.position.set(bx - 3.1, 1.3, bz + 0.95);
-      const postR = new THREE.Mesh(postGeo, darkWoodMat);
-      postR.position.set(bx + 3.1, 1.3, bz + 0.95);
-
-      group.add(wall, eave, roof, postL, postR);
-    }
-
-    // Colinas suaves ao fundo
-    const hill = new THREE.Mesh(hillGeo, hillMat);
-    hill.position.set(0, 2.0, -25);
-    group.add(hill);
-
-    // Portão Torii a cada 2 chunks
-    if (Math.abs(chunkIndex) % 2 === 0) {
-      const torii = new THREE.Group();
-      torii.position.set(0, 0, -4.6);
-
-      const pillarGeo = new THREE.CylinderGeometry(0.16, 0.2, 3.8, 10);
-      const pL = new THREE.Mesh(pillarGeo, toriiRedMat);
-      pL.position.set(-1.8, 1.9, 0);
-      const pR = new THREE.Mesh(pillarGeo, toriiRedMat);
-      pR.position.set(1.8, 1.9, 0);
-
-      const kasagi = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.24, 0.36), roofMat);
-      kasagi.position.set(0, 3.85, 0);
-      const nuki = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.18, 0.24), toriiRedMat);
-      nuki.position.set(0, 3.22, 0);
-
-      torii.add(pL, pR, kasagi, nuki);
-      group.add(torii);
-    }
-
-    // Lanterna de pedra
-    const lantern = new THREE.Group();
-    lantern.position.set(2.3, 0, -4.35);
-    const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.24, 8), curbStoneMat);
-    lBase.position.y = 0.12;
-    const lPost = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.95, 8), curbStoneMat);
-    lPost.position.y = 0.72;
-    const lBox = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.38, 6), lanternPaperMat);
-    lBox.position.y = 1.38;
-    const lCap = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.28, 6), roofMat);
-    lCap.position.y = 1.7;
-    lantern.add(lBase, lPost, lBox, lCap);
-    group.add(lantern);
-
     scene.add(group);
     return group;
   }
@@ -199,7 +136,7 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219g', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219h', import.meta.url).href, (gltf) => {
     for (let i = -3; i <= 3; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(8);
@@ -209,7 +146,7 @@ export function buildJapaneseWorld(scene) {
   });
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219g', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219h', import.meta.url).href, (gltf) => {
     const byName = {};
     gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
     const houseNames = ['merchant-house', 'townhouse-middle', 'tea-house'];
