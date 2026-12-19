@@ -53,7 +53,7 @@ export function buildJapaneseWorld(scene) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
-  const roadMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Terra.jpg?v=20261219zn', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 2); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
+  const roadMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Terra.jpg?v=20261219zo', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 2); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
   const sideWalkMat = new THREE.MeshStandardMaterial({ color: 0xa1a1aa, roughness: 0.85 });
   const curbStoneMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, roughness: 0.75 });
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xf3ede0, roughness: 0.82 });
@@ -150,28 +150,19 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219zn', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219zo', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (let i = 0; i <= 4; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(10);
-      vila.position.set(i * 19 - 14, 2.6, -17); // marrom da frente debaixo da terra // altura: parte marrom enterrada // afundada: verde rente ao chao
+      vila.position.set(i * 19 - 14, 3.6, -17); // cerca da frente aparente // marrom da frente debaixo da terra // altura: parte marrom enterrada // afundada: verde rente ao chao
       scene.add(vila);
     }
   });
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219zn', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219zo', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     const byName = {};
     gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
-    const houseNames = ['merchant-house', 'townhouse-middle', 'tea-house'];
-    for (let i = -1; i <= 5; i++) {
-      const src = byName[houseNames[Math.abs(i) % 3]];
-      if (!src) continue;
-      const house = src.clone(true);
-      house.position.set(i * 11, 0, -8.8); // recuada, samurai nao atravessa // junto da rua
-      house.rotation.set(0, 0, 0);
-      scene.add(house);
-    }
     const casaEsquerda = byName['merchant-house'] && byName['merchant-house'].clone(true);
     if (casaEsquerda) {
       casaEsquerda.position.set(74, 0, -1.5); // depois do castelo, na rua // logo apos o limite do samurai // final do mapa, na rua // bem na parte cinza (rua)
@@ -181,7 +172,7 @@ export function buildJapaneseWorld(scene) {
   });
 
   // Praia a esquerda, atras do inicio
-  const sand = new THREE.Mesh(new THREE.BoxGeometry(15, 0.18, 36), new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Areia.jpg?v=20261219zn', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 }));
+  const sand = new THREE.Mesh(new THREE.BoxGeometry(15, 0.18, 36), new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Areia.jpg?v=20261219zo', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 }));
   sand.position.set(-47, 0.22, -2); // faixa de praia, nao cobre a rua
   scene.add(sand);
   const sea = new THREE.Mesh(new THREE.BoxGeometry(60, 0.14, 60), new THREE.MeshStandardMaterial({ map: groundTexture('#2e7fb8', ['#3f97cc','#256f9f','#5fb2dd','#ffffff'], 900), roughness: 0.25, metalness: 0.15 }));
