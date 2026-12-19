@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzb';
-import { buildJapaneseWorld } from './world.js?v=20261219zzb';
-import { createEnemySystem } from './enemies.js?v=20261219zzb';
-import { createHorseMount } from './mount.js?v=20261219zzb';
-import { createPlayerSystem } from './player.js?v=20261219zzb';
+import { createCombatSystem } from './combat.js?v=20261219zzc';
+import { buildJapaneseWorld } from './world.js?v=20261219zzc';
+import { createEnemySystem } from './enemies.js?v=20261219zzc';
+import { createHorseMount } from './mount.js?v=20261219zzc';
+import { createPlayerSystem } from './player.js?v=20261219zzc';
 
 const scene = new THREE.Scene();
 
@@ -253,8 +253,9 @@ function loop(now) {
           const dur = 0.09, buf = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate), ch = buf.getChannelData(0);
           for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
           const src = AC.createBufferSource(); src.buffer = buf;
-          const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 900; f.Q.value = 0.8;
-          const g = AC.createGain(); g.gain.value = 0.16;
+          const naAreia = player.mesh.position.x < -39;
+          const f = AC.createBiquadFilter(); f.type = naAreia ? 'lowpass' : 'bandpass'; f.frequency.value = naAreia ? 500 + Math.random() * 200 : 1800 + Math.random() * 900; f.Q.value = 0.8;
+          const g = AC.createGain(); g.gain.value = player.mesh.position.x < -39 ? 0.10 : 0.16;
           src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
         } catch (e) {}
       }
