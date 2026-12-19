@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218aj';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218ak';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
@@ -232,7 +232,7 @@ export function createPlayerSystem(scene) {
   const wristBendInv = wristBend.clone().invert();
   let wristBent = false;
   // Braco direito levantado montado, pronto para desferir o golpe
-  const armRaise = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -1.15));
+  const armRaise = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.35, 0, 0));
   const armRaiseInv = armRaise.clone().invert();
   let armRaised = false;
   function updatePose(dt, isMoving, isMounted) {
