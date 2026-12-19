@@ -14,13 +14,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261219zzh';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261219zzi';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../assets/samurai.glb?v=20261219zzh', import.meta.url).href;
+export const MODEL_URL = new URL('../assets/samurai.glb?v=20261219zzi', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -75,7 +75,7 @@ export function createPlayerSystem(scene) {
           if (mat && mat.isMeshStandardMaterial && !armorRedMats.includes(mat)) {
             armorRedMats.push(mat);
             // Clareia a textura no cenario claro do jogo
-            mat.emissive.setHex(0x000000); mat.roughness = 0.85; mat.metalness = 0.05;
+            mat.emissiveMap = mat.map; mat.emissive.setHex(0x888888); mat.roughness = 0.85; mat.metalness = 0.05;
           }
         }
       }
@@ -305,7 +305,7 @@ export function createPlayerSystem(scene) {
   function updateTimersAndVisuals(dt, gameOver) {
     if (state.invuln > 0) state.invuln = Math.max(0, state.invuln - dt);
     for (const mat of armorRedMats) {
-      mat.emissive.setHex(state.invuln > 0 ? 0x7f1d1d : 0x000000);
+      mat.emissive.setHex(state.invuln > 0 ? 0xff6666 : 0x888888);
     }
 
     if (gameOver) {
