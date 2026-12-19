@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Samurai 3D Simples</title>
-  <link rel="stylesheet" href="./style.css?v=20261219zzo" />
+  <link rel="stylesheet" href="./style.css?v=20261219zzp" />
   <script type="importmap">
   {
     "imports": {
@@ -41,7 +41,7 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261219zzo"></script>
+  <script type="module" src="./js/main.js?v=20261219zzp"></script>
   <div id="loading-screen" style="position:fixed;inset:0;background:#1a1d26;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:99;font-family:sans-serif">
     <div style="font-size:34px">⚔️ Samurai</div>
     <div id="loading-text">Carregando o mundo... 0/6</div>
@@ -64,12 +64,13 @@
     <div style="font-size:40px">⚔️ Samurai</div>
     <div style="font-size:16px;opacity:.9">Escolha a fase</div>
     <button class="fase-btn" data-fase="1" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#b91c1c;color:#fff;min-width:280px">Fase 1 — A Praia e a Vila</button>
-    <button class="fase-btn" data-fase="2" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#7c2d12;color:#fff;min-width:280px">Fase 2 — A Vila à Noite</button>
+    <button class="fase-btn" data-fase="2" id="btn-fase2" disabled style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#444;color:#bbb;min-width:280px">🔒 Fase 2 — A Vila à Noite</button>
     <button class="fase-btn" data-fase="3" disabled style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#444;color:#bbb;min-width:280px">🔒 Fase 3 — Em breve</button>
     <button class="fase-btn" data-fase="4" disabled style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#444;color:#bbb;min-width:280px">🔒 Fase 4 — Em breve</button>
     <button class="fase-btn" data-fase="5" disabled style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#444;color:#bbb;min-width:280px">🔒 Fase 5 — Em breve</button>
   </div>
   <script>
+    if (localStorage.getItem('samurai2-fase2') === '1') { const b2 = document.getElementById('btn-fase2'); b2.disabled = false; b2.textContent = 'Fase 2 — A Vila à Noite'; b2.style.background = '#7c2d12'; b2.style.color = '#fff'; }
     document.querySelectorAll('.fase-btn').forEach(b => b.addEventListener('click', () => {
       window.__fase = Number(b.dataset.fase); document.getElementById('menu-screen').style.display = 'none'; if (window.__fase === 2) window.dispatchEvent(new Event('fase2-noite'));
     }));

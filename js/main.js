@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzo';
-import { buildJapaneseWorld, cenaRapto } from './world.js?v=20261219zzo';
-import { createEnemySystem } from './enemies.js?v=20261219zzo';
-import { createHorseMount } from './mount.js?v=20261219zzo';
-import { createPlayerSystem } from './player.js?v=20261219zzo';
+import { createCombatSystem } from './combat.js?v=20261219zzp';
+import { buildJapaneseWorld, cenaRapto } from './world.js?v=20261219zzp';
+import { createEnemySystem } from './enemies.js?v=20261219zzp';
+import { createHorseMount } from './mount.js?v=20261219zzp';
+import { createPlayerSystem } from './player.js?v=20261219zzp';
 
 const scene = new THREE.Scene();
 
@@ -363,7 +363,7 @@ function loop(now) {
       if (!gameOver) {
         const waveStatus = enemySystem.advanceWaveIfCleared();
         if (waveStatus === 'all_cleared') {
-          showEnd('Vitória! Todas as ondas derrotadas', '#fde047');
+          localStorage.setItem('samurai2-fase2', '1'); showEnd('Vitória! Fase 2 desbloqueada', '#fde047');
         }
       }
     }
