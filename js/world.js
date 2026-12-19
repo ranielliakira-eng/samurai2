@@ -1,4 +1,5 @@
-import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const WORLD_BOUNDS = {
   minX: -120,
@@ -196,6 +197,17 @@ export function buildJapaneseWorld(scene) {
       }
     }
   }
+
+  // Vila feudal inteira como cenario de fundo
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219b', import.meta.url).href, (gltf) => {
+    for (let i = -3; i <= 3; i++) {
+      const vila = gltf.scene.clone(true);
+      vila.scale.setScalar(17);
+      vila.position.set(i * 33, 8.6, -19);
+      vila.rotation.y = Math.PI;
+      scene.add(vila);
+    }
+  });
 
   updateChunks(0);
 
