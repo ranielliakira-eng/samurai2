@@ -5,9 +5,9 @@ import { WORLD_BOUNDS } from './world.js';
 // Hitbox em meia-lua: alcance menor para frente, arco largo pegando os lados
 const COMBO_CONFIG = {
   // Mesmo tamanho de caixa nos tres golpes; muda so dano e empurrao
-  1: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 25, knockback: 0.5 },
-  2: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 30, knockback: 0.5 },
-  3: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 45, knockback: 0.5 }
+  1: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 25, knockback: 0.7 },
+  2: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 30, knockback: 0.7 },
+  3: { reach: 1.45, sizeX: 1.45, sizeY: 1.3, sizeZ: 2.2, damage: 45, knockback: 0.7 }
 };
 
 // Setor de 150 graus a frente do samurai (meia-lua), raio = reach + margem
