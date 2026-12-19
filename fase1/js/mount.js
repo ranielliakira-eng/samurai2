@@ -145,6 +145,7 @@ export function createHorseMount(scene) {
   }
 
   function canMount(playerMesh) {
+    if (sessionStorage.getItem('samurai2-fase') !== '2') return false; // cavalo e so da Fase 2
     if (state.mounted) return true;
     return Math.hypot(playerMesh.position.x - horseGroup.position.x, playerMesh.position.z - horseGroup.position.z) <= 2.6;
   }
