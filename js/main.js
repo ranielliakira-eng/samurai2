@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzd';
-import { buildJapaneseWorld } from './world.js?v=20261219zzd';
-import { createEnemySystem } from './enemies.js?v=20261219zzd';
-import { createHorseMount } from './mount.js?v=20261219zzd';
-import { createPlayerSystem } from './player.js?v=20261219zzd';
+import { createCombatSystem } from './combat.js?v=20261219zze';
+import { buildJapaneseWorld } from './world.js?v=20261219zze';
+import { createEnemySystem } from './enemies.js?v=20261219zze';
+import { createHorseMount } from './mount.js?v=20261219zze';
+import { createPlayerSystem } from './player.js?v=20261219zze';
 
 const scene = new THREE.Scene();
 
@@ -290,6 +290,24 @@ function loop(now) {
       }
     }
     enemySystem.updateEnemies(dt, player.mesh, gameOver);
+    for (const enemy of enemySystem.enemies) {
+      if (enemy.hp <= 0 || enemy.ai === 'windup' || enemy.ai === 'attack') continue;
+      const dx = enemy.mesh.position.x - player.mesh.position.x;
+      const dz = enemy.mesh.position.z - player.mesh.position.z;
+      const dist = Math.sqrt(dx * dx + dz * dz);
+      if (dist > 14) continue;
+      enemy.stepT = (enemy.stepT || Math.random() * 0.4) + dt;
+      if (enemy.stepT > 0.42) { enemy.stepT = 0;
+        try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
+          const dur = 0.07, buf = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate), ch = buf.getChannelData(0);
+          for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+          const src = AC.createBufferSource(); src.buffer = buf;
+          const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = enemy.kind === 'ronin' ? 700 : 1500; f.Q.value = 0.9;
+          const g = AC.createGain(); g.gain.value = 0.12 * (1 - dist / 14);
+          src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+        } catch (e) {}
+      }
+    }
     combat.resolveBodyCollisions({
       playerMesh: player.mesh,
       playerState: player.state,
