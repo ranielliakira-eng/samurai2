@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzzy';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzy';
-import { createEnemySystem } from './enemies.js?v=20261219zzzzy';
-import { createHorseMount } from './mount.js?v=20261219zzzzy';
-import { createPlayerSystem } from './player.js?v=20261219zzzzy';
+import { createCombatSystem } from './combat.js?v=20261219zzzzz';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzz';
+import { createEnemySystem } from './enemies.js?v=20261219zzzzz';
+import { createHorseMount } from './mount.js?v=20261219zzzzz';
+import { createPlayerSystem } from './player.js?v=20261219zzzzz';
 
 const scene = new THREE.Scene();
 
@@ -299,7 +299,7 @@ function loop(now) {
       try { const u = new SpeechSynthesisUtterance('Tasukete!'); u.lang = 'ja-JP'; u.rate = 1.2; u.pitch = 1.6; speechSynthesis.speak(u); } catch (e) {}
     }
     // rio bloqueia, exceto nas pontes
-    if (Math.abs(player.mesh.position.z + 66) < 2.2 && Math.abs(player.mesh.position.x + 12) > 2.4 && Math.abs(player.mesh.position.x - 8) > 2.4) {
+    if (Math.abs(player.mesh.position.z + 66) < 2.2 && Math.abs(player.mesh.position.x + 12) > 1.1 && Math.abs(player.mesh.position.x - 8) > 1.1) {
       player.mesh.position.z = player.mesh.position.z > -66 ? -63.8 : -68.2;
     }
     for (const caixa of caixasVida) {
