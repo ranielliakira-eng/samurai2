@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218al';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218am';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
@@ -54,6 +54,8 @@ export function createPlayerSystem(scene) {
   let slashTrail = null;
   let rightHandBone = null;
   let rightArmBone = null;
+  const legBones = [];
+  const sittingLegPose = new Map();
   let loaded = false;
 
   const loader = new GLTFLoader();
@@ -84,7 +86,11 @@ export function createPlayerSystem(scene) {
     // por isso scale 100). A bainha já vem fundida no modelo.
     const swordNode = attachKatanaToRightHand(model, { scale: 100 });
     rightHandBone = findRightHandBone(model);
-    model.traverse((o) => { if (o.isBone && o.name.includes('RightArm')) rightArmBone = o; });
+    model.traverse((o) => {
+      if (!o.isBone) return;
+      if (o.name.includes('RightArm')) rightArmBone = o;
+      if (/(UpLeg|Leg|Foot)/.test(o.name)) legBones.push(o);
+    });
     if (swordNode) {
       slashTrailMat = new THREE.MeshBasicMaterial({
         color: 0xe2e8f0, transparent: true, opacity: 0, side: THREE.DoubleSide
@@ -245,6 +251,17 @@ export function createPlayerSystem(scene) {
       if (wristBent) rightHandBone.quaternion.multiply(wristBendInv);
       wristBent = state.attackTime <= 0 && state.hp > 0;
       if (wristBent) rightHandBone.quaternion.multiply(wristBend);
+    }
+    // Metade sentado, metade atacando: guarda a pose das pernas sentado
+    // e reaplica durante o ataque montado (so o tronco/braco golpeiam)
+    if (isMounted && state.attackTime <= 0) {
+      for (const b of legBones) sittingLegPose.set(b, b.quaternion.clone());
+    }
+    if (isMounted && state.attackTime > 0) {
+      for (const b of legBones) {
+        const q = sittingLegPose.get(b);
+        if (q) b.quaternion.copy(q);
+      }
     }
     if (rightArmBone) {
       if (armRaised) rightArmBone.quaternion.multiply(armRaiseInv);
