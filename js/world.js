@@ -136,7 +136,7 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219q', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219r', import.meta.url).href, (gltf) => {
     for (let i = 0; i <= 4; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(10);
@@ -146,7 +146,7 @@ export function buildJapaneseWorld(scene) {
   });
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219q', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219r', import.meta.url).href, (gltf) => {
     const byName = {};
     gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
     const houseNames = ['merchant-house', 'townhouse-middle', 'tea-house'];
@@ -160,7 +160,7 @@ export function buildJapaneseWorld(scene) {
     }
     const casaEsquerda = byName['merchant-house'] && byName['merchant-house'].clone(true);
     if (casaEsquerda) {
-      casaEsquerda.position.set(-16, 0, -9.5);
+      casaEsquerda.position.set(-16, 0, -1.5); // bem na parte cinza (rua)
       casaEsquerda.rotation.set(0, Math.PI / 2, 0); // virada para a esquerda, no caminho
       scene.add(casaEsquerda);
     }
