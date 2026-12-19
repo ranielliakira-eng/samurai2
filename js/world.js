@@ -53,14 +53,14 @@ export function buildJapaneseWorld(scene) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
-  const roadMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Rua.jpg?v=20261219zzv', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 2); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
+  const roadMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Rua.jpg?v=20261219zzw', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 2); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
   const sideWalkMat = new THREE.MeshStandardMaterial({ color: 0xa1a1aa, roughness: 0.85 });
   const curbStoneMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, roughness: 0.75 });
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xf3ede0, roughness: 0.82 });
   const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x452c1e, roughness: 0.85 });
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.68, metalness: 0.15 });
   const roofTrimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.58 });
-  const grassMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Terra.jpg?v=20261219zzv', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 4); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
+  const grassMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Terra.jpg?v=20261219zzw', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 4); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
   const hillMat = new THREE.MeshStandardMaterial({ color: 0x567d24, roughness: 0.94 });
   const toriiRedMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 });
   const lanternPaperMat = new THREE.MeshStandardMaterial({
@@ -150,7 +150,7 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219zzv', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219zzw', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (let i = 0; i <= 4; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(10);
@@ -160,7 +160,7 @@ export function buildJapaneseWorld(scene) {
   });
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219zzv', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219zzw', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     const byName = {};
     gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
     const casaEsquerda = byName['merchant-house'] && byName['merchant-house'].clone(true);
@@ -172,7 +172,7 @@ export function buildJapaneseWorld(scene) {
   });
 
   // Praia a esquerda, atras do inicio
-  const sand = new THREE.Mesh(new THREE.BoxGeometry(15, 0.18, 46), new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Areia.jpg?v=20261219zzv', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 }));
+  const sand = new THREE.Mesh(new THREE.BoxGeometry(15, 0.18, 46), new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../assets/Areia.jpg?v=20261219zzw', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 }));
   sand.position.set(-47, 0.08, -7); // fundo alinhado, agua sobe por cima // faixa de praia, nao cobre a rua
   scene.add(sand);
   const sea = new THREE.Mesh(new THREE.BoxGeometry(60, 0.14, 60), new THREE.MeshStandardMaterial({ map: groundTexture('#2e7fb8', ['#3f97cc','#256f9f','#5fb2dd','#ffffff'], 900), roughness: 0.25, metalness: 0.15 }));
@@ -204,14 +204,14 @@ export function cenaRapto(scene) {
   grupo.position.set(-34, 0, -1);
   scene.add(grupo);
   const loader = new GLTFLoader();
-  loader.load(new URL('../assets/ninja.glb?v=20261219zzv', import.meta.url).href, (g) => {
+  loader.load(new URL('../assets/ninja.glb?v=20261219zzw', import.meta.url).href, (g) => {
     const n = g.scene; n.scale.setScalar(1.02); n.rotation.y = Math.PI / 2; grupo.add(n);
     const mixer = new THREE.AnimationMixer(n);
     const clip = g.animations.find(a => a.name === 'walk');
     if (clip) { const act = mixer.clipAction(clip); act.timeScale = 1.8; act.play(); }
     grupo.userData.mixer = mixer;
   });
-  loader.load(new URL('../assets/mulher.glb?v=20261219zzv', import.meta.url).href, (g) => {
+  loader.load(new URL('../assets/mulher.glb?v=20261219zzw', import.meta.url).href, (g) => {
     const m = g.scene; m.scale.setScalar(0.85); m.rotation.z = Math.PI / 2.3; m.position.set(0, 1.55, 0.25); grupo.add(m);
   });
   let t = 0;
@@ -238,7 +238,7 @@ export function cenarioPraia(scene) {
     mastro.position.y = 1.8; g.add(mastro);
     g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
   }
-  new GLTFLoader().load(new URL('../assets/barco.glb?v=20261219zzv', import.meta.url).href, (g) => {
+  new GLTFLoader().load(new URL('../assets/barco.glb?v=20261219zzw', import.meta.url).href, (g) => {
     for (const [x, z, rot] of [[-47, -6, 0.4], [-45, 4.5, -0.3], [-40, -8, 0.9]]) {
       const b = g.scene.clone(); b.scale.setScalar(1.0); b.position.set(x, 0.28, z); b.rotation.y = rot; scene.add(b);
     }
@@ -255,13 +255,14 @@ export function cenarioPraia(scene) {
     pano.position.y = 1.05; rede.add(pano);
     rede.position.set(x, 0, z); scene.add(rede);
   }
-  // caixotes e barris
-  for (const [x, z] of [[-39, 2.5], [-37.5, 3.2], [-35, -3], [-41, -2]]) {
-    const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), madeira);
-    caixa.position.set(x, 0.4, z); caixa.rotation.y = Math.random(); scene.add(caixa);
-  }
-  for (const [x, z] of [[-38, 5], [-34, 4]]) {
-    const barril = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 12), madeiraEscura);
-    barril.position.set(x, 0.5, z); scene.add(barril);
-  }
+  new GLTFLoader().load(new URL('../assets/caixote.glb?v=20261219zzw', import.meta.url).href, (g) => {
+    for (const [x, z] of [[-39, 2.5], [-37.5, 3.2], [-35, -3], [-41, -2], [-33, 1]]) {
+      const c = g.scene.clone(); c.position.set(x, 0, z); c.rotation.y = Math.random() * 3; scene.add(c);
+    }
+  });
+  new GLTFLoader().load(new URL('../assets/casa-praia.glb?v=20261219zzw', import.meta.url).href, (g) => {
+    for (const [x, z, rot] of [[-28, -11, 0.2], [-14, -12, -0.1], [2, -11, 0.15]]) {
+      const c = g.scene.clone(); c.scale.setScalar(0.9); c.position.set(x, 0, z); c.rotation.y = rot; scene.add(c);
+    }
+  });
 }
