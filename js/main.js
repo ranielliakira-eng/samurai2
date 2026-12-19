@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzm';
-import { buildJapaneseWorld, cenaRapto } from './world.js?v=20261219zzm';
-import { createEnemySystem } from './enemies.js?v=20261219zzm';
-import { createHorseMount } from './mount.js?v=20261219zzm';
-import { createPlayerSystem } from './player.js?v=20261219zzm';
+import { createCombatSystem } from './combat.js?v=20261219zzn';
+import { buildJapaneseWorld, cenaRapto } from './world.js?v=20261219zzn';
+import { createEnemySystem } from './enemies.js?v=20261219zzn';
+import { createHorseMount } from './mount.js?v=20261219zzn';
+import { createPlayerSystem } from './player.js?v=20261219zzn';
 
 const scene = new THREE.Scene();
 
@@ -17,7 +17,14 @@ document.body.appendChild(renderer.domElement);
 
 const world = buildJapaneseWorld(scene);
 let raptoFeito = false;
-window.addEventListener('jogo-iniciado', () => { if (!raptoFeito) { raptoFeito = true; cenaRapto(scene); } });
+window.addEventListener('jogo-iniciado', () => {
+  const iv = setInterval(() => {
+    if (!raptoFeito && player.mesh.position.x > -20) {
+      raptoFeito = true; clearInterval(iv); cenaRapto(scene);
+      try { const u = new SpeechSynthesisUtterance('Tasukete!'); u.lang = 'ja-JP'; u.rate = 1.2; u.pitch = 1.6; u.volume = 1; speechSynthesis.speak(u); } catch (e) {}
+    }
+  }, 200);
+});
 const player = createPlayerSystem(scene);
 const horseMount = createHorseMount(scene);
 const enemySystem = createEnemySystem(scene);
