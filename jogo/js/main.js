@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzzk';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico } from './world.js?v=20261219zzzzk';
-import { createEnemySystem } from './enemies.js?v=20261219zzzzk';
-import { createHorseMount } from './mount.js?v=20261219zzzzk';
-import { createPlayerSystem } from './player.js?v=20261219zzzzk';
+import { createCombatSystem } from './combat.js?v=20261219zzzzl';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzl';
+import { createEnemySystem } from './enemies.js?v=20261219zzzzl';
+import { createHorseMount } from './mount.js?v=20261219zzzzl';
+import { createPlayerSystem } from './player.js?v=20261219zzzzl';
 
 const scene = new THREE.Scene();
 
@@ -16,18 +16,19 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 
 const world = buildJapaneseWorld(scene);
-cenarioPraia(scene); mapaUnico(scene);
+cenarioPraia(scene); mapaUnico(scene); mulherNoCastelo(scene);
 const FASE2 = sessionStorage.getItem('samurai2-fase') === '2';
 const caixasVida = [];
 for (const [x, z] of [[-20, -14], [10, -18], [-5, -34], [25, -42], [0, -50]]) {
   const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x22c55e, emissiveIntensity: 0.35 }));
   caixa.position.set(x, 0.45, z); scene.add(caixa); caixasVida.push(caixa);
 }
+let roninFinal = false;
 const pontosNinja = [
   { x: -10, z: -12, feito: false }, { x: 15, z: -20, feito: false },
   { x: -15, z: -36, feito: false }, { x: 10, z: -48, feito: false },
   { x: -20, z: -62, feito: false }, { x: 18, z: -78, feito: false },
-  { x: -8, z: -92, feito: false }, { x: 0, z: -104, feito: false },
+  { x: -8, z: -92, feito: false },
 ];
 if (sessionStorage.getItem('samurai2-fase') === '2') {
   window.__colisores = [];
@@ -291,6 +292,11 @@ function loop(now) {
       if (ponto.feito) continue;
       const dx = player.mesh.position.x - ponto.x, dz = player.mesh.position.z - ponto.z;
       if (dx * dx + dz * dz < 64) { ponto.feito = true; if (enemySystem.spawnExtra) enemySystem.spawnExtra(ponto.x, ponto.z); }
+    }
+    if (!roninFinal && player.mesh.position.z < -96) {
+      roninFinal = true;
+      enemySystem.spawnExtra(2, -104, 'ronin');
+      try { const u = new SpeechSynthesisUtterance('Tasukete!'); u.lang = 'ja-JP'; u.rate = 1.2; u.pitch = 1.6; speechSynthesis.speak(u); } catch (e) {}
     }
     for (const caixa of caixasVida) {
       if (!caixa.visible) continue;

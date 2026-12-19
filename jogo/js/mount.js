@@ -101,7 +101,7 @@ export function createHorseMount(scene) {
     legBL,
     legBR
   );
-  horseGroup.position.set(10, sessionStorage.getItem('samurai2-fase') === '2' ? 0 : -50, -3.6); // cavalo so na Fase 2 // cavalo no meio do mapa
+  horseGroup.position.set(-18, 0, -16); // cavalo so na Fase 2 // cavalo no meio do mapa
   scene.add(horseGroup);
 
   // Cavalo realista animado (Warhorse Lite, licenca livre)
@@ -145,7 +145,6 @@ export function createHorseMount(scene) {
   }
 
   function canMount(playerMesh) {
-    if (sessionStorage.getItem('samurai2-fase') !== '2') return false; // cavalo e so da Fase 2
     if (state.mounted) return true;
     return Math.hypot(playerMesh.position.x - horseGroup.position.x, playerMesh.position.z - horseGroup.position.z) <= 2.6;
   }
@@ -263,7 +262,7 @@ if (animFrame) {
     state.facingZ = 0;
     state.gaitPhase = 0;
     state.idlePhase = 0;
-    horseGroup.position.set(10, sessionStorage.getItem('samurai2-fase') === '2' ? 0 : -50, -3.6); // cavalo so na Fase 2 // cavalo no meio do mapa
+    horseGroup.position.set(-18, 0, -16); // cavalo so na Fase 2 // cavalo no meio do mapa
     horseGroup.rotation.set(0, 0, 0);
     legFL.rotation.set(0, 0, 0);
     legFR.rotation.set(0, 0, 0);
