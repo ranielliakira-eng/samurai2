@@ -9,18 +9,18 @@ export const WORLD_BOUNDS = {
 };
 
 export const ALLEY_SPAWNS = [
-  { x: -3.2, z: -2.65 },
-  { x: 2.3, z: -2.65 },
-  { x: 7.8, z: -2.65 },
-  { x: 13.5, z: -2.65 },
-  { x: 19.2, z: -2.65 }
+  { x: 12.8, z: -2.65 },
+  { x: 18.3, z: -2.65 },
+  { x: 23.8, z: -2.65 },
+  { x: 29.5, z: -2.65 },
+  { x: 35.2, z: -2.65 }
 ];
 
 export const ROOF_SPAWNS = [
-  { x: -4.5, z: -4.2, y: 5.1, targetZ: -1.1 },
-  { x: 3.5, z: -4.2, y: 5.1, targetZ: -1.1 },
+  { x: 27.5, z: -4.2, y: 5.1, targetZ: -1.1 },
+  { x: 19.5, z: -4.2, y: 5.1, targetZ: -1.1 },
   { x: 11.5, z: -4.2, y: 5.1, targetZ: -1.1 },
-  { x: 20.0, z: -4.2, y: 5.1, targetZ: -1.1 }
+  { x: 36.0, z: -4.2, y: 5.1, targetZ: -1.1 }
 ];
 
 const CHUNK_WIDTH = 18;
@@ -136,17 +136,17 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219l', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219m', import.meta.url).href, (gltf) => {
     for (let i = 0; i <= 4; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(10);
-      vila.position.set(i * 19 - 6, 5.1, -17);
+      vila.position.set(i * 19 - 6, 3.0, -17); // afundada: verde rente ao chao
       scene.add(vila);
     }
   });
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219l', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219m', import.meta.url).href, (gltf) => {
     const byName = {};
     gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
     const houseNames = ['merchant-house', 'townhouse-middle', 'tea-house'];

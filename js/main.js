@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219l';
-import { buildJapaneseWorld } from './world.js?v=20261219l';
-import { createEnemySystem } from './enemies.js?v=20261219l';
-import { createHorseMount } from './mount.js?v=20261219l';
-import { createPlayerSystem } from './player.js?v=20261219l';
+import { createCombatSystem } from './combat.js?v=20261219m';
+import { buildJapaneseWorld } from './world.js?v=20261219m';
+import { createEnemySystem } from './enemies.js?v=20261219m';
+import { createHorseMount } from './mount.js?v=20261219m';
+import { createPlayerSystem } from './player.js?v=20261219m';
 
 const scene = new THREE.Scene();
 
@@ -29,8 +29,8 @@ const endBanner = document.getElementById('end-banner');
 const endTitle = document.getElementById('end-title');
 
 let gameOver = false;
-let paused = true; // parado ate clicar em Jogar
-window.addEventListener('jogo-iniciado', () => { paused = false; });
+let paused = true; let jogoIniciado = false; // parado ate clicar em Jogar
+window.addEventListener('jogo-iniciado', () => { jogoIniciado = true; paused = false; });
 
 function syncPauseButtonUI() {
   if (!btnPauseTop) return;
@@ -61,7 +61,7 @@ function getGroundY() {
 
 function showEnd(title, color) {
   gameOver = true;
-  paused = false;
+  paused = !jogoIniciado;
   syncPauseButtonUI();
   endTitle.textContent = title;
   endTitle.style.color = color;
@@ -70,7 +70,7 @@ function showEnd(title, color) {
 
 function resetGame() {
   gameOver = false;
-  paused = false;
+  paused = !jogoIniciado;
   syncPauseButtonUI();
   player.reset();
   horseMount.resetMount(player.mesh, player.state);
