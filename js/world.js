@@ -136,17 +136,17 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219m', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219n', import.meta.url).href, (gltf) => {
     for (let i = 0; i <= 4; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(10);
-      vila.position.set(i * 19 - 6, 3.0, -17); // afundada: verde rente ao chao
+      vila.position.set(i * 19 - 6, 1.0, -17); // altura: parte marrom enterrada // afundada: verde rente ao chao
       scene.add(vila);
     }
   });
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219m', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219n', import.meta.url).href, (gltf) => {
     const byName = {};
     gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
     const houseNames = ['merchant-house', 'townhouse-middle', 'tea-house'];
