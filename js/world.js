@@ -136,7 +136,7 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219o', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219p', import.meta.url).href, (gltf) => {
     for (let i = 0; i <= 4; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(10);
@@ -146,7 +146,7 @@ export function buildJapaneseWorld(scene) {
   });
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219o', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219p', import.meta.url).href, (gltf) => {
     const byName = {};
     gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
     const houseNames = ['merchant-house', 'townhouse-middle', 'tea-house'];
@@ -163,8 +163,8 @@ export function buildJapaneseWorld(scene) {
       const part = byName[name];
       if (part) castle.add(part.clone(true));
     }
-    castle.position.set(63, 0, -3); // castelo no fim da rua, como parede
-    castle.scale.setScalar(1.5);
+    castle.position.set(66, 0, -16); // fundo da tela, arte visivel // castelo no fim da rua, como parede
+    castle.scale.setScalar(2.0);
     scene.add(castle);
   });
 
