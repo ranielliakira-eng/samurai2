@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzl';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzl';
-import { createEnemySystem } from './enemies.js?v=20261219zzzl';
-import { createHorseMount } from './mount.js?v=20261219zzzl';
-import { createPlayerSystem } from './player.js?v=20261219zzzl';
+import { createCombatSystem } from './combat.js?v=20261219zzzm';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzm';
+import { createEnemySystem } from './enemies.js?v=20261219zzzm';
+import { createHorseMount } from './mount.js?v=20261219zzzm';
+import { createPlayerSystem } from './player.js?v=20261219zzzm';
 
 const scene = new THREE.Scene();
 
@@ -17,10 +17,18 @@ document.body.appendChild(renderer.domElement);
 
 const world = buildJapaneseWorld(scene);
 cenarioPraia(scene);
+const FASE2 = sessionStorage.getItem('samurai2-fase') === '2';
+const caixasVida = [];
+if (FASE2) {
+  for (const [x, z] of [[-10, 2], [14, -2], [34, 2]]) {
+    const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x22c55e, emissiveIntensity: 0.35 }));
+    caixa.position.set(x, 0.45, z); scene.add(caixa); caixasVida.push(caixa);
+  }
+}
 let raptoFeito = false;
 window.addEventListener('jogo-iniciado', () => {
   const iv = setInterval(() => {
-    if (!raptoFeito && player.mesh.position.x > -20) {
+    if (!FASE2 && !raptoFeito && player.mesh.position.x > -20) {
       raptoFeito = true; clearInterval(iv); cenaRapto(scene);
       try { const u = new SpeechSynthesisUtterance('Tasukete!'); u.lang = 'ja-JP'; u.rate = 1.2; u.pitch = 1.6; u.volume = 1; speechSynthesis.speak(u); } catch (e) {}
     }
@@ -264,6 +272,14 @@ function loop(now) {
     const moveSpeedZ = horseMount.state.mounted ? 5.6 : 3.6;
 
     isMoving = player.updateMovement(dt, dirX, dirZ, moveSpeedX, moveSpeedZ, getGroundY());
+    for (const caixa of caixasVida) {
+      if (!caixa.visible) continue;
+      caixa.rotation.y += dt * 2;
+      const dx = player.mesh.position.x - caixa.position.x, dz = player.mesh.position.z - caixa.position.z;
+      if (dx * dx + dz * dz < 1.2 && player.state.hp > 0 && player.state.hp < 100) {
+        player.state.hp = Math.min(100, player.state.hp + 30); caixa.visible = false;
+      }
+    }
     // colisao com estruturas (circulos no chao)
     for (const [cx, cz, cr] of window.__colisores || []) {
       const dx = player.mesh.position.x - cx, dz = player.mesh.position.z - cz;
@@ -374,7 +390,7 @@ function loop(now) {
       if (!gameOver) {
         const waveStatus = enemySystem.advanceWaveIfCleared();
         if (waveStatus === 'all_cleared') {
-          localStorage.setItem('samurai2-fase2', '1'); const bn = document.getElementById('btn-next'); if (bn) bn.style.display = 'inline-block'; showEnd('Os ninjas conseguiram fugir e entraram na vila! Corra, você ainda pode alcançá-los! Fase 2 desbloqueada', '#fde047');
+          if (FASE2) { localStorage.setItem('samurai2-fase3', '1'); showEnd('Você venceu o ronin, mas os ninjas fugiram para a floresta com a filha do chefe! Fase 3 em breve', '#fde047'); } else { localStorage.setItem('samurai2-fase2', '1'); const bn = document.getElementById('btn-next'); if (bn) bn.style.display = 'inline-block'; showEnd('Os ninjas conseguiram fugir e entraram na vila! Corra, você ainda pode alcançá-los! Fase 2 desbloqueada', '#fde047'); }
         }
       }
     }
