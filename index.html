@@ -13,12 +13,12 @@
 <div style="font-size:16px;opacity:.9">Escolha a fase</div>
 <button onclick="location.href='fase1/'" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#b91c1c;color:#fff;min-width:280px">Fase 1 — A Praia e a Vila</button>
 <button id="btn-fase2" disabled onclick="location.href='fase2/'" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#444;color:#bbb;min-width:280px">🔒 Fase 2 — A Vila à Noite</button>
-<button disabled style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#444;color:#bbb;min-width:280px">🔒 Fase 3 — Em breve</button>
+<button id="btn-fase3" disabled onclick="location.href='fase3/'" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#444;color:#bbb;min-width:280px">🔒 Fase 3 — A Floresta</button>
 <button disabled style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#444;color:#bbb;min-width:280px">🔒 Fase 4 — Em breve</button>
 <button disabled style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#444;color:#bbb;min-width:280px">🔒 Fase 5 — Em breve</button>
 </div>
 <script>
-if (localStorage.getItem('samurai2-fase2') === '1') { const b = document.getElementById('btn-fase2'); b.disabled = false; b.textContent = 'Fase 2 — A Vila à Noite'; b.style.background = '#7c2d12'; b.style.color = '#fff'; }
+if (localStorage.getItem('samurai2-fase3') === '1') { const b3 = document.getElementById('btn-fase3'); b3.disabled = false; b3.textContent = 'Fase 3 — A Floresta'; b3.style.background = '#14532d'; b3.style.color = '#fff'; } if (localStorage.getItem('samurai2-fase2') === '1') { const b = document.getElementById('btn-fase2'); b.disabled = false; b.textContent = 'Fase 2 — A Vila à Noite'; b.style.background = '#7c2d12'; b.style.color = '#fff'; }
 </script>
 </body>
 </html>
