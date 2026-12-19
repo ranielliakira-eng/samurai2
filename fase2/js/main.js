@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzw';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzw';
-import { createEnemySystem } from './enemies.js?v=20261219zzzw';
-import { createHorseMount } from './mount.js?v=20261219zzzw';
-import { createPlayerSystem } from './player.js?v=20261219zzzw';
+import { createCombatSystem } from './combat.js?v=20261219zzzx';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzx';
+import { createEnemySystem } from './enemies.js?v=20261219zzzx';
+import { createHorseMount } from './mount.js?v=20261219zzzx';
+import { createPlayerSystem } from './player.js?v=20261219zzzx';
 
 const scene = new THREE.Scene();
 
@@ -395,7 +395,7 @@ function loop(now) {
       if (!gameOver) {
         const waveStatus = enemySystem.advanceWaveIfCleared();
         if (waveStatus === 'all_cleared') {
-          if (FASE2) { localStorage.setItem('samurai2-fase3', '1'); showEnd('Você venceu o ronin, mas os ninjas fugiram para a floresta com a filha do chefe! Fase 3 em breve', '#fde047'); } else { localStorage.setItem('samurai2-fase2', '1'); const bn = document.getElementById('btn-next'); if (bn) bn.style.display = 'inline-block'; showEnd('Os ninjas conseguiram fugir e entraram na vila! Corra, você ainda pode alcançá-los! Fase 2 desbloqueada', '#fde047'); }
+          if (FASE2) { localStorage.setItem('samurai2-fase3', '1'); const bn = document.getElementById('btn-next'); if (bn) bn.style.display = 'inline-block'; showEnd('Você venceu o ronin, mas os ninjas fugiram para a floresta com a filha do chefe! Fase 3 em breve', '#fde047'); } else { localStorage.setItem('samurai2-fase2', '1'); const bn = document.getElementById('btn-next'); if (bn) bn.style.display = 'inline-block'; showEnd('Os ninjas conseguiram fugir e entraram na vila! Corra, você ainda pode alcançá-los! Fase 2 desbloqueada', '#fde047'); }
         }
       }
     }
