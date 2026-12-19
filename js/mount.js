@@ -109,7 +109,7 @@ export function createHorseMount(scene) {
   const horseActions = {};
   let horseCurrent = null;
   let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0;
-  new GLTFLoader().load(new URL('../assets/cavalo.glb', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/cavalo.glb', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
     model.rotation.y = Math.PI / 2; // modelo olha +Z, grupo anda +X
