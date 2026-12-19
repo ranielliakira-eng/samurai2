@@ -108,6 +108,7 @@ export function createHorseMount(scene) {
   let horseMixer = null;
   const horseActions = {};
   let horseCurrent = null;
+  let horsePrevX = 4.2, horsePrevZ = 1.15, horseMoving = false;
   new GLTFLoader().load(new URL('../assets/cavalo.glb', import.meta.url).href, (gltf) => {
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
@@ -153,7 +154,7 @@ export function createHorseMount(scene) {
       if (!canMount(playerMesh)) return 'too_far';
       state.mounted = true;
       setHorseFacing(playerState.facingX, playerState.facingZ);
-      playerMesh.position.set(horseGroup.position.x, 2.16, horseGroup.position.z);
+      playerMesh.position.set(horseGroup.position.x, 1.92, horseGroup.position.z);
       playerState.vy = 0;
       playerState.grounded = true;
       return 'mounted';
@@ -228,7 +229,11 @@ export function createHorseMount(scene) {
       animateLivingMotion(false);
       return;
     }
-    playHorse(isMoving ? 'canter_loop' : 'idle_loop');
+    const horseSpeed = Math.hypot(horseGroup.position.x - horsePrevX, horseGroup.position.z - horsePrevZ) * 60;
+    horsePrevX = horseGroup.position.x; horsePrevZ = horseGroup.position.z;
+    if (horseSpeed > 0.8) horseMoving = true;
+    else if (horseSpeed < 0.25) horseMoving = false;
+    playHorse(horseMoving ? 'canter_loop' : 'idle_loop');
 
     const moveLen = Math.hypot(playerState.facingX, playerState.facingZ);
     if (moveLen > 0.05) {
@@ -236,8 +241,12 @@ export function createHorseMount(scene) {
     }
 
     const bob = animateLivingMotion(isMoving);
-    horseGroup.position.set(playerMesh.position.x, bob, playerMesh.position.z);
-    playerMesh.position.y = 2.16 + bob;
+    // Samurai sentado mais para tras e para baixo, na sela
+    horseGroup.position.set(
+      playerMesh.position.x + state.facingX * 0.28, bob,
+      playerMesh.position.z + state.facingZ * 0.28
+    );
+    playerMesh.position.y = 1.92 + bob;
   }
 
   function resetMount(playerMesh, playerState) {
