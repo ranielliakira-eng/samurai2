@@ -1,4 +1,5 @@
-import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
 
 export function createHorseMount(scene) {
@@ -103,6 +104,29 @@ export function createHorseMount(scene) {
   horseGroup.position.set(4.2, 0, 1.15);
   scene.add(horseGroup);
 
+  // Cavalo realista animado (Warhorse Lite, licenca livre)
+  let horseMixer = null;
+  const horseActions = {};
+  let horseCurrent = null;
+  new GLTFLoader().load(new URL('../assets/cavalo.glb', import.meta.url).href, (gltf) => {
+    for (const child of [...horseGroup.children]) child.visible = false;
+    const model = gltf.scene;
+    model.rotation.y = Math.PI / 2; // modelo olha +Z, grupo anda +X
+    model.scale.setScalar(0.92);
+    model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    horseGroup.add(model);
+    horseMixer = new THREE.AnimationMixer(model);
+    for (const clip of gltf.animations) horseActions[clip.name] = horseMixer.clipAction(clip);
+    if (horseActions.idle_loop) { horseActions.idle_loop.play(); horseCurrent = 'idle_loop'; }
+  }, undefined, (e) => console.error('Falha ao carregar cavalo:', e));
+
+  function playHorse(name) {
+    if (!horseMixer || horseCurrent === name || !horseActions[name]) return;
+    horseActions[name].reset().fadeIn(0.25).play();
+    if (horseCurrent && horseActions[horseCurrent]) horseActions[horseCurrent].fadeOut(0.25);
+    horseCurrent = name;
+  }
+
   const state = {
     mounted: false,
     facingX: 1,
@@ -198,10 +222,13 @@ export function createHorseMount(scene) {
     );
     const isMoving = moveDist > 0.002;
 
+    if (horseMixer) horseMixer.update(1 / 60);
     if (!state.mounted) {
+      playHorse('idle_loop');
       animateLivingMotion(false);
       return;
     }
+    playHorse(isMoving ? 'canter_loop' : 'idle_loop');
 
     const moveLen = Math.hypot(playerState.facingX, playerState.facingZ);
     if (moveLen > 0.05) {
