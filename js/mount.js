@@ -275,7 +275,7 @@ if (animFrame) {
     neckGroup.rotation.set(0, 0, -0.58);
     headPivot.rotation.set(0, 0, 0.88);
     tailPivot.rotation.set(0, 0, 0);
-    playerMesh.position.set(-30, 0.9, 0);
+    playerMesh.position.set(-52, 0.9, 0);
     playerState.vy = 0;
     playerState.grounded = true;
   }
