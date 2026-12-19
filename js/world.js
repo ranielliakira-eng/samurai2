@@ -39,14 +39,28 @@ export function buildJapaneseWorld(scene) {
   scene.add(sun);
 
   // Materiais compartilhados e equilibrados
-  const roadMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.88 });
+  function groundTexture(base, spots, n = 2600) {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = spots[i % spots.length];
+      g.globalAlpha = 0.25 + Math.random() * 0.5;
+      const r = 1 + Math.random() * 5;
+      g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, r, r * 0.6, Math.random() * 3, 0, 7); g.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 3);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const roadMat = new THREE.MeshStandardMaterial({ map: groundTexture('#8a7a63', ['#6f5f4b','#9c8a6e','#7d6c55','#a89478']), roughness: 1 });
   const sideWalkMat = new THREE.MeshStandardMaterial({ color: 0xa1a1aa, roughness: 0.85 });
   const curbStoneMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, roughness: 0.75 });
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xf3ede0, roughness: 0.82 });
   const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x452c1e, roughness: 0.85 });
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.68, metalness: 0.15 });
   const roofTrimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.58 });
-  const grassMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.92 });
+  const grassMat = new THREE.MeshStandardMaterial({ map: groundTexture('#4d7c0f', ['#3f6a0c','#5d8f16','#6aa31e','#466f10']), roughness: 1 });
   const hillMat = new THREE.MeshStandardMaterial({ color: 0x567d24, roughness: 0.94 });
   const toriiRedMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 });
   const lanternPaperMat = new THREE.MeshStandardMaterial({
@@ -136,7 +150,7 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219r', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219s', import.meta.url).href, (gltf) => {
     for (let i = 0; i <= 4; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(10);
@@ -146,7 +160,7 @@ export function buildJapaneseWorld(scene) {
   });
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219r', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219s', import.meta.url).href, (gltf) => {
     const byName = {};
     gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
     const houseNames = ['merchant-house', 'townhouse-middle', 'tea-house'];
@@ -175,7 +189,7 @@ export function buildJapaneseWorld(scene) {
   });
 
   // Praia a esquerda, atras do inicio
-  const sand = new THREE.Mesh(new THREE.BoxGeometry(26, 0.18, 30), new THREE.MeshStandardMaterial({ color: 0xe7d8a8, roughness: 1 }));
+  const sand = new THREE.Mesh(new THREE.BoxGeometry(26, 0.18, 30), new THREE.MeshStandardMaterial({ map: groundTexture('#e7d8a8', ['#d9c48f','#f2e4bb','#cdb47e','#efe0b4']), roughness: 1 }));
   sand.position.set(-44, 0.02, 0); scene.add(sand);
   const sea = new THREE.Mesh(new THREE.BoxGeometry(60, 0.14, 60), new THREE.MeshStandardMaterial({ color: 0x2e7fb8, roughness: 0.35, metalness: 0.1 }));
   sea.position.set(-80, 0.0, 0); // beira do mar em x=-50 scene.add(sea);
