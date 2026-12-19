@@ -233,7 +233,8 @@ export function createHorseMount(scene) {
     horsePrevX = horseGroup.position.x; horsePrevZ = horseGroup.position.z;
     if (horseSpeed > 0.8) horseMoving = true;
     else if (horseSpeed < 0.25) horseMoving = false;
-    playHorse(horseMoving ? 'canter_loop' : 'idle_loop');
+    playHorse(horseMoving ? 'walk_loop' : 'idle_loop');
+    if (horseActions.walk_loop) horseActions.walk_loop.timeScale = 1.7;
 
     const moveLen = Math.hypot(playerState.facingX, playerState.facingZ);
     if (moveLen > 0.05) {
