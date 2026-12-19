@@ -1,0 +1,454 @@
+import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+import { createCombatSystem } from './combat.js?v=20261219zzzzf';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico } from './world.js?v=20261219zzzzf';
+import { createEnemySystem } from './enemies.js?v=20261219zzzzf';
+import { createHorseMount } from './mount.js?v=20261219zzzzf';
+import { createPlayerSystem } from './player.js?v=20261219zzzzf';
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 6.2, 6.6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+const world = buildJapaneseWorld(scene);
+cenarioPraia(scene); mapaUnico(scene);
+const FASE2 = sessionStorage.getItem('samurai2-fase') === '2';
+const caixasVida = [];
+for (const [x, z] of [[-20, -14], [10, -18], [-5, -34], [25, -42], [0, -50]]) {
+  const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x22c55e, emissiveIntensity: 0.35 }));
+  caixa.position.set(x, 0.45, z); scene.add(caixa); caixasVida.push(caixa);
+}
+const pontosNinja = [
+  { x: -10, z: -12, feito: false }, { x: 15, z: -20, feito: false },
+  { x: -15, z: -36, feito: false }, { x: 10, z: -44, feito: false },
+];
+if (sessionStorage.getItem('samurai2-fase') === '2') {
+  window.__colisores = [];
+  for (let i = 0; i < 7; i++) { window.__colisores.push([-30 + i * 13, -9.5, 3.6], [-24 + i * 13, 9.5, 3.6]); }
+  for (const x of [-20, -6, 8, 22, 36]) window.__colisores.push([x, -4.6, 0.4], [x + 7, 4.6, 0.4]);
+}
+if (FASE2) {
+  for (const [x, z] of [[-10, 2], [14, -2], [34, 2]]) {
+    const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x22c55e, emissiveIntensity: 0.35 }));
+    caixa.position.set(x, 0.45, z); scene.add(caixa); caixasVida.push(caixa);
+  }
+}
+let raptoFeito = false;
+window.addEventListener('jogo-iniciado', () => {
+  const iv = setInterval(() => {
+    if (!FASE2 && !raptoFeito && player.mesh.position.x > -20) {
+      raptoFeito = true; clearInterval(iv); cenaRapto(scene);
+      try { const u = new SpeechSynthesisUtterance('Tasukete!'); u.lang = 'ja-JP'; u.rate = 1.2; u.pitch = 1.6; u.volume = 1; speechSynthesis.speak(u); } catch (e) {}
+    }
+  }, 200);
+});
+const player = createPlayerSystem(scene);
+const horseMount = createHorseMount(scene);
+const enemySystem = createEnemySystem(scene);
+const combat = createCombatSystem(scene);
+
+const btnHitbox = document.getElementById('btn-hitbox');
+const btnMount = document.getElementById('btn-mount');
+const btnPauseTop = document.getElementById('btn-reset-top');
+const statusText = document.getElementById('status-text');
+const endBanner = document.getElementById('end-banner');
+const endTitle = document.getElementById('end-title');
+
+let gameOver = false;
+let paused = true; let jogoIniciado = false; // parado ate clicar em Jogar
+window.addEventListener('jogo-iniciado', () => { jogoIniciado = true; paused = false; syncPauseButtonUI(); });
+
+function syncPauseButtonUI() {
+  if (!btnPauseTop) return;
+  btnPauseTop.textContent = paused ? 'Retomar (P)' : 'Pausar (P)';
+  btnPauseTop.classList.toggle('active', paused);
+}
+
+function togglePause() {
+  if (gameOver || player.state.hp <= 0) return;
+  paused = !paused;
+  syncPauseButtonUI();
+}
+
+function handleToggleBoxes() {
+  const active = combat.toggleBoxes();
+  if (btnHitbox) btnHitbox.textContent = active ? 'Boxes: ON (H)' : 'Boxes: OFF (H)';
+  if (btnHitbox) btnHitbox.classList.toggle('active', active);
+}
+btnHitbox && btnHitbox.addEventListener('click', handleToggleBoxes);
+
+if (btnPauseTop) {
+  btnPauseTop.addEventListener('click', togglePause);
+}
+
+function getGroundY() {
+  return horseMount.state.mounted ? 2.15 : 0.9;
+}
+
+function showEnd(title, color) { const bm = document.getElementById('btn-menu'); if (bm) bm.style.display = 'block';
+  gameOver = true;
+  paused = !jogoIniciado;
+  syncPauseButtonUI();
+  endTitle.textContent = title;
+  endTitle.style.color = color;
+  endBanner.classList.add('show');
+}
+
+function resetGame() {
+  gameOver = false;
+  paused = !jogoIniciado;
+  syncPauseButtonUI();
+  player.reset();
+  horseMount.resetMount(player.mesh, player.state);
+  enemySystem.resetWaves();
+  endBanner.classList.remove('show');
+}
+
+resetGame();
+
+// Destrava o audio no primeiro toque/clique (celular bloqueia som sem gesto)
+window.addEventListener('pointerdown', () => {
+  try {
+    const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
+    if (AC.state === 'suspended') AC.resume();
+  } catch (e) {}
+});
+
+document.getElementById('btn-restart').addEventListener('click', resetGame);
+
+const keys = {};
+const joyVector = { x: 0, y: 0 };
+
+function triggerJump() {
+  if (!gameOver && !paused && player.state.grounded) {
+    player.state.vy = horseMount.state.mounted ? 10.5 : 9;
+    player.state.grounded = false;
+  }
+}
+
+function triggerMountToggle() {
+  if (gameOver || paused || player.state.hp <= 0) return;
+  const result = horseMount.toggleMount(player.mesh, player.state);
+  if (result === 'mounted') {
+    player.setFacing(player.state.facingX, player.state.facingZ);
+  }
+}
+
+function triggerAttack() {
+  if (gameOver || paused) return;
+  player.requestAttack(horseMount.state.mounted);
+  try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()); const t0 = AC.currentTime; const o = AC.createOscillator(); const g = AC.createGain(); const f = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(150 * 0.55, t0 + 0.28); f.type = 'bandpass'; f.frequency.value = 150 * 3.2; f.Q.value = 1.1; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.85, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32); o.connect(f); f.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.35); } catch (e) {}
+}
+
+function updateMountButtonUI() {
+  const ready = horseMount.canMount(player.mesh);
+  const visible = horseMount.state.mounted || ready;
+
+  btnMount.style.display = visible ? '' : 'none';
+  btnMount.disabled = !visible || paused;
+  btnMount.classList.toggle('ready', ready);
+  btnMount.classList.toggle('mounted', horseMount.state.mounted);
+  btnMount.textContent = horseMount.state.mounted ? 'DESCER' : 'CAVALO';
+}
+
+// --- JOYSTICK VIRTUAL ---
+const joyBase = document.getElementById('joystick-base');
+const joyKnob = document.getElementById('joystick-knob');
+const maxRadius = 36;
+let activePointerId = null;
+
+function updateJoystick(clientX, clientY) {
+  const rect = joyBase.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist > maxRadius) {
+    dx = (dx / dist) * maxRadius;
+    dy = (dy / dist) * maxRadius;
+  }
+
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  joyVector.x = dx / maxRadius;
+  joyVector.y = dy / maxRadius;
+}
+
+function resetJoystick() {
+  activePointerId = null;
+  joyVector.x = 0;
+  joyVector.y = 0;
+  joyKnob.style.transform = 'translate(0px, 0px)';
+}
+
+joyBase.addEventListener('pointerdown', (e) => {
+  if (paused) return;
+  e.preventDefault();
+  activePointerId = e.pointerId;
+  joyBase.setPointerCapture(e.pointerId);
+  updateJoystick(e.clientX, e.clientY);
+});
+joyBase.addEventListener('pointermove', (e) => {
+  if (paused || e.pointerId !== activePointerId) return;
+  e.preventDefault();
+  updateJoystick(e.clientX, e.clientY);
+});
+joyBase.addEventListener('pointerup', (e) => {
+  if (e.pointerId === activePointerId) resetJoystick();
+});
+joyBase.addEventListener('pointercancel', (e) => {
+  if (e.pointerId === activePointerId) resetJoystick();
+});
+
+// --- BOTÕES DIREITOS ---
+const btnJump = document.getElementById('btn-jump');
+const btnAttack = document.getElementById('btn-attack');
+
+btnMount.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (paused || (!horseMount.state.mounted && !horseMount.canMount(player.mesh))) return;
+  btnMount.classList.add('active');
+  triggerMountToggle();
+});
+btnMount.addEventListener('pointerup', () => btnMount.classList.remove('active'));
+btnMount.addEventListener('pointercancel', () => btnMount.classList.remove('active'));
+
+btnJump.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (paused) return;
+  btnJump.classList.add('active');
+  triggerJump();
+});
+btnJump.addEventListener('pointerup', () => btnJump.classList.remove('active'));
+btnJump.addEventListener('pointercancel', () => btnJump.classList.remove('active'));
+
+btnAttack.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (paused) return;
+  btnAttack.classList.add('active');
+  triggerAttack();
+});
+btnAttack.addEventListener('pointerup', () => btnAttack.classList.remove('active'));
+btnAttack.addEventListener('pointercancel', () => btnAttack.classList.remove('active'));
+
+// --- TECLADO ---
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (e.code === 'KeyH') handleToggleBoxes();
+  if (e.code === 'KeyR') resetGame();
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  if (!paused) {
+    if (e.code === 'KeyE' || e.code === 'KeyF') triggerMountToggle();
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerJump();
+    if (e.code === 'Space') {
+      e.preventDefault();
+      triggerAttack();
+    }
+  }
+});
+window.addEventListener('keyup', (e) => (keys[e.code] = false));
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let smoothCamZ = camera.position.z;
+
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  let isMoving = false;
+
+  if (!gameOver && !paused) {
+    let dirX = 0;
+    let dirZ = 0;
+    if (keys['KeyA'] || keys['ArrowLeft']) dirX -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) dirX += 1;
+    if (keys['KeyW']) dirZ -= 1;
+    if (keys['KeyS']) dirZ += 1;
+
+    if (Math.abs(joyVector.x) > 0.12) dirX = joyVector.x;
+    if (Math.abs(joyVector.y) > 0.12) dirZ = joyVector.y;
+
+    const moveSpeedX = horseMount.state.mounted ? 7.8 : 4.8;
+    const moveSpeedZ = horseMount.state.mounted ? 5.6 : 3.6;
+
+    isMoving = player.updateMovement(dt, dirX, dirZ, moveSpeedX, moveSpeedZ, getGroundY());
+    for (const ponto of pontosNinja) {
+      if (ponto.feito) continue;
+      const dx = player.mesh.position.x - ponto.x, dz = player.mesh.position.z - ponto.z;
+      if (dx * dx + dz * dz < 64) { ponto.feito = true; if (enemySystem.spawnExtra) enemySystem.spawnExtra(ponto.x, ponto.z); }
+    }
+    for (const caixa of caixasVida) {
+      if (!caixa.visible) continue;
+      caixa.rotation.y += dt * 2;
+      const dx = player.mesh.position.x - caixa.position.x, dz = player.mesh.position.z - caixa.position.z;
+      if (dx * dx + dz * dz < 1.2 && player.state.hp > 0 && player.state.hp < 100) {
+        player.state.hp = Math.min(100, player.state.hp + 30); caixa.visible = false;
+      }
+    }
+    // colisao com estruturas (circulos no chao)
+    for (const [cx, cz, cr] of window.__colisores || []) {
+      const dx = player.mesh.position.x - cx, dz = player.mesh.position.z - cz;
+      const d2 = dx * dx + dz * dz, min = cr + 0.35;
+      if (d2 < min * min && d2 > 0.0001) {
+        const d = Math.sqrt(d2);
+        player.mesh.position.x = cx + dx / d * min;
+        player.mesh.position.z = cz + dz / d * min;
+      }
+    }
+    if (isMoving && horseMount.state.mounted) {
+      window.__gallopT = (window.__gallopT || 0) + dt;
+      if (window.__gallopT > 0.22) { window.__gallopT = 0;
+        try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
+          for (let h = 0; h < 2; h++) {
+            const t0 = AC.currentTime + h * 0.07;
+            const o = AC.createOscillator(); const g = AC.createGain();
+            o.type = 'sine'; o.frequency.setValueAtTime(120, t0); o.frequency.exponentialRampToValueAtTime(55, t0 + 0.09);
+            g.gain.setValueAtTime(0.6, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
+            o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.12);
+          }
+        } catch (e) {}
+      }
+    }
+    if (isMoving && player.state.grounded && !horseMount.state.mounted) {
+      window.__stepT = (window.__stepT || 0) + dt;
+      if (window.__stepT > 0.34) { window.__stepT = 0;
+        try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
+          const dur = 0.09, buf = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate), ch = buf.getChannelData(0);
+          for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+          const src = AC.createBufferSource(); src.buffer = buf;
+          const px = player.mesh.position.x, pz = player.mesh.position.z;
+          const naAreia = px < -28.5; // faixa da praia (sand em world.js)
+          const noCascalho = !naAreia && Math.abs(pz) <= 4.3; // rua de cascalho; fora dela e terra
+          const f = AC.createBiquadFilter();
+          f.type = noCascalho ? 'bandpass' : 'lowpass';
+          f.frequency.value = noCascalho ? 1800 + Math.random() * 900 : naAreia ? 500 + Math.random() * 200 : 350 + Math.random() * 150;
+          f.Q.value = 0.8;
+          const g = AC.createGain(); g.gain.value = noCascalho ? 0.16 : 0.20;
+          src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+        } catch (e) {}
+      }
+    }
+
+    horseMount.syncHorseTransform(player.mesh, player.state);
+    if (horseMount.state.mounted && isMoving) {
+      for (const enemy of enemySystem.enemies) {
+        if (enemy.hp <= 0) continue;
+        const dx = enemy.mesh.position.x - player.mesh.position.x;
+        const dz = enemy.mesh.position.z - player.mesh.position.z;
+        if (dx * dx + dz * dz < 1.44 && (!enemy.trampleCd || enemy.trampleCd <= 0)) {
+          enemy.hp -= 20; enemy.trampleCd = 0.8; enemy.hurtFeedbackTimer = 0.25;
+          enemy.mesh.position.x += (dx >= 0 ? 1 : -1) * 1.7; enemy.mesh.position.z += (dz >= 0 ? 1 : -1) * 0.6;
+          if (enemy.hp <= 0) enemySystem.startEnemyDeath(enemy);
+        }
+        if (enemy.trampleCd > 0) enemy.trampleCd -= dt;
+      }
+    }
+    enemySystem.updateEnemies(dt, player.mesh, gameOver);
+    for (const enemy of enemySystem.enemies) {
+      if (enemy.hp <= 0 || enemy.ai !== 'chase') continue; // passo so andando (nao parado no cooldown/windup)
+      const dx = enemy.mesh.position.x - player.mesh.position.x;
+      const dz = enemy.mesh.position.z - player.mesh.position.z;
+      const dist = Math.sqrt(dx * dx + dz * dz);
+      if (dist > 7) continue;
+      enemy.stepT = (enemy.stepT || Math.random() * 0.4) + dt;
+      if (enemy.stepT > 0.42) { enemy.stepT = 0;
+        try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
+          const dur = 0.07, buf = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate), ch = buf.getChannelData(0);
+          for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+          const src = AC.createBufferSource(); src.buffer = buf;
+          const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = enemy.kind === 'ronin' ? 700 : 1500; f.Q.value = 0.9;
+          const g = AC.createGain(); g.gain.value = 0.24 * (1 - dist / 7);
+          src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+        } catch (e) {}
+      }
+    }
+    combat.resolveBodyCollisions({
+      playerMesh: player.mesh,
+      playerState: player.state,
+      enemies: enemySystem.enemies,
+      isMounted: horseMount.state.mounted
+    });
+    horseMount.syncHorseTransform(player.mesh, player.state);
+  }
+
+  combat.updateBoxes({
+    playerMesh: player.mesh,
+    playerState: player.state,
+    enemies: enemySystem.enemies,
+    isMounted: horseMount.state.mounted
+  });
+
+  if (!paused) {
+    player.updateTimersAndVisuals(dt, gameOver);
+    player.updatePose(dt, isMoving, horseMount.state.mounted);
+
+    if (!gameOver) {
+      combat.resolveHits({
+        playerMesh: player.mesh,
+        playerState: player.state,
+        enemies: enemySystem.enemies,
+        onEnemyDefeated: (enemy) => enemySystem.startEnemyDeath(enemy),
+        onDefeat: () => showEnd('Fim de Jogo', '#fca5a5'),
+        isMounted: horseMount.state.mounted
+      });
+
+      if (!gameOver) {
+        const waveStatus = enemySystem.advanceWaveIfCleared();
+        if (waveStatus === 'all_cleared') {
+          if (FASE2) { localStorage.setItem('samurai2-fase3', '1'); showEnd('Você venceu o ronin, mas os ninjas fugiram para a floresta com a filha do chefe! Fase 3 em breve', '#fde047'); } else { localStorage.setItem('samurai2-fase2', '1'); const bn = document.getElementById('btn-next'); if (bn) bn.style.display = 'inline-block'; showEnd('Os ninjas conseguiram fugir e entraram na vila! Corra, você ainda pode alcançá-los! Fase 2 desbloqueada', '#fde047'); }
+        }
+      }
+    }
+  }
+
+  enemySystem.updateVisuals();
+  updateMountButtonUI();
+
+  const waveInfo = enemySystem.getWaveInfo();
+  const comboLabel = player.state.attackTime > 0
+    ? `${player.state.comboStep}/3`
+    : (player.state.comboWindowTimer > 0 && player.state.comboStep > 0 ? `próx ${player.state.comboStep + 1}/3` : '-');
+  const mountLabel = horseMount.state.mounted
+    ? 'Montado'
+    : (horseMount.canMount(player.mesh) ? 'Cavalo perto (E)' : 'A pé');
+  const pauseSuffix = paused ? ' | PAUSADO' : '';
+  const castleWarn = (waveInfo.currentWave === 3 && player.mesh.position.x < 38) ? ' | ⚠ Vá para o castelo à direita →' : '';
+
+  statusText.textContent =
+    `HP: ${player.state.hp} | Onda: ${waveInfo.currentWave}/${waveInfo.totalWaves} | Inimigos: ${waveInfo.aliveCount} | ${mountLabel} | Combo: ${comboLabel}${pauseSuffix}${castleWarn}`;
+
+  const isMobilePortrait = window.innerHeight > window.innerWidth;
+  const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
+  const camTargetZ = player.mesh.position.z - 1.4;
+  const distZ = isMobilePortrait ? 10.6 : 8.4;
+  const distY = distZ * 0.577;
+
+  const desiredCamZ = camTargetZ + distZ;
+  const alpha = 1 - Math.exp(-8 * dt);
+  smoothCamZ += (desiredCamZ - smoothCamZ) * alpha;
+
+  camera.position.set(player.mesh.position.x, camTargetY + distY, smoothCamZ);
+  camera.lookAt(player.mesh.position.x, camTargetY, camTargetZ);
+
+  world.updateChunks(player.mesh.position.x);
+  world.sun.position.set(player.mesh.position.x + 8, 14, player.mesh.position.z + 9);
+  world.sun.target.position.set(player.mesh.position.x, 0, player.mesh.position.z);
+  world.sun.target.updateMatrixWorld();
+
+  renderer.render(scene, camera);
+}
+
+requestAnimationFrame(loop);
