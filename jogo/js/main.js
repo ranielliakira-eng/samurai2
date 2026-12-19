@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzzl';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzl';
-import { createEnemySystem } from './enemies.js?v=20261219zzzzl';
-import { createHorseMount } from './mount.js?v=20261219zzzzl';
-import { createPlayerSystem } from './player.js?v=20261219zzzzl';
+import { createCombatSystem } from './combat.js?v=20261219zzzzm';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzm';
+import { createEnemySystem } from './enemies.js?v=20261219zzzzm';
+import { createHorseMount } from './mount.js?v=20261219zzzzm';
+import { createPlayerSystem } from './player.js?v=20261219zzzzm';
 
 const scene = new THREE.Scene();
 
@@ -44,7 +44,7 @@ if (FASE2) {
 let raptoFeito = false;
 window.addEventListener('jogo-iniciado', () => {
   const iv = setInterval(() => {
-    if (!FASE2 && !raptoFeito && player.mesh.position.x > -20) {
+    if (!FASE2 && !raptoFeito && player.mesh.position.z < -2) {
       raptoFeito = true; clearInterval(iv); cenaRapto(scene);
       try { const u = new SpeechSynthesisUtterance('Tasukete!'); u.lang = 'ja-JP'; u.rate = 1.2; u.pitch = 1.6; u.volume = 1; speechSynthesis.speak(u); } catch (e) {}
     }
@@ -338,7 +338,7 @@ function loop(now) {
           for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
           const src = AC.createBufferSource(); src.buffer = buf;
           const px = player.mesh.position.x, pz = player.mesh.position.z;
-          const naAreia = px < -28.5; // faixa da praia (sand em world.js)
+          const naAreia = player.mesh.position.z > 0; // faixa da praia (sand em world.js)
           const noCascalho = !naAreia && Math.abs(pz) <= 4.3; // rua de cascalho; fora dela e terra
           const f = AC.createBiquadFilter();
           f.type = noCascalho ? 'bandpass' : 'lowpass';
