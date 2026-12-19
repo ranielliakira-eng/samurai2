@@ -106,8 +106,8 @@ export function createCombatSystem(scene) {
 
       if (enemy.ai === 'attack' && !(enemy.kind === 'ronin' && enemy.timer > 0.27)) {
         const [aw, ah, ad] = enemy.atkSize;
-        const dirX = enemy.dirX ?? (enemy.facing || 1);
-        const dirZ = enemy.dirZ ?? 0;
+        const dirX = (enemy.kind === 'ronin' ? enemy.attackDirX : enemy.dirX) ?? (enemy.facing || 1);
+        const dirZ = (enemy.kind === 'ronin' ? enemy.attackDirZ : enemy.dirZ) ?? 0;
         const dirLen = Math.hypot(dirX, dirZ) || 1;
         const ndx = dirX / dirLen;
         const ndz = dirZ / dirLen;
