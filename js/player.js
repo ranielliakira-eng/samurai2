@@ -14,13 +14,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261219zzzm';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261219zzzn';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../assets/samurai.glb?v=20261219zzzm', import.meta.url).href;
+export const MODEL_URL = new URL('../assets/samurai.glb?v=20261219zzzn', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -343,7 +343,7 @@ export function createPlayerSystem(scene) {
     state.attackHitApplied = false;
     state.invuln = 0;
 
-    playerMesh.position.set(-48, 0.9, 0); // inicio a esquerda, perto da praia
+    playerMesh.position.set(-52, 0.9, 0); // inicio a esquerda, perto da praia
     playerMesh.rotation.set(0, 0, 0);
     playerMesh.scale.set(1, 1, 1);
     if (slashTrailMat) slashTrailMat.opacity = 0;
