@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261218bq';
+import { attachKatanaToRightHand } from './katana.js?v=20261218br';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
 const NINJA_URL = new URL('../assets/ninja.glb', import.meta.url).href;
@@ -123,7 +123,7 @@ const KIND_STATS = {
     trimColor: 0xd97706,
     damage: 30,
     cooldown: 0.72,
-    windup: 1.4, // ronin trava e telegrafa antes do golpe
+    windup: 2.2, // ronin trava e telegrafa antes do golpe
     invulnDuration: 1.05,
     vulnerableOnlyInCooldown: true,
     scale: 1.22,
