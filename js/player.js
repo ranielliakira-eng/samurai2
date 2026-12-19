@@ -14,13 +14,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218bl';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218bm';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../assets/samurai.glb?v=20261218bl', import.meta.url).href;
+export const MODEL_URL = new URL('../assets/samurai.glb?v=20261218bm', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -291,10 +291,11 @@ export function createPlayerSystem(scene) {
       if (modelRef) {
         modelRef.position.y = Math.max(-1.52, modelRef.position.y - dt * 1.1);
         modelRef.rotation.x = Math.max(-1.35, modelRef.rotation.x - dt * 1.6);
+        modelRef.rotation.y = Math.max(-Math.PI / 2, modelRef.rotation.y - dt * 1.8); // linha cabeca-pes gira horario
       }
       return;
     }
-    if (modelRef && modelRef.position.y !== -0.86) { modelRef.position.y = -0.86; modelRef.rotation.x = 0; }
+    if (modelRef && modelRef.position.y !== -0.86) { modelRef.position.y = -0.86; modelRef.rotation.set(0, 0, 0); }
     if (!loaded || isAttacking) return;
     if (isMounted) playAction('mounted');
     else if (!state.grounded) playAction('jump');
