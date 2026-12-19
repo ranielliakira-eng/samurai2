@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218bi';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261218bj';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
@@ -288,7 +288,7 @@ export function createPlayerSystem(scene) {
     if (loaded && state.hp <= 0) {
       playAction('death', 0.1);
       // Corpo no chao ao morrer, sem flutuar de lado
-      if (modelRef) modelRef.position.y = Math.max(-1.28, modelRef.position.y - dt * 1.4);
+      if (modelRef) modelRef.position.y = Math.max(-1.52, modelRef.position.y - dt * 1.1);
       return;
     }
     if (modelRef && modelRef.position.y !== -0.86) modelRef.position.y = -0.86;
