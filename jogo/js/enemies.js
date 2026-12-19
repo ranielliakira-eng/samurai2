@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261219zzzzi';
+import { attachKatanaToRightHand } from './katana.js?v=20261219zzzzj';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
 const NINJA_URL = new URL('../../assets/ninja.glb', import.meta.url).href;
@@ -532,7 +532,7 @@ export function createEnemySystem(scene) {
   }
 
   function resetWaves() {
-    spawnWave(0);
+    clearEnemies(); currentWave = 0; // sem ondas: ninjas nascem por ponto no mapa
   }
 
   function updateDeathAnimation(enemy, dt) {
@@ -804,14 +804,7 @@ export function createEnemySystem(scene) {
   }
 
   function advanceWaveIfCleared() {
-    if (getAliveCount() > 0 || !areAllDeathsFinished()) {
-      return 'playing';
-    }
-    if (currentWave + 1 < WAVES.length) {
-      spawnWave(currentWave + 1);
-      return 'next_wave';
-    }
-    return 'all_cleared';
+    return 'playing'; // sem ondas
   }
 
   function spawnExtra(x, z, kind = 'ninja') {
