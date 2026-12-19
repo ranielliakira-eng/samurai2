@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Samurai 3D Simples</title>
-  <link rel="stylesheet" href="./style.css?v=20261219zzn" />
+  <link rel="stylesheet" href="./style.css?v=20261219zzo" />
   <script type="importmap">
   {
     "imports": {
@@ -41,7 +41,7 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261219zzn"></script>
+  <script type="module" src="./js/main.js?v=20261219zzo"></script>
   <div id="loading-screen" style="position:fixed;inset:0;background:#1a1d26;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:99;font-family:sans-serif">
     <div style="font-size:34px">⚔️ Samurai</div>
     <div id="loading-text">Carregando o mundo... 0/6</div>
@@ -74,5 +74,7 @@
       window.__fase = Number(b.dataset.fase); document.getElementById('menu-screen').style.display = 'none'; if (window.__fase === 2) window.dispatchEvent(new Event('fase2-noite'));
     }));
   </script>
+  <button id="btn-menu" style="display:none;position:fixed;left:50%;top:62%;transform:translateX(-50%);z-index:101;font-size:20px;padding:14px 36px;border:0;border-radius:12px;background:#b91c1c;color:#fff">🏠 Menu principal</button>
+  <script>document.getElementById('btn-menu').addEventListener('click', () => location.reload());</script>
 </body>
 </html>

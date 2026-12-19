@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzn';
-import { buildJapaneseWorld, cenaRapto } from './world.js?v=20261219zzn';
-import { createEnemySystem } from './enemies.js?v=20261219zzn';
-import { createHorseMount } from './mount.js?v=20261219zzn';
-import { createPlayerSystem } from './player.js?v=20261219zzn';
+import { createCombatSystem } from './combat.js?v=20261219zzo';
+import { buildJapaneseWorld, cenaRapto } from './world.js?v=20261219zzo';
+import { createEnemySystem } from './enemies.js?v=20261219zzo';
+import { createHorseMount } from './mount.js?v=20261219zzo';
+import { createPlayerSystem } from './player.js?v=20261219zzo';
 
 const scene = new THREE.Scene();
 
@@ -68,7 +68,7 @@ function getGroundY() {
   return horseMount.state.mounted ? 2.15 : 0.9;
 }
 
-function showEnd(title, color) {
+function showEnd(title, color) { const bm = document.getElementById('btn-menu'); if (bm) bm.style.display = 'block';
   gameOver = true;
   paused = !jogoIniciado;
   syncPauseButtonUI();
