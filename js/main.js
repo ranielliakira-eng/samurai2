@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzza';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzza';
-import { createEnemySystem } from './enemies.js?v=20261219zzza';
-import { createHorseMount } from './mount.js?v=20261219zzza';
-import { createPlayerSystem } from './player.js?v=20261219zzza';
+import { createCombatSystem } from './combat.js?v=20261219zzzb';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzb';
+import { createEnemySystem } from './enemies.js?v=20261219zzzb';
+import { createHorseMount } from './mount.js?v=20261219zzzb';
+import { createPlayerSystem } from './player.js?v=20261219zzzb';
 
 const scene = new THREE.Scene();
 
@@ -264,6 +264,16 @@ function loop(now) {
     const moveSpeedZ = horseMount.state.mounted ? 5.6 : 3.6;
 
     isMoving = player.updateMovement(dt, dirX, dirZ, moveSpeedX, moveSpeedZ, getGroundY());
+    // colisao com estruturas (circulos no chao)
+    for (const [cx, cz, cr] of window.__colisores || []) {
+      const dx = player.mesh.position.x - cx, dz = player.mesh.position.z - cz;
+      const d2 = dx * dx + dz * dz, min = cr + 0.35;
+      if (d2 < min * min && d2 > 0.0001) {
+        const d = Math.sqrt(d2);
+        player.mesh.position.x = cx + dx / d * min;
+        player.mesh.position.z = cz + dz / d * min;
+      }
+    }
     if (isMoving && horseMount.state.mounted) {
       window.__gallopT = (window.__gallopT || 0) + dt;
       if (window.__gallopT > 0.22) { window.__gallopT = 0;
