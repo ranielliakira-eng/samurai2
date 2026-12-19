@@ -1,13 +1,13 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzzj';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico } from './world.js?v=20261219zzzzj';
-import { createEnemySystem } from './enemies.js?v=20261219zzzzj';
-import { createHorseMount } from './mount.js?v=20261219zzzzj';
-import { createPlayerSystem } from './player.js?v=20261219zzzzj';
+import { createCombatSystem } from './combat.js?v=20261219zzzzk';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico } from './world.js?v=20261219zzzzk';
+import { createEnemySystem } from './enemies.js?v=20261219zzzzk';
+import { createHorseMount } from './mount.js?v=20261219zzzzk';
+import { createPlayerSystem } from './player.js?v=20261219zzzzk';
 
 const scene = new THREE.Scene();
 
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
 camera.position.set(0, 6.2, 6.6);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -25,7 +25,9 @@ for (const [x, z] of [[-20, -14], [10, -18], [-5, -34], [25, -42], [0, -50]]) {
 }
 const pontosNinja = [
   { x: -10, z: -12, feito: false }, { x: 15, z: -20, feito: false },
-  { x: -15, z: -36, feito: false }, { x: 10, z: -44, feito: false },
+  { x: -15, z: -36, feito: false }, { x: 10, z: -48, feito: false },
+  { x: -20, z: -62, feito: false }, { x: 18, z: -78, feito: false },
+  { x: -8, z: -92, feito: false }, { x: 0, z: -104, feito: false },
 ];
 if (sessionStorage.getItem('samurai2-fase') === '2') {
   window.__colisores = [];
