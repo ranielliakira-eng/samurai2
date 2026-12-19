@@ -28,7 +28,7 @@ const VIEW_RADIUS_CHUNKS = 2;
 
 export function buildJapaneseWorld(scene) {
   scene.background = new THREE.Color(0x9ec5e8);
-  scene.fog = new THREE.FogExp2(0x9ec5e8, 0.014);
+  scene.fog = new THREE.FogExp2(0x9ec5e8, 0.006);
 
   const hemiLight = new THREE.HemisphereLight(0xeef6ff, 0x57534e, 0.98);
   hemiLight.position.set(0, 20, 0);
@@ -136,17 +136,17 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219k', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219l', import.meta.url).href, (gltf) => {
     for (let i = 0; i <= 4; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(10);
-      vila.position.set(i * 19 - 6, 5.1, -19);
+      vila.position.set(i * 19 - 6, 5.1, -17);
       scene.add(vila);
     }
   });
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219k', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219l', import.meta.url).href, (gltf) => {
     const byName = {};
     gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
     const houseNames = ['merchant-house', 'townhouse-middle', 'tea-house'];
