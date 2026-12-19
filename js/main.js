@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zr';
-import { buildJapaneseWorld } from './world.js?v=20261219zr';
-import { createEnemySystem } from './enemies.js?v=20261219zr';
-import { createHorseMount } from './mount.js?v=20261219zr';
-import { createPlayerSystem } from './player.js?v=20261219zr';
+import { createCombatSystem } from './combat.js?v=20261219zs';
+import { buildJapaneseWorld } from './world.js?v=20261219zs';
+import { createEnemySystem } from './enemies.js?v=20261219zs';
+import { createHorseMount } from './mount.js?v=20261219zs';
+import { createPlayerSystem } from './player.js?v=20261219zs';
 
 const scene = new THREE.Scene();
 
@@ -46,10 +46,10 @@ function togglePause() {
 
 function handleToggleBoxes() {
   const active = combat.toggleBoxes();
-  btnHitbox.textContent = active ? 'Boxes: ON (H)' : 'Boxes: OFF (H)';
-  btnHitbox.classList.toggle('active', active);
+  if (btnHitbox) btnHitbox.textContent = active ? 'Boxes: ON (H)' : 'Boxes: OFF (H)';
+  if (btnHitbox) btnHitbox.classList.toggle('active', active);
 }
-btnHitbox.addEventListener('click', handleToggleBoxes);
+btnHitbox && btnHitbox.addEventListener('click', handleToggleBoxes);
 
 if (btnPauseTop) {
   btnPauseTop.addEventListener('click', togglePause);

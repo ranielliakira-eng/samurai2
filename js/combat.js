@@ -30,7 +30,7 @@ export function createCombatSystem(scene) {
   swordBoxHelper.visible = false;
   scene.add(playerBoxHelper, swordBoxHelper);
 
-  let showBoxes = true;
+  let showBoxes = false;
 
   function toggleBoxes() {
     showBoxes = !showBoxes;
