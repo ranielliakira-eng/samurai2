@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzr';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzr';
-import { createEnemySystem } from './enemies.js?v=20261219zzzr';
-import { createHorseMount } from './mount.js?v=20261219zzzr';
-import { createPlayerSystem } from './player.js?v=20261219zzzr';
+import { createCombatSystem } from './combat.js?v=20261219zzzs';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzs';
+import { createEnemySystem } from './enemies.js?v=20261219zzzs';
+import { createHorseMount } from './mount.js?v=20261219zzzs';
+import { createPlayerSystem } from './player.js?v=20261219zzzs';
 
 const scene = new THREE.Scene();
 
@@ -19,6 +19,11 @@ const world = buildJapaneseWorld(scene);
 if (sessionStorage.getItem('samurai2-fase') !== '2') cenarioPraia(scene);
 const FASE2 = sessionStorage.getItem('samurai2-fase') === '2';
 const caixasVida = [];
+if (sessionStorage.getItem('samurai2-fase') === '2') {
+  window.__colisores = [];
+  for (let i = 0; i < 7; i++) { window.__colisores.push([-30 + i * 13, -9.5, 3.6], [-24 + i * 13, 9.5, 3.6]); }
+  for (const x of [-20, -6, 8, 22, 36]) window.__colisores.push([x, -4.6, 0.4], [x + 7, 4.6, 0.4]);
+}
 if (FASE2) {
   for (const [x, z] of [[-10, 2], [14, -2], [34, 2]]) {
     const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x22c55e, emissiveIntensity: 0.35 }));
