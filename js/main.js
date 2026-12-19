@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261218bd';
+import { createCombatSystem } from './combat.js?v=20261218be';
 import { buildJapaneseWorld } from './world.js';
-import { createEnemySystem } from './enemies.js?v=20261218bd';
-import { createHorseMount } from './mount.js?v=20261218bd';
-import { createPlayerSystem } from './player.js?v=20261218bd';
+import { createEnemySystem } from './enemies.js?v=20261218be';
+import { createHorseMount } from './mount.js?v=20261218be';
+import { createPlayerSystem } from './player.js?v=20261218be';
 
 const scene = new THREE.Scene();
 
@@ -240,8 +240,8 @@ function loop(now) {
     if (Math.abs(joyVector.x) > 0.12) dirX = joyVector.x;
     if (Math.abs(joyVector.y) > 0.12) dirZ = joyVector.y;
 
-    const moveSpeedX = horseMount.state.mounted ? 7.8 : 6.0;
-    const moveSpeedZ = horseMount.state.mounted ? 5.6 : 4.5;
+    const moveSpeedX = horseMount.state.mounted ? 7.8 : 4.8;
+    const moveSpeedZ = horseMount.state.mounted ? 5.6 : 3.6;
 
     isMoving = player.updateMovement(dt, dirX, dirZ, moveSpeedX, moveSpeedZ, getGroundY());
 
