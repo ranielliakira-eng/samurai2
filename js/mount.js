@@ -223,10 +223,11 @@ export function createHorseMount(scene) {
     );
     const isMoving = moveDist > 0.002;
 
-    const nowMs = performance.now();
+const nowMs = performance.now();
     const animFrame = nowMs - horseLastAnim > 5; // sync e chamado 2x/frame
+    const animDt = Math.min(0.05, (nowMs - horseLastAnim) / 1000);
     if (animFrame) horseLastAnim = nowMs;
-    if (horseMixer && animFrame) horseMixer.update(1 / 60);
+    if (horseMixer && animFrame) horseMixer.update(animDt);
     if (!state.mounted) {
       playHorse('idle_loop');
       animateLivingMotion(false);
