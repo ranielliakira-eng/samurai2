@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zv';
-import { buildJapaneseWorld } from './world.js?v=20261219zv';
-import { createEnemySystem } from './enemies.js?v=20261219zv';
-import { createHorseMount } from './mount.js?v=20261219zv';
-import { createPlayerSystem } from './player.js?v=20261219zv';
+import { createCombatSystem } from './combat.js?v=20261219zw';
+import { buildJapaneseWorld } from './world.js?v=20261219zw';
+import { createEnemySystem } from './enemies.js?v=20261219zw';
+import { createHorseMount } from './mount.js?v=20261219zw';
+import { createPlayerSystem } from './player.js?v=20261219zw';
 
 const scene = new THREE.Scene();
 
@@ -103,7 +103,7 @@ function triggerMountToggle() {
 function triggerAttack() {
   if (gameOver || paused) return;
   player.requestAttack(horseMount.state.mounted);
-  try { const u = new SpeechSynthesisUtterance('Urya!'); u.lang = 'ja-JP'; u.rate = 1.6; u.pitch = 0.7; u.volume = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  try { const u = new SpeechSynthesisUtterance('Urya!'); u.lang = 'ja-JP'; u.rate = 1.6; u.pitch = 0.3; u.volume = 0.9; const vs = speechSynthesis.getVoices().filter(v => /male|mascul|daniel|ricardo|felipe|antonio|jorge/i.test(v.name)); if (vs.length) u.voice = vs[0]; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
 }
 
 function updateMountButtonUI() {
