@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const WORLD_BOUNDS = {
-  minX: -38,
+  minX: -54, // pode entrar ate a beira do mar
   maxX: 56,
   minZ: -5.2,
   maxZ: 4.8
@@ -136,21 +136,21 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219j', import.meta.url).href, (gltf) => {
-    for (let i = -3; i <= 3; i++) {
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219k', import.meta.url).href, (gltf) => {
+    for (let i = 0; i <= 4; i++) {
       const vila = gltf.scene.clone(true);
-      vila.scale.setScalar(8);
-      vila.position.set(i * 16, 4.1, -26);
+      vila.scale.setScalar(10);
+      vila.position.set(i * 19 - 6, 5.1, -19);
       scene.add(vila);
     }
   });
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219j', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219k', import.meta.url).href, (gltf) => {
     const byName = {};
     gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
     const houseNames = ['merchant-house', 'townhouse-middle', 'tea-house'];
-    for (let i = -4; i <= 6; i++) {
+    for (let i = -1; i <= 5; i++) {
       const src = byName[houseNames[Math.abs(i) % 3]];
       if (!src) continue;
       const house = src.clone(true);
