@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261219d';
+import { attachKatanaToRightHand } from './katana.js?v=20261219e';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
 const NINJA_URL = new URL('../assets/ninja.glb', import.meta.url).href;
@@ -93,7 +93,7 @@ const WAVES = [
   [
     { spawnType: 'roof', slot: 1, kind: 'ninja' },
     { spawnType: 'alley', slot: 4, kind: 'ninja' },
-    { x: 22, z: 0.0, spawnType: 'road', kind: 'ronin' }
+    { x: 52, z: 0.0, spawnType: 'road', kind: 'ronin' }
   ]
 ];
 
@@ -661,6 +661,7 @@ export function createEnemySystem(scene) {
         continue;
       }
 
+      if (enemy.kind === 'ronin' && playerMesh.position.x < 38) continue; // ronin espera no castelo
       const diffX = playerMesh.position.x - enemy.mesh.position.x;
       const diffZ = playerMesh.position.z - enemy.mesh.position.z;
       const dist = Math.hypot(diffX, diffZ);

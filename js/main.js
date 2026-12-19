@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219d';
-import { buildJapaneseWorld } from './world.js?v=20261219d';
-import { createEnemySystem } from './enemies.js?v=20261219d';
-import { createHorseMount } from './mount.js?v=20261219d';
-import { createPlayerSystem } from './player.js?v=20261219d';
+import { createCombatSystem } from './combat.js?v=20261219e';
+import { buildJapaneseWorld } from './world.js?v=20261219e';
+import { createEnemySystem } from './enemies.js?v=20261219e';
+import { createHorseMount } from './mount.js?v=20261219e';
+import { createPlayerSystem } from './player.js?v=20261219e';
 
 const scene = new THREE.Scene();
 
@@ -297,9 +297,10 @@ function loop(now) {
     ? 'Montado'
     : (horseMount.canMount(player.mesh) ? 'Cavalo perto (E)' : 'A pé');
   const pauseSuffix = paused ? ' | PAUSADO' : '';
+  const castleWarn = (waveInfo.currentWave === 3 && player.mesh.position.x < 38) ? ' | ⚠ Vá para o castelo à direita →' : '';
 
   statusText.textContent =
-    `HP: ${player.state.hp} | Onda: ${waveInfo.currentWave}/${waveInfo.totalWaves} | Inimigos: ${waveInfo.aliveCount} | ${mountLabel} | Combo: ${comboLabel}${pauseSuffix}`;
+    `HP: ${player.state.hp} | Onda: ${waveInfo.currentWave}/${waveInfo.totalWaves} | Inimigos: ${waveInfo.aliveCount} | ${mountLabel} | Combo: ${comboLabel}${pauseSuffix}${castleWarn}`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;

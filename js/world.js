@@ -199,13 +199,36 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219d', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219e', import.meta.url).href, (gltf) => {
     for (let i = -3; i <= 3; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(8);
       vila.position.set(i * 16, 4.1, -26);
       scene.add(vila);
     }
+  });
+
+  // Casas do kit + castelo no final do mapa a direita
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219e', import.meta.url).href, (gltf) => {
+    const byName = {};
+    gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
+    const houseNames = ['merchant-house', 'townhouse-middle', 'tea-house'];
+    for (let i = -4; i <= 6; i++) {
+      const src = byName[houseNames[Math.abs(i) % 3]];
+      if (!src) continue;
+      const house = src.clone(true);
+      house.position.set(i * 11, 0, -9.5);
+      house.rotation.set(0, 0, 0);
+      scene.add(house);
+    }
+    const castle = new THREE.Group();
+    for (const name of ['keep-stone-base','keep-tier-1','keep-tier-2','keep-tier-3','keep-top-tier']) {
+      const part = byName[name];
+      if (part) castle.add(part.clone(true));
+    }
+    castle.position.set(58, 0, -15);
+    castle.scale.setScalar(1.15);
+    scene.add(castle);
   });
 
   updateChunks(0);
