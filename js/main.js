@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zx';
-import { buildJapaneseWorld } from './world.js?v=20261219zx';
-import { createEnemySystem } from './enemies.js?v=20261219zx';
-import { createHorseMount } from './mount.js?v=20261219zx';
-import { createPlayerSystem } from './player.js?v=20261219zx';
+import { createCombatSystem } from './combat.js?v=20261219zy';
+import { buildJapaneseWorld } from './world.js?v=20261219zy';
+import { createEnemySystem } from './enemies.js?v=20261219zy';
+import { createHorseMount } from './mount.js?v=20261219zy';
+import { createPlayerSystem } from './player.js?v=20261219zy';
 
 const scene = new THREE.Scene();
 
@@ -246,6 +246,19 @@ function loop(now) {
     const moveSpeedZ = horseMount.state.mounted ? 5.6 : 3.6;
 
     isMoving = player.updateMovement(dt, dirX, dirZ, moveSpeedX, moveSpeedZ, getGroundY());
+    if (isMoving && player.state.grounded && !horseMount.state.mounted) {
+      window.__stepT = (window.__stepT || 0) + dt;
+      if (window.__stepT > 0.34) { window.__stepT = 0;
+        try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
+          const dur = 0.09, buf = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate), ch = buf.getChannelData(0);
+          for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+          const src = AC.createBufferSource(); src.buffer = buf;
+          const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 900; f.Q.value = 0.8;
+          const g = AC.createGain(); g.gain.value = 0.16;
+          src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+        } catch (e) {}
+      }
+    }
 
     horseMount.syncHorseTransform(player.mesh, player.state);
     enemySystem.updateEnemies(dt, player.mesh, gameOver);
