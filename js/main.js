@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzf';
-import { buildJapaneseWorld } from './world.js?v=20261219zzf';
-import { createEnemySystem } from './enemies.js?v=20261219zzf';
-import { createHorseMount } from './mount.js?v=20261219zzf';
-import { createPlayerSystem } from './player.js?v=20261219zzf';
+import { createCombatSystem } from './combat.js?v=20261219zzg';
+import { buildJapaneseWorld } from './world.js?v=20261219zzg';
+import { createEnemySystem } from './enemies.js?v=20261219zzg';
+import { createHorseMount } from './mount.js?v=20261219zzg';
+import { createPlayerSystem } from './player.js?v=20261219zzg';
 
 const scene = new THREE.Scene();
 
@@ -79,6 +79,14 @@ function resetGame() {
 }
 
 resetGame();
+
+// Destrava o audio no primeiro toque/clique (celular bloqueia som sem gesto)
+window.addEventListener('pointerdown', () => {
+  try {
+    const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
+    if (AC.state === 'suspended') AC.resume();
+  } catch (e) {}
+});
 
 document.getElementById('btn-restart').addEventListener('click', resetGame);
 
@@ -267,9 +275,14 @@ function loop(now) {
           const dur = 0.09, buf = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate), ch = buf.getChannelData(0);
           for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
           const src = AC.createBufferSource(); src.buffer = buf;
-          const naAreia = player.mesh.position.x < -39;
-          const f = AC.createBiquadFilter(); f.type = naAreia ? 'lowpass' : 'bandpass'; f.frequency.value = naAreia ? 500 + Math.random() * 200 : 1800 + Math.random() * 900; f.Q.value = 0.8;
-          const g = AC.createGain(); g.gain.value = player.mesh.position.x < -39 ? 0.10 : 0.16;
+          const px = player.mesh.position.x, pz = player.mesh.position.z;
+          const naAreia = px < -39.5; // faixa da praia (sand em world.js)
+          const noCascalho = !naAreia && Math.abs(pz) <= 4.3; // rua de cascalho; fora dela e terra
+          const f = AC.createBiquadFilter();
+          f.type = noCascalho ? 'bandpass' : 'lowpass';
+          f.frequency.value = noCascalho ? 1800 + Math.random() * 900 : naAreia ? 500 + Math.random() * 200 : 350 + Math.random() * 150;
+          f.Q.value = 0.8;
+          const g = AC.createGain(); g.gain.value = noCascalho ? 0.16 : 0.10;
           src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
         } catch (e) {}
       }
@@ -291,7 +304,7 @@ function loop(now) {
     }
     enemySystem.updateEnemies(dt, player.mesh, gameOver);
     for (const enemy of enemySystem.enemies) {
-      if (enemy.hp <= 0 || enemy.ai === 'windup' || enemy.ai === 'attack') continue;
+      if (enemy.hp <= 0 || enemy.ai !== 'chase') continue; // passo so andando (nao parado no cooldown/windup)
       const dx = enemy.mesh.position.x - player.mesh.position.x;
       const dz = enemy.mesh.position.z - player.mesh.position.z;
       const dist = Math.sqrt(dx * dx + dz * dz);
