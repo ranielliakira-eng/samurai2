@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzq';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzq';
-import { createEnemySystem } from './enemies.js?v=20261219zzzq';
-import { createHorseMount } from './mount.js?v=20261219zzzq';
-import { createPlayerSystem } from './player.js?v=20261219zzzq';
+import { createCombatSystem } from './combat.js?v=20261219zzzr';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzr';
+import { createEnemySystem } from './enemies.js?v=20261219zzzr';
+import { createHorseMount } from './mount.js?v=20261219zzzr';
+import { createPlayerSystem } from './player.js?v=20261219zzzr';
 
 const scene = new THREE.Scene();
 
@@ -16,7 +16,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 
 const world = buildJapaneseWorld(scene);
-cenarioPraia(scene);
+if (sessionStorage.getItem('samurai2-fase') !== '2') cenarioPraia(scene);
 const FASE2 = sessionStorage.getItem('samurai2-fase') === '2';
 const caixasVida = [];
 if (FASE2) {
