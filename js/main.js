@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzo';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzo';
-import { createEnemySystem } from './enemies.js?v=20261219zzzo';
-import { createHorseMount } from './mount.js?v=20261219zzzo';
-import { createPlayerSystem } from './player.js?v=20261219zzzo';
+import { createCombatSystem } from './combat.js?v=20261219zzzp';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzzp';
+import { createEnemySystem } from './enemies.js?v=20261219zzzp';
+import { createHorseMount } from './mount.js?v=20261219zzzp';
+import { createPlayerSystem } from './player.js?v=20261219zzzp';
 
 const scene = new THREE.Scene();
 
@@ -312,7 +312,7 @@ function loop(now) {
           for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
           const src = AC.createBufferSource(); src.buffer = buf;
           const px = player.mesh.position.x, pz = player.mesh.position.z;
-          const naAreia = px < -39.5; // faixa da praia (sand em world.js)
+          const naAreia = px < -28.5; // faixa da praia (sand em world.js)
           const noCascalho = !naAreia && Math.abs(pz) <= 4.3; // rua de cascalho; fora dela e terra
           const f = AC.createBiquadFilter();
           f.type = noCascalho ? 'bandpass' : 'lowpass';
