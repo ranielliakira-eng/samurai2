@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Samurai 3D Simples</title>
-  <link rel="stylesheet" href="./style.css?v=20261219zzzs" />
+  <link rel="stylesheet" href="./style.css?v=20261219zzzt" />
   <script type="importmap">
   {
     "imports": {
@@ -41,7 +41,7 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261219zzzs"></script>
+  <script type="module" src="./js/main.js?v=20261219zzzt"></script>
   <div id="loading-screen" style="position:fixed;inset:0;background:#1a1d26;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:99;font-family:sans-serif">
     <div style="font-size:34px">⚔️ Samurai</div>
     <div id="loading-text">Carregando o mundo... 0/6</div>
@@ -72,7 +72,7 @@
   <script>
     if (localStorage.getItem('samurai2-ir-fase2') === '1') { localStorage.removeItem('samurai2-ir-fase2'); setTimeout(() => document.querySelector('[data-fase="2"]').click(), 300); } if (localStorage.getItem('samurai2-fase2') === '1') { const b2 = document.getElementById('btn-fase2'); b2.disabled = false; b2.textContent = 'Fase 2 — A Vila à Noite'; b2.style.background = '#7c2d12'; b2.style.color = '#fff'; }
     document.querySelectorAll('.fase-btn').forEach(b => b.addEventListener('click', () => {
-      window.__fase = Number(b.dataset.fase); if (window.__fase === 2 && sessionStorage.getItem('samurai2-fase') !== '2') { sessionStorage.setItem('samurai2-fase', '2'); location.reload(); return; } if (window.__fase === 1) sessionStorage.setItem('samurai2-fase', '1'); document.getElementById('menu-screen').style.display = 'none';
+      window.__fase = Number(b.dataset.fase); if (window.__fase === 2 && sessionStorage.getItem('samurai2-fase') !== '2') { sessionStorage.setItem('samurai2-fase', '2'); location.reload(); return; } if (window.__fase === 1 && sessionStorage.getItem('samurai2-fase') === '2') { sessionStorage.setItem('samurai2-fase', '1'); location.reload(); return; } if (window.__fase === 1) sessionStorage.setItem('samurai2-fase', '1'); document.getElementById('menu-screen').style.display = 'none';
     }));
   </script>
   <button id="btn-menu" style="display:none;position:fixed;left:50%;top:62%;transform:translateX(-50%);z-index:101;font-size:20px;padding:14px 36px;border:0;border-radius:12px;background:#b91c1c;color:#fff">🏠 Menu principal</button>
