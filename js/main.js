@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zz';
-import { buildJapaneseWorld } from './world.js?v=20261219zz';
-import { createEnemySystem } from './enemies.js?v=20261219zz';
-import { createHorseMount } from './mount.js?v=20261219zz';
-import { createPlayerSystem } from './player.js?v=20261219zz';
+import { createCombatSystem } from './combat.js?v=20261219zza';
+import { buildJapaneseWorld } from './world.js?v=20261219zza';
+import { createEnemySystem } from './enemies.js?v=20261219zza';
+import { createHorseMount } from './mount.js?v=20261219zza';
+import { createPlayerSystem } from './player.js?v=20261219zza';
 
 const scene = new THREE.Scene();
 
@@ -261,6 +261,19 @@ function loop(now) {
     }
 
     horseMount.syncHorseTransform(player.mesh, player.state);
+    if (horseMount.state.mounted && isMoving) {
+      for (const enemy of enemySystem.enemies) {
+        if (enemy.hp <= 0) continue;
+        const dx = enemy.mesh.position.x - player.mesh.position.x;
+        const dz = enemy.mesh.position.z - player.mesh.position.z;
+        if (dx * dx + dz * dz < 1.44 && (!enemy.trampleCd || enemy.trampleCd <= 0)) {
+          enemy.hp -= 20; enemy.trampleCd = 0.8; enemy.hurtFeedbackTimer = 0.25;
+          enemy.mesh.position.x += (dx >= 0 ? 1 : -1) * 0.9;
+          if (enemy.hp <= 0) enemySystem.startEnemyDeath(enemy);
+        }
+        if (enemy.trampleCd > 0) enemy.trampleCd -= dt;
+      }
+    }
     enemySystem.updateEnemies(dt, player.mesh, gameOver);
     combat.resolveBodyCollisions({
       playerMesh: player.mesh,
