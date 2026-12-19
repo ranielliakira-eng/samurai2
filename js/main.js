@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzl';
-import { buildJapaneseWorld, cenaRapto } from './world.js?v=20261219zzl';
-import { createEnemySystem } from './enemies.js?v=20261219zzl';
-import { createHorseMount } from './mount.js?v=20261219zzl';
-import { createPlayerSystem } from './player.js?v=20261219zzl';
+import { createCombatSystem } from './combat.js?v=20261219zzm';
+import { buildJapaneseWorld, cenaRapto } from './world.js?v=20261219zzm';
+import { createEnemySystem } from './enemies.js?v=20261219zzm';
+import { createHorseMount } from './mount.js?v=20261219zzm';
+import { createPlayerSystem } from './player.js?v=20261219zzm';
 
 const scene = new THREE.Scene();
 
