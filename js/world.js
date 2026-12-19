@@ -199,12 +199,11 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219c', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219d', import.meta.url).href, (gltf) => {
     for (let i = -3; i <= 3; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(8);
       vila.position.set(i * 16, 4.1, -26);
-      vila.rotation.y = Math.PI;
       scene.add(vila);
     }
   });
