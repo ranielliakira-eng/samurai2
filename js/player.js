@@ -14,13 +14,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261219f';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261219g';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../assets/samurai.glb?v=20261219f', import.meta.url).href;
+export const MODEL_URL = new URL('../assets/samurai.glb?v=20261219g', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -60,7 +60,7 @@ export function createPlayerSystem(scene) {
   let loaded = false;
 
   const loader = new GLTFLoader();
-  loader.load(MODEL_URL, (gltf) => {
+  loader.load(MODEL_URL, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     const model = gltf.scene;
     // O .glb tem origem no chão; o jogo espera os pés em y = -0.86
     // (mesh em y = 0.9 a pé), então compensamos aqui.
