@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const WORLD_BOUNDS = {
-  minX: -120,
+  minX: -38,
   maxX: 120,
   minZ: -5.2,
   maxZ: 4.8
@@ -199,7 +199,7 @@ export function buildJapaneseWorld(scene) {
   }
 
   // Vila feudal inteira como cenario de fundo
-  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219e', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/vila.glb?v=20261219f', import.meta.url).href, (gltf) => {
     for (let i = -3; i <= 3; i++) {
       const vila = gltf.scene.clone(true);
       vila.scale.setScalar(8);
@@ -209,7 +209,7 @@ export function buildJapaneseWorld(scene) {
   });
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219e', import.meta.url).href, (gltf) => {
+  new GLTFLoader().load(new URL('../assets/castelo.glb?v=20261219f', import.meta.url).href, (gltf) => {
     const byName = {};
     gltf.scene.traverse((o) => { if (o.name) byName[o.name.replace(/^\d+-/, '')] = o; });
     const houseNames = ['merchant-house', 'townhouse-middle', 'tea-house'];
@@ -230,6 +230,12 @@ export function buildJapaneseWorld(scene) {
     castle.scale.setScalar(1.15);
     scene.add(castle);
   });
+
+  // Praia a esquerda, atras do inicio
+  const sand = new THREE.Mesh(new THREE.BoxGeometry(26, 0.18, 30), new THREE.MeshStandardMaterial({ color: 0xe7d8a8, roughness: 1 }));
+  sand.position.set(-48, 0.02, 0); scene.add(sand);
+  const sea = new THREE.Mesh(new THREE.BoxGeometry(60, 0.14, 60), new THREE.MeshStandardMaterial({ color: 0x2e7fb8, roughness: 0.35, metalness: 0.1 }));
+  sea.position.set(-88, 0.0, 0); scene.add(sea);
 
   updateChunks(0);
 

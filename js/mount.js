@@ -101,14 +101,14 @@ export function createHorseMount(scene) {
     legBL,
     legBR
   );
-  horseGroup.position.set(4.2, 0, 1.15);
+  horseGroup.position.set(10, 0, 1.15); // cavalo no meio do mapa
   scene.add(horseGroup);
 
   // Cavalo realista animado (Warhorse Lite, licenca livre)
   let horseMixer = null;
   const horseActions = {};
   let horseCurrent = null;
-  let horsePrevX = 4.2, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0;
+  let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0;
   new GLTFLoader().load(new URL('../assets/cavalo.glb', import.meta.url).href, (gltf) => {
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
@@ -262,7 +262,7 @@ if (animFrame) {
     state.facingZ = 0;
     state.gaitPhase = 0;
     state.idlePhase = 0;
-    horseGroup.position.set(4.2, 0, 1.15);
+    horseGroup.position.set(10, 0, 1.15); // cavalo no meio do mapa
     horseGroup.rotation.set(0, 0, 0);
     legFL.rotation.set(0, 0, 0);
     legFR.rotation.set(0, 0, 0);
@@ -275,7 +275,7 @@ if (animFrame) {
     neckGroup.rotation.set(0, 0, -0.58);
     headPivot.rotation.set(0, 0, 0.88);
     tailPivot.rotation.set(0, 0, 0);
-    playerMesh.position.set(0, 0.9, 0);
+    playerMesh.position.set(-30, 0.9, 0);
     playerState.vy = 0;
     playerState.grounded = true;
   }
