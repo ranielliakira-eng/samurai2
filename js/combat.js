@@ -113,7 +113,7 @@ export function createCombatSystem(scene) {
         const ndz = dirZ / dirLen;
 
         const baseRadius = Math.max(bw, bd) * 0.5;
-        const offsetDist = baseRadius + aw * 0.45;
+        const offsetDist = enemy.kind === 'ronin' ? aw * 0.28 : baseRadius + aw * 0.45; // ronin: caixa colada na frente do corpo
         const centerX = enemy.mesh.position.x + ndx * offsetDist;
         const centerZ = enemy.mesh.position.z + ndz * offsetDist;
 
