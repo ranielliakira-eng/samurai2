@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzzo';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzo';
-import { createEnemySystem } from './enemies.js?v=20261219zzzzo';
-import { createHorseMount } from './mount.js?v=20261219zzzzo';
-import { createPlayerSystem } from './player.js?v=20261219zzzzo';
+import { createCombatSystem } from './combat.js?v=20261219zzzzp';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzp';
+import { createEnemySystem } from './enemies.js?v=20261219zzzzp';
+import { createHorseMount } from './mount.js?v=20261219zzzzp';
+import { createPlayerSystem } from './player.js?v=20261219zzzzp';
 
 const scene = new THREE.Scene();
 
@@ -293,9 +293,9 @@ function loop(now) {
       const dx = player.mesh.position.x - ponto.x, dz = player.mesh.position.z - ponto.z;
       if (dx * dx + dz * dz < 64) { ponto.feito = true; if (enemySystem.spawnExtra) enemySystem.spawnExtra(ponto.x, ponto.z); }
     }
-    if (!roninFinal && player.mesh.position.z < -96) {
+    if (!roninFinal && player.mesh.position.z < -146) {
       roninFinal = true;
-      enemySystem.spawnExtra(2, -104, 'ronin');
+      enemySystem.spawnExtra(2, -152, 'ronin');
       try { const u = new SpeechSynthesisUtterance('Tasukete!'); u.lang = 'ja-JP'; u.rate = 1.2; u.pitch = 1.6; speechSynthesis.speak(u); } catch (e) {}
     }
     for (const caixa of caixasVida) {
