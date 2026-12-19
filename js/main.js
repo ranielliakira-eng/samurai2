@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzr';
-import { buildJapaneseWorld, cenaRapto } from './world.js?v=20261219zzr';
-import { createEnemySystem } from './enemies.js?v=20261219zzr';
-import { createHorseMount } from './mount.js?v=20261219zzr';
-import { createPlayerSystem } from './player.js?v=20261219zzr';
+import { createCombatSystem } from './combat.js?v=20261219zzs';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia } from './world.js?v=20261219zzs';
+import { createEnemySystem } from './enemies.js?v=20261219zzs';
+import { createHorseMount } from './mount.js?v=20261219zzs';
+import { createPlayerSystem } from './player.js?v=20261219zzs';
 
 const scene = new THREE.Scene();
 
@@ -16,6 +16,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 
 const world = buildJapaneseWorld(scene);
+cenarioPraia(scene);
 let raptoFeito = false;
 window.addEventListener('jogo-iniciado', () => {
   const iv = setInterval(() => {
