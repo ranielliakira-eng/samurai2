@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzg';
-import { buildJapaneseWorld } from './world.js?v=20261219zzg';
-import { createEnemySystem } from './enemies.js?v=20261219zzg';
-import { createHorseMount } from './mount.js?v=20261219zzg';
-import { createPlayerSystem } from './player.js?v=20261219zzg';
+import { createCombatSystem } from './combat.js?v=20261219zzh';
+import { buildJapaneseWorld } from './world.js?v=20261219zzh';
+import { createEnemySystem } from './enemies.js?v=20261219zzh';
+import { createHorseMount } from './mount.js?v=20261219zzh';
+import { createPlayerSystem } from './player.js?v=20261219zzh';
 
 const scene = new THREE.Scene();
 
@@ -111,7 +111,7 @@ function triggerMountToggle() {
 function triggerAttack() {
   if (gameOver || paused) return;
   player.requestAttack(horseMount.state.mounted);
-  try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()); const t0 = AC.currentTime; const o = AC.createOscillator(); const g = AC.createGain(); const f = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(150 * 0.55, t0 + 0.28); f.type = 'bandpass'; f.frequency.value = 150 * 3.2; f.Q.value = 1.1; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32); o.connect(f); f.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.35); } catch (e) {}
+  try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()); const t0 = AC.currentTime; const o = AC.createOscillator(); const g = AC.createGain(); const f = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(150 * 0.55, t0 + 0.28); f.type = 'bandpass'; f.frequency.value = 150 * 3.2; f.Q.value = 1.1; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.85, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32); o.connect(f); f.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.35); } catch (e) {}
 }
 
 function updateMountButtonUI() {
@@ -262,7 +262,7 @@ function loop(now) {
             const t0 = AC.currentTime + h * 0.07;
             const o = AC.createOscillator(); const g = AC.createGain();
             o.type = 'sine'; o.frequency.setValueAtTime(120, t0); o.frequency.exponentialRampToValueAtTime(55, t0 + 0.09);
-            g.gain.setValueAtTime(0.35, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
+            g.gain.setValueAtTime(0.6, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
             o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.12);
           }
         } catch (e) {}
@@ -282,7 +282,7 @@ function loop(now) {
           f.type = noCascalho ? 'bandpass' : 'lowpass';
           f.frequency.value = noCascalho ? 1800 + Math.random() * 900 : naAreia ? 500 + Math.random() * 200 : 350 + Math.random() * 150;
           f.Q.value = 0.8;
-          const g = AC.createGain(); g.gain.value = noCascalho ? 0.16 : 0.10;
+          const g = AC.createGain(); g.gain.value = noCascalho ? 0.16 : 0.20;
           src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
         } catch (e) {}
       }
@@ -316,7 +316,7 @@ function loop(now) {
           for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
           const src = AC.createBufferSource(); src.buffer = buf;
           const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = enemy.kind === 'ronin' ? 700 : 1500; f.Q.value = 0.9;
-          const g = AC.createGain(); g.gain.value = 0.12 * (1 - dist / 7);
+          const g = AC.createGain(); g.gain.value = 0.24 * (1 - dist / 7);
           src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
         } catch (e) {}
       }
