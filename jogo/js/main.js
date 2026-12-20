@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221w';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221w';
-import { createEnemySystem } from './enemies.js?v=20261221w';
-import { createHorseMount } from './mount.js?v=20261221w';
-import { createPlayerSystem } from './player.js?v=20261221w';
+import { createCombatSystem } from './combat.js?v=20261221x';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221x';
+import { createEnemySystem } from './enemies.js?v=20261221x';
+import { createHorseMount } from './mount.js?v=20261221x';
+import { createPlayerSystem } from './player.js?v=20261221x';
 
 const scene = new THREE.Scene();
 
@@ -25,10 +25,10 @@ for (const [x, z] of [[-2, -105], [-36, -166], [-32, -166]]) {
 }
 let roninFinal = false;
 const pontosNinja = [
-  { x: -10, z: -12, feito: false }, { x: 15, z: -20, feito: false },
-  { x: -15, z: -36, feito: false }, { x: 10, z: -48, feito: false },
-  { x: -20, z: -62, feito: false }, { x: 18, z: -78, feito: false },
-  { x: -8, z: -92, feito: false },
+  { x: -12, z: -12, feito: false }, { x: 8, z: -20, feito: false },
+  { x: -12, z: -36, feito: false }, { x: 8, z: -48, feito: false },
+  { x: -12, z: -60, feito: false }, { x: 8, z: -78, feito: false },
+  { x: -12, z: -92, feito: false },
   { x: -12, z: -168, feito: false }, { x: 8, z: -168, feito: false }, { x: -2, z: -174, feito: false },
 ];
 if (sessionStorage.getItem('samurai2-fase') === '2') {
