@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261219zzzzq';
+import { attachKatanaToRightHand } from './katana.js?v=20261219zzzzr';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
 const NINJA_URL = new URL('../../assets/ninja.glb', import.meta.url).href;
@@ -701,6 +701,9 @@ export function createEnemySystem(scene) {
           rightArm.shoulderPivot.rotation.z = -0.45;
           rightArm.elbowPivot.rotation.z = -0.55;
           swordGroup.rotation.set(0, 0.2, -0.4);
+        }
+        if (Math.abs(enemy.mesh.position.z + 66) < 2.2 && Math.abs(enemy.mesh.position.x + 12) > 1.9 && Math.abs(enemy.mesh.position.x - 8) > 1.9) {
+          enemy.mesh.position.z = enemy.mesh.position.z > -66 ? -63.8 : -68.2;
         }
         for (const [cx, cz, cr] of (window.__colisores || [])) {
           const ddx = enemy.mesh.position.x - cx, ddz = enemy.mesh.position.z - cz;
