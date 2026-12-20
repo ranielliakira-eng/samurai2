@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261220e';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261220e';
-import { createEnemySystem } from './enemies.js?v=20261220e';
-import { createHorseMount } from './mount.js?v=20261220e';
-import { createPlayerSystem } from './player.js?v=20261220e';
+import { createCombatSystem } from './combat.js?v=20261220f';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261220f';
+import { createEnemySystem } from './enemies.js?v=20261220f';
+import { createHorseMount } from './mount.js?v=20261220f';
+import { createPlayerSystem } from './player.js?v=20261220f';
 
 const scene = new THREE.Scene();
 
@@ -312,6 +312,11 @@ function loop(now) {
       }
     }
     // colisao com estruturas (circulos no chao)
+    for (const [wz, gates] of [[-150, [-12, 8]], [-182, [8]]]) {
+      if (Math.abs(player.mesh.position.z - wz) < 1.1 && !gates.some(g => Math.abs(player.mesh.position.x - g) < 2.6)) {
+        player.mesh.position.z = player.mesh.position.z > wz ? wz + 1.1 : wz - 1.1;
+      }
+    }
     for (const [cx, cz, cr] of window.__colisores || []) {
       const dx = player.mesh.position.x - cx, dz = player.mesh.position.z - cz;
       const d2 = dx * dx + dz * dz, min = cr + 0.35;
