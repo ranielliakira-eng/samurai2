@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221h';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221h';
-import { createEnemySystem } from './enemies.js?v=20261221h';
-import { createHorseMount } from './mount.js?v=20261221h';
-import { createPlayerSystem } from './player.js?v=20261221h';
+import { createCombatSystem } from './combat.js?v=20261221i';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221i';
+import { createEnemySystem } from './enemies.js?v=20261221i';
+import { createHorseMount } from './mount.js?v=20261221i';
+import { createPlayerSystem } from './player.js?v=20261221i';
 
 const scene = new THREE.Scene();
 
@@ -19,7 +19,7 @@ const world = buildJapaneseWorld(scene);
 cenarioPraia(scene); mapaUnico(scene);
 const FASE2 = sessionStorage.getItem('samurai2-fase') === '2';
 const caixasVida = [];
-for (const [x, z] of [[-20, -14], [10, -18], [-5, -34], [25, -42], [0, -50], [-36, -166], [-32, -166]]) {
+for (const [x, z] of [[-2, -105], [-36, -166], [-32, -166]]) {
   const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x22c55e, emissiveIntensity: 0.35 }));
   caixa.position.set(x, 0.45, z); scene.add(caixa); caixasVida.push(caixa);
 }
