@@ -29,7 +29,7 @@ const pontosNinja = [
   { x: -15, z: -36, feito: false }, { x: 10, z: -48, feito: false },
   { x: -20, z: -62, feito: false }, { x: 18, z: -78, feito: false },
   { x: -8, z: -92, feito: false },
-  { x: -12, z: -168, feito: false }, { x: 8, z: -168, feito: false },
+  { x: -12, z: -168, feito: false }, { x: 8, z: -168, feito: false }, { x: -2, z: -174, feito: false },
 ];
 if (sessionStorage.getItem('samurai2-fase') === '2') {
   window.__colisores = [];
