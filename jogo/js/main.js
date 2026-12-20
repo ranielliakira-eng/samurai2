@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221r';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221r';
-import { createEnemySystem } from './enemies.js?v=20261221r';
-import { createHorseMount } from './mount.js?v=20261221r';
-import { createPlayerSystem } from './player.js?v=20261221r';
+import { createCombatSystem } from './combat.js?v=20261221s';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221s';
+import { createEnemySystem } from './enemies.js?v=20261221s';
+import { createHorseMount } from './mount.js?v=20261221s';
+import { createPlayerSystem } from './player.js?v=20261221s';
 
 const scene = new THREE.Scene();
 
@@ -292,9 +292,10 @@ function loop(now) {
     }
     // portao do muro 1 so libera apos derrotar ninjas da vila e hortas
     const ninjasAntes = pontosNinja.slice(0, 7).every(p => p.feito) && !enemySystem.enemies.some(e => e.kind === 'ninja' && e.hp > 0 && e.mesh.position.z > -150);
-    if (!ninjasAntes && player.mesh.position.z < -148.5) player.mesh.position.z = -148.5;
+    const aviso = document.getElementById('aviso-bloqueio');
+    if (!ninjasAntes && player.mesh.position.z < -148.5) { player.mesh.position.z = -146.5; if (aviso) { aviso.textContent = 'Derrote todos os ninjas da vila e das hortas primeiro!'; aviso.style.display = 'block'; clearTimeout(window.__avisoT); window.__avisoT = setTimeout(() => aviso.style.display = 'none', 2500); } }
     const ninjasDentro = pontosNinja.slice(7).every(p => p.feito) && !enemySystem.enemies.some(e => e.kind === 'ninja' && e.hp > 0 && e.mesh.position.z < -150 && e.mesh.position.z > -182);
-    if (!ninjasDentro && player.mesh.position.z < -180.5) player.mesh.position.z = -180.5;
+    if (!ninjasDentro && player.mesh.position.z < -180.5) { player.mesh.position.z = -178.5; if (aviso) { aviso.textContent = 'Derrote todos os ninjas escondidos dentro dos muros primeiro!'; aviso.style.display = 'block'; clearTimeout(window.__avisoT); window.__avisoT = setTimeout(() => aviso.style.display = 'none', 2500); } }
     // rio bloqueia, exceto nas pontes
     if (Math.abs(player.mesh.position.z + 66) < 2.2 && Math.abs(player.mesh.position.x + 12) > 1.9 && Math.abs(player.mesh.position.x - 8) > 1.9) {
       player.mesh.position.z = player.mesh.position.z > -66 ? -63.8 : -68.2;
