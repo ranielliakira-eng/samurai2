@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221z';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z';
-import { createEnemySystem } from './enemies.js?v=20261221z';
-import { createHorseMount } from './mount.js?v=20261221z';
-import { createPlayerSystem } from './player.js?v=20261221z';
+import { createCombatSystem } from './combat.js?v=20261222a';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261222a';
+import { createEnemySystem } from './enemies.js?v=20261222a';
+import { createHorseMount } from './mount.js?v=20261222a';
+import { createPlayerSystem } from './player.js?v=20261222a';
 
 const scene = new THREE.Scene();
 
@@ -17,7 +17,6 @@ document.body.appendChild(renderer.domElement);
 
 const world = buildJapaneseWorld(scene);
 cenarioPraia(scene); mapaUnico(scene);
-const FASE2 = sessionStorage.getItem('samurai2-fase') === '2';
 const caixasVida = [];
 for (const [x, z] of [[-2, -105], [-36, -166], [-32, -166]]) {
   const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x22c55e, emissiveIntensity: 0.35 }));
@@ -31,15 +30,6 @@ const pontosNinja = [
   { x: -12, z: -92, feito: false },
   { x: -12, z: -168, feito: false }, { x: 8, z: -168, feito: false }, { x: -2, z: -174, feito: false },
 ];
-if (sessionStorage.getItem('samurai2-fase') === '2') {
-  window.__colisores = [];
-}
-if (FASE2) {
-  for (const [x, z] of [[-10, 2], [14, -2], [34, 2]]) {
-    const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x22c55e, emissiveIntensity: 0.35 }));
-    caixa.position.set(x, 0.45, z); scene.add(caixa); caixasVida.push(caixa);
-  }
-}
 mulherNoCastelo(scene);
 const player = createPlayerSystem(scene);
 const horseMount = createHorseMount(scene);
