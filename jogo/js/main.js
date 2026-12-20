@@ -40,15 +40,7 @@ if (FASE2) {
     caixa.position.set(x, 0.45, z); scene.add(caixa); caixasVida.push(caixa);
   }
 }
-let raptoFeito = false;
-window.addEventListener('jogo-iniciado', () => {
-  const iv = setInterval(() => {
-    if (!FASE2 && !raptoFeito && player.mesh.position.z < -2) {
-      raptoFeito = true; clearInterval(iv); cenaRapto(scene);
-      try { const u = new SpeechSynthesisUtterance('Tasukete!'); u.lang = 'ja-JP'; u.rate = 1.2; u.pitch = 1.6; u.volume = 1; speechSynthesis.speak(u); } catch (e) {}
-    }
-  }, 200);
-});
+mulherNoCastelo(scene);
 const player = createPlayerSystem(scene);
 const horseMount = createHorseMount(scene);
 const enemySystem = createEnemySystem(scene);
@@ -297,7 +289,6 @@ function loop(now) {
     if (!roninFinal && player.mesh.position.z < -120) {
       roninFinal = true;
       enemySystem.spawnExtra(0, -204, 'ronin');
-      try { const u = new SpeechSynthesisUtterance('Tasukete!'); u.lang = 'ja-JP'; u.rate = 1.2; u.pitch = 1.6; speechSynthesis.speak(u); } catch (e) {}
     }
     // rio bloqueia, exceto nas pontes
     if (Math.abs(player.mesh.position.z + 66) < 2.2 && Math.abs(player.mesh.position.x + 12) > 1.9 && Math.abs(player.mesh.position.x - 8) > 1.9) {
