@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221s';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221s';
-import { createEnemySystem } from './enemies.js?v=20261221s';
-import { createHorseMount } from './mount.js?v=20261221s';
-import { createPlayerSystem } from './player.js?v=20261221s';
+import { createCombatSystem } from './combat.js?v=20261221t';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221t';
+import { createEnemySystem } from './enemies.js?v=20261221t';
+import { createHorseMount } from './mount.js?v=20261221t';
+import { createPlayerSystem } from './player.js?v=20261221t';
 
 const scene = new THREE.Scene();
 
@@ -100,6 +100,9 @@ function resetGame() {
   player.reset();
   horseMount.resetMount(player.mesh, player.state);
   enemySystem.resetWaves();
+  for (const ponto of pontosNinja) ponto.feito = false;
+  roninFinal = false;
+  for (const caixa of caixasVida) caixa.visible = true;
   endBanner.classList.remove('show');
   const bm = document.getElementById('btn-menu'); if (bm) bm.style.display = 'none';
   const bn = document.getElementById('btn-next'); if (bn) bn.style.display = 'none';
@@ -291,11 +294,22 @@ function loop(now) {
       enemySystem.spawnExtra(0, -204, 'ronin');
     }
     // portao do muro 1 so libera apos derrotar ninjas da vila e hortas
-    const ninjasAntes = pontosNinja.slice(0, 7).every(p => p.feito) && !enemySystem.enemies.some(e => e.kind === 'ninja' && e.hp > 0 && e.mesh.position.z > -150);
+    // conta todo ninja vivo: fugir pro outro lado do muro nao libera o portao
+    const vivos = enemySystem.enemies.filter(e => e.kind === 'ninja' && e.hp > 0);
+    const faltamVila = pontosNinja.slice(0, 5).filter(p => !p.feito).length * 2 + vivos.filter(e => e.mesh.position.z > -66).length;
+    const faltamHortas = pontosNinja.slice(5, 7).filter(p => !p.feito).length * 2 + vivos.filter(e => e.mesh.position.z <= -66 && e.mesh.position.z > -150).length;
+    const ninjasAntes = faltamVila === 0 && faltamHortas === 0 && vivos.length === 0;
     const aviso = document.getElementById('aviso-bloqueio');
-    if (!ninjasAntes && player.mesh.position.z < -148.5) { player.mesh.position.z = -146.5; if (aviso) { aviso.textContent = 'Derrote todos os ninjas da vila e das hortas primeiro!'; aviso.style.display = 'block'; clearTimeout(window.__avisoT); window.__avisoT = setTimeout(() => aviso.style.display = 'none', 2500); } }
-    const ninjasDentro = pontosNinja.slice(7).every(p => p.feito) && !enemySystem.enemies.some(e => e.kind === 'ninja' && e.hp > 0 && e.mesh.position.z < -150 && e.mesh.position.z > -182);
-    if (!ninjasDentro && player.mesh.position.z < -180.5) { player.mesh.position.z = -178.5; if (aviso) { aviso.textContent = 'Derrote todos os ninjas escondidos dentro dos muros primeiro!'; aviso.style.display = 'block'; clearTimeout(window.__avisoT); window.__avisoT = setTimeout(() => aviso.style.display = 'none', 2500); } }
+    const mostraAviso = (texto) => { if (aviso) { aviso.textContent = texto; aviso.style.display = 'block'; clearTimeout(window.__avisoT); window.__avisoT = setTimeout(() => aviso.style.display = 'none', 2500); } };
+    if (!ninjasAntes && player.mesh.position.z < -148.5) {
+      player.mesh.position.z = -146.5;
+      if (faltamVila > 0) mostraAviso(`Derrote todos os ninjas da vila primeiro! Faltam ${faltamVila}.`);
+      else if (faltamHortas > 0) mostraAviso(`Derrote todos os ninjas escondidos nas hortas primeiro! Faltam ${faltamHortas}.`);
+      else mostraAviso('Derrote todos os ninjas da vila e das hortas primeiro!');
+    }
+    const faltamDentro = pontosNinja.slice(7).filter(p => !p.feito).length * 2 + vivos.length;
+    const ninjasDentro = faltamDentro === 0;
+    if (!ninjasDentro && player.mesh.position.z < -180.5) { player.mesh.position.z = -178.5; mostraAviso(`Derrote todos os ninjas escondidos dentro dos muros primeiro! Faltam ${faltamDentro}.`); }
     // rio bloqueia, exceto nas pontes
     if (Math.abs(player.mesh.position.z + 66) < 2.2 && Math.abs(player.mesh.position.x + 12) > 1.9 && Math.abs(player.mesh.position.x - 8) > 1.9) {
       player.mesh.position.z = player.mesh.position.z > -66 ? -63.8 : -68.2;
