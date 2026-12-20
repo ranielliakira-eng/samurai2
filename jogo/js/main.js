@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221q';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221q';
-import { createEnemySystem } from './enemies.js?v=20261221q';
-import { createHorseMount } from './mount.js?v=20261221q';
-import { createPlayerSystem } from './player.js?v=20261221q';
+import { createCombatSystem } from './combat.js?v=20261221r';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221r';
+import { createEnemySystem } from './enemies.js?v=20261221r';
+import { createHorseMount } from './mount.js?v=20261221r';
+import { createPlayerSystem } from './player.js?v=20261221r';
 
 const scene = new THREE.Scene();
 
@@ -293,6 +293,8 @@ function loop(now) {
     // portao do muro 1 so libera apos derrotar ninjas da vila e hortas
     const ninjasAntes = pontosNinja.slice(0, 7).every(p => p.feito) && !enemySystem.enemies.some(e => e.kind === 'ninja' && e.hp > 0 && e.mesh.position.z > -150);
     if (!ninjasAntes && player.mesh.position.z < -148.5) player.mesh.position.z = -148.5;
+    const ninjasDentro = pontosNinja.slice(7).every(p => p.feito) && !enemySystem.enemies.some(e => e.kind === 'ninja' && e.hp > 0 && e.mesh.position.z < -150 && e.mesh.position.z > -182);
+    if (!ninjasDentro && player.mesh.position.z < -180.5) player.mesh.position.z = -180.5;
     // rio bloqueia, exceto nas pontes
     if (Math.abs(player.mesh.position.z + 66) < 2.2 && Math.abs(player.mesh.position.x + 12) > 1.9 && Math.abs(player.mesh.position.x - 8) > 1.9) {
       player.mesh.position.z = player.mesh.position.z > -66 ? -63.8 : -68.2;
