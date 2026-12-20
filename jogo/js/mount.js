@@ -101,7 +101,7 @@ export function createHorseMount(scene) {
     legBL,
     legBR
   );
-  horseGroup.position.set(-18, 0, -16); // cavalo so na Fase 2 // cavalo no meio do mapa
+  horseGroup.position.set(8, 0, -40); // cavalo so na Fase 2 // cavalo no meio do mapa
   scene.add(horseGroup);
 
   // Cavalo realista animado (Warhorse Lite, licenca livre)
@@ -262,7 +262,7 @@ if (animFrame) {
     state.facingZ = 0;
     state.gaitPhase = 0;
     state.idlePhase = 0;
-    horseGroup.position.set(-18, 0, -16); // cavalo so na Fase 2 // cavalo no meio do mapa
+    horseGroup.position.set(8, 0, -40); // cavalo so na Fase 2 // cavalo no meio do mapa
     horseGroup.rotation.set(0, 0, 0);
     legFL.rotation.set(0, 0, 0);
     legFR.rotation.set(0, 0, 0);
