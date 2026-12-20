@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221t';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221t';
-import { createEnemySystem } from './enemies.js?v=20261221t';
-import { createHorseMount } from './mount.js?v=20261221t';
-import { createPlayerSystem } from './player.js?v=20261221t';
+import { createCombatSystem } from './combat.js?v=20261221u';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221u';
+import { createEnemySystem } from './enemies.js?v=20261221u';
+import { createHorseMount } from './mount.js?v=20261221u';
+import { createPlayerSystem } from './player.js?v=20261221u';
 
 const scene = new THREE.Scene();
 
@@ -301,6 +301,7 @@ function loop(now) {
     const ninjasAntes = faltamVila === 0 && faltamHortas === 0 && vivos.length === 0;
     const aviso = document.getElementById('aviso-bloqueio');
     const mostraAviso = (texto) => { if (aviso) { aviso.textContent = texto; aviso.style.display = 'block'; clearTimeout(window.__avisoT); window.__avisoT = setTimeout(() => aviso.style.display = 'none', 2500); } };
+    if (faltamVila > 0 && player.mesh.position.z < -63.5) { player.mesh.position.z = -61.5; mostraAviso(`Derrote todos os ninjas da vila primeiro! Faltam ${faltamVila}.`); }
     if (!ninjasAntes && player.mesh.position.z < -148.5) {
       player.mesh.position.z = -146.5;
       if (faltamVila > 0) mostraAviso(`Derrote todos os ninjas da vila primeiro! Faltam ${faltamVila}.`);
