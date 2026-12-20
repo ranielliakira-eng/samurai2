@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261220h';
+import { attachKatanaToRightHand } from './katana.js?v=20261220i';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
 const NINJA_URL = new URL('../../assets/ninja.glb', import.meta.url).href;
@@ -665,7 +665,7 @@ export function createEnemySystem(scene) {
       const diffZ = playerMesh.position.z - enemy.mesh.position.z;
       const dist = Math.hypot(diffX, diffZ);
 
-      if (enemy.ai === 'chase') {
+      if (enemy.ai === 'chase' && !(enemy.kind === 'ronin' && dist > 14)) {
         aimEnemyToward(enemy, diffX, diffZ, dt, 12);
 
         if (dist <= (enemy.kind === 'ronin' ? 1.95 : 1.25)) { // ninja chega mais perto antes de atacar
