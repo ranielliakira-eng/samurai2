@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261220v';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261220v';
-import { createEnemySystem } from './enemies.js?v=20261220v';
-import { createHorseMount } from './mount.js?v=20261220v';
-import { createPlayerSystem } from './player.js?v=20261220v';
+import { createCombatSystem } from './combat.js?v=20261220w';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261220w';
+import { createEnemySystem } from './enemies.js?v=20261220w';
+import { createHorseMount } from './mount.js?v=20261220w';
+import { createPlayerSystem } from './player.js?v=20261220w';
 
 const scene = new THREE.Scene();
 
@@ -296,7 +296,7 @@ function loop(now) {
     }
     if (!roninFinal && player.mesh.position.z < -120) {
       roninFinal = true;
-      enemySystem.spawnExtra(0, -224, 'ronin');
+      enemySystem.spawnExtra(0, -204, 'ronin');
       try { const u = new SpeechSynthesisUtterance('Tasukete!'); u.lang = 'ja-JP'; u.rate = 1.2; u.pitch = 1.6; speechSynthesis.speak(u); } catch (e) {}
     }
     // rio bloqueia, exceto nas pontes
