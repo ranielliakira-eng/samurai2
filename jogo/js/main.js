@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzzj';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzj';
-import { createEnemySystem } from './enemies.js?v=20261219zzzzj';
-import { createHorseMount } from './mount.js?v=20261219zzzzj';
-import { createPlayerSystem } from './player.js?v=20261219zzzzj';
+import { createCombatSystem } from './combat.js?v=20261219zzzzk';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzk';
+import { createEnemySystem } from './enemies.js?v=20261219zzzzk';
+import { createHorseMount } from './mount.js?v=20261219zzzzk';
+import { createPlayerSystem } from './player.js?v=20261219zzzzk';
 
 const scene = new THREE.Scene();
 
@@ -32,8 +32,6 @@ const pontosNinja = [
 ];
 if (sessionStorage.getItem('samurai2-fase') === '2') {
   window.__colisores = [];
-  for (let i = 0; i < 7; i++) { window.__colisores.push([-30 + i * 13, -9.5, 3.6], [-24 + i * 13, 9.5, 3.6]); }
-  for (const x of [-20, -6, 8, 22, 36]) window.__colisores.push([x, -4.6, 0.4], [x + 7, 4.6, 0.4]);
 }
 if (FASE2) {
   for (const [x, z] of [[-10, 2], [14, -2], [34, 2]]) {
