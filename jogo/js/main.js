@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzzv';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzv';
-import { createEnemySystem } from './enemies.js?v=20261219zzzzv';
-import { createHorseMount } from './mount.js?v=20261219zzzzv';
-import { createPlayerSystem } from './player.js?v=20261219zzzzv';
+import { createCombatSystem } from './combat.js?v=20261219zzzzw';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzw';
+import { createEnemySystem } from './enemies.js?v=20261219zzzzw';
+import { createHorseMount } from './mount.js?v=20261219zzzzw';
+import { createPlayerSystem } from './player.js?v=20261219zzzzw';
 
 const scene = new THREE.Scene();
 
@@ -108,6 +108,8 @@ function resetGame() {
   horseMount.resetMount(player.mesh, player.state);
   enemySystem.resetWaves();
   endBanner.classList.remove('show');
+  const bm = document.getElementById('btn-menu'); if (bm) bm.style.display = 'none';
+  const bn = document.getElementById('btn-next'); if (bn) bn.style.display = 'none';
 }
 
 resetGame();
