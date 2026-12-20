@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Samurai 3D Simples</title>
-  <link rel="stylesheet" href="./style.css?v=20261220s" />
+  <link rel="stylesheet" href="./style.css?v=20261220t" />
   <script>sessionStorage.setItem('samurai2-fase','1');</script>
   <script type="importmap">
   {
@@ -42,20 +42,20 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261220s"></script>
+  <script type="module" src="./js/main.js?v=20261220t"></script>
   <div id="loading-screen" style="position:fixed;inset:0;background:#1a1d26;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:99;font-family:sans-serif">
     <div style="font-size:34px">⚔️ Samurai</div>
-    <div id="loading-text">Carregando o mundo... 0/6</div>
+    <div id="loading-text">Carregando o mundo... 0/18</div>
     <button id="btn-play" disabled style="font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#b91c1c;color:#fff;opacity:.4">▶ Jogar</button>
   </div>
   <script>
     let carregados = 0;
     window.addEventListener('modelo-carregado', () => {
       carregados++;
-      document.getElementById('loading-text').textContent = 'Carregando o mundo... ' + Math.min(carregados, 6) + '/6';
-      if (carregados >= 6) { const b = document.getElementById('btn-play'); b.disabled = false; b.style.opacity = 1; document.getElementById('loading-text').textContent = 'Tudo pronto!'; }
+      document.getElementById('loading-text').textContent = 'Carregando o mundo... ' + Math.min(carregados, 18) + '/18';
+      if (carregados >= 18) { const b = document.getElementById('btn-play'); b.disabled = false; b.style.opacity = 1; document.getElementById('loading-text').textContent = 'Tudo pronto!'; }
     });
-    setTimeout(() => { const b = document.getElementById('btn-play'); b.disabled = false; b.style.opacity = 1; }, 8000);
+    setTimeout(() => { const b = document.getElementById('btn-play'); b.disabled = false; b.style.opacity = 1; }, 25000);
     document.getElementById('btn-play').addEventListener('click', () => {
       document.getElementById('loading-screen').style.display = 'none';
       window.dispatchEvent(new Event('jogo-iniciado'));
