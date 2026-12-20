@@ -243,8 +243,8 @@ export function mapaUnico(scene) {
   const ruaMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Barro.jpg?v=20261220x', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 24); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
   for (const x of [-32, -12, 8, 28]) {
     const temPonte = (x === -12 || x === 8);
-    const rua = new THREE.Mesh(new THREE.BoxGeometry(5, 0.1, temPonte ? 232 : 62), ruaMat);
-    rua.position.set(x, 0.03, temPonte ? -110 : -33); scene.add(rua);
+    const rua = new THREE.Mesh(new THREE.BoxGeometry(5, 0.1, temPonte ? 156 : 62), ruaMat);
+    rua.position.set(x, 0.03, temPonte ? -72 : -33); scene.add(rua);
   }
   // floresta nos extremos esquerdo e direito (pinheiros)
   window.__colisores = window.__colisores || [];
