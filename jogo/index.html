@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Samurai 3D Simples</title>
-  <link rel="stylesheet" href="./style.css?v=20261222c" />
+  <link rel="stylesheet" href="./style.css?v=20261222d" />
   <script>sessionStorage.setItem('samurai2-fase','1');</script>
   <script type="importmap">
   {
@@ -27,7 +27,7 @@
   <div id="end-banner">
     <div class="end-card">
       <h2 id="end-title">Vitória!</h2>
-      <button type="button" class="btn-restart" id="btn-restart">Jogar novamente (R)</button>
+      <button type="button" class="btn-restart" onclick="location.href='../'">🏠 Menu principal</button>
     </div>
   </div>
 
@@ -43,7 +43,7 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261222c"></script>
+  <script type="module" src="./js/main.js?v=20261222d"></script>
   <div id="loading-screen" style="position:fixed;inset:0;background:#1a1d26;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:99;font-family:sans-serif">
     <div style="font-size:34px">⚔️ Samurai</div>
     <div id="loading-text">Carregando o mundo... 0/17</div>
@@ -62,7 +62,5 @@
       window.dispatchEvent(new Event('jogo-iniciado'));
     });
   </script>
-  <button id="btn-menu" style="display:none;position:fixed;left:50%;top:62%;transform:translateX(-50%);z-index:101;font-size:20px;padding:14px 36px;border:0;border-radius:12px;background:#b91c1c;color:#fff">🏠 Menu principal</button>
-  <script>document.getElementById('btn-menu').addEventListener('click', () => location.href='../');</script>
 </body>
 </html>

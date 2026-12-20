@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261222c';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261222c';
-import { createEnemySystem } from './enemies.js?v=20261222c';
-import { createHorseMount } from './mount.js?v=20261222c';
-import { createPlayerSystem } from './player.js?v=20261222c';
+import { createCombatSystem } from './combat.js?v=20261222d';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261222d';
+import { createEnemySystem } from './enemies.js?v=20261222d';
+import { createHorseMount } from './mount.js?v=20261222d';
+import { createPlayerSystem } from './player.js?v=20261222d';
 
 const scene = new THREE.Scene();
 
@@ -74,7 +74,7 @@ function getGroundY() {
   return horseMount.state.mounted ? 2.15 : 0.9;
 }
 
-function showEnd(title, color) { const bm = document.getElementById('btn-menu'); if (bm) bm.style.display = 'block';
+function showEnd(title, color) {
   gameOver = true;
   paused = !jogoIniciado;
   syncPauseButtonUI();
@@ -94,7 +94,6 @@ function resetGame() {
   roninFinal = false;
   for (const caixa of caixasVida) caixa.visible = true;
   endBanner.classList.remove('show');
-  const bm = document.getElementById('btn-menu'); if (bm) bm.style.display = 'none';
   const bn = document.getElementById('btn-next'); if (bn) bn.style.display = 'none';
 }
 
@@ -108,7 +107,6 @@ window.addEventListener('pointerdown', () => {
   } catch (e) {}
 });
 
-document.getElementById('btn-restart').addEventListener('click', resetGame);
 
 const keys = {};
 const joyVector = { x: 0, y: 0 };
@@ -427,7 +425,6 @@ function loop(now) {
 
       if (!gameOver && roninFinal && !enemySystem.enemies.some(e => e.kind === 'ronin' && e.hp > 0)) {
         showEnd('Você derrotou o ronin e resgatou a filha do chefe da vila! 🏯', '#fde047');
-        const bm = document.getElementById('btn-menu'); if (bm) bm.style.display = 'block';
       }
     }
   }
