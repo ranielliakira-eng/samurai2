@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261219zzzzzk';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzzk';
-import { createEnemySystem } from './enemies.js?v=20261219zzzzzk';
-import { createHorseMount } from './mount.js?v=20261219zzzzzk';
-import { createPlayerSystem } from './player.js?v=20261219zzzzzk';
+import { createCombatSystem } from './combat.js?v=20261219zzzzzl';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261219zzzzzl';
+import { createEnemySystem } from './enemies.js?v=20261219zzzzzl';
+import { createHorseMount } from './mount.js?v=20261219zzzzzl';
+import { createPlayerSystem } from './player.js?v=20261219zzzzzl';
 
 const scene = new THREE.Scene();
 
@@ -16,7 +16,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 
 const world = buildJapaneseWorld(scene);
-cenarioPraia(scene); mapaUnico(scene); mulherNoCastelo(scene);
+cenarioPraia(scene); mapaUnico(scene);
 const FASE2 = sessionStorage.getItem('samurai2-fase') === '2';
 const caixasVida = [];
 for (const [x, z] of [[-20, -14], [10, -18], [-5, -34], [25, -42], [0, -50]]) {
