@@ -810,7 +810,7 @@ export function createEnemySystem(scene) {
   }
 
   function spawnExtra(x, z, kind = 'ninja') {
-    for (let i = 0; i < (kind === 'ronin' ? 1 : 3); i++) {
+    for (let i = 0; i < (kind === 'ronin' ? 1 : 2); i++) {
       enemies.push(createEnemyEntity({ x: x + i * 3 - 1.5, z, spawnType: 'road', kind }));
     }
   }
