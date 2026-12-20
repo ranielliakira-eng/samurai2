@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221u';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221u';
-import { createEnemySystem } from './enemies.js?v=20261221u';
-import { createHorseMount } from './mount.js?v=20261221u';
-import { createPlayerSystem } from './player.js?v=20261221u';
+import { createCombatSystem } from './combat.js?v=20261221v';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221v';
+import { createEnemySystem } from './enemies.js?v=20261221v';
+import { createHorseMount } from './mount.js?v=20261221v';
+import { createPlayerSystem } from './player.js?v=20261221v';
 
 const scene = new THREE.Scene();
 
@@ -435,11 +435,9 @@ function loop(now) {
         isMounted: horseMount.state.mounted
       });
 
-      if (!gameOver) {
-        const waveStatus = enemySystem.advanceWaveIfCleared();
-        if (waveStatus === 'all_cleared') {
-          if (FASE2) { localStorage.setItem('samurai2-fase3', '1'); showEnd('Você venceu o ronin, mas os ninjas fugiram para a floresta com a filha do chefe! Fase 3 em breve', '#fde047'); } else { localStorage.setItem('samurai2-fase2', '1'); const bn = document.getElementById('btn-next'); if (bn) bn.style.display = 'inline-block'; showEnd('Os ninjas conseguiram fugir e entraram na vila! Corra, você ainda pode alcançá-los! Fase 2 desbloqueada', '#fde047'); }
-        }
+      if (!gameOver && roninFinal && !enemySystem.enemies.some(e => e.kind === 'ronin' && e.hp > 0)) {
+        showEnd('Você derrotou o ronin e resgatou a filha do chefe da vila! 🏯', '#fde047');
+        const bm = document.getElementById('btn-menu'); if (bm) bm.style.display = 'block';
       }
     }
   }
