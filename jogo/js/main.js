@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221y';
-import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221y';
-import { createEnemySystem } from './enemies.js?v=20261221y';
-import { createHorseMount } from './mount.js?v=20261221y';
-import { createPlayerSystem } from './player.js?v=20261221y';
+import { createCombatSystem } from './combat.js?v=20261221z';
+import { buildJapaneseWorld, cenaRapto, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z';
+import { createEnemySystem } from './enemies.js?v=20261221z';
+import { createHorseMount } from './mount.js?v=20261221z';
+import { createPlayerSystem } from './player.js?v=20261221z';
 
 const scene = new THREE.Scene();
 
@@ -298,7 +298,7 @@ function loop(now) {
     const vivos = enemySystem.enemies.filter(e => e.kind === 'ninja' && e.hp > 0);
     const faltamVila = pontosNinja.slice(0, 5).filter(p => !p.feito).length * 2 + vivos.filter(e => e.mesh.position.z > -66).length;
     const faltamHortas = pontosNinja.slice(5, 7).filter(p => !p.feito).length * 2 + vivos.filter(e => e.mesh.position.z <= -66 && e.mesh.position.z > -150).length;
-    const ninjasAntes = faltamVila === 0 && faltamHortas === 0 && vivos.length === 0;
+    const ninjasAntes = faltamVila === 0 && faltamHortas === 0;
     const aviso = document.getElementById('aviso-bloqueio');
     const mostraAviso = (texto) => { if (aviso) { aviso.textContent = texto; aviso.style.display = 'block'; clearTimeout(window.__avisoT); window.__avisoT = setTimeout(() => aviso.style.display = 'none', 2500); } };
     if (faltamVila > 0 && player.mesh.position.z < -63.5) { player.mesh.position.z = -61.5; mostraAviso(`Derrote todos os ninjas da vila primeiro! Faltam ${faltamVila}.`); }
@@ -308,7 +308,7 @@ function loop(now) {
       else if (faltamHortas > 0) mostraAviso(`Derrote todos os ninjas escondidos nas hortas primeiro! Faltam ${faltamHortas}.`);
       else mostraAviso('Derrote todos os ninjas da vila e das hortas primeiro!');
     }
-    const faltamDentro = pontosNinja.slice(7).filter(p => !p.feito).length * 2 + vivos.length;
+    const faltamDentro = pontosNinja.slice(7).filter(p => !p.feito).length * 2 + vivos.filter(e => e.mesh.position.z <= -150).length;
     const ninjasDentro = faltamDentro === 0;
     if (!ninjasDentro && player.mesh.position.z < -180.5) { player.mesh.position.z = -178.5; mostraAviso(`Derrote todos os ninjas escondidos dentro dos muros primeiro! Faltam ${faltamDentro}.`); }
     // rio bloqueia, exceto nas pontes
