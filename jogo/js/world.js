@@ -189,6 +189,9 @@ export function buildJapaneseWorld(scene) {
   });
   new GLTFLoader().load(new URL('../../assets/castelo.glb?v=20261222d', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     const castelo = g.scene; castelo.scale.setScalar(0.7); castelo.position.set(0, 0, -215); castelo.rotation.y = 0; castelo.traverse(o=>{ if(/merchant-house|townhouse|tea-house|market-roof|shrine/.test(o.name) && o.position.x!==0) o.position.x*=3.2; }); scene.add(castelo);
+    // Portas do portao do castelo: a cena final deixa abertas
+    window.__portasCastelo = [];
+    castelo.traverse(o=>{ if(/door-(left|right)$/.test(o.name)) window.__portasCastelo.push(o); });
   });
   new GLTFLoader().load(new URL('../../assets/muro.glb?v=20261222d', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     const muros = [];
@@ -205,19 +208,19 @@ export function buildJapaneseWorld(scene) {
   new GLTFLoader().load(new URL('../../assets/portao.glb?v=20261222d', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const [x, z] of [[-12, -150], [8, -150], [8, -182]]) {
       const portao = g.scene.clone(); portao.position.set(x, 0, z); scene.add(portao);
-      // Portao da segunda fileira de muros: a cena final abre as
-      // portas (door-l/door-r) para o pai entrar sem atravessar a
-      // porta fechada. Pivo na borda externa de cada folha.
-      if (x === 8 && z === -182) {
-        window.__portaoSegundoMuro = portao;
-        for (const nome of ['door-l', 'door-r']) {
-          const folha = portao.getObjectByName(nome);
-          if (!folha || !folha.children[0]) continue;
-          const lado = nome === 'door-l' ? 1 : -1;
-          folha.position.x = lado * 1.05;
-          folha.children[0].position.x = -lado * 1.05;
-        }
+      // Portas (door-l/door-r) com pivo na borda externa de cada
+      // folha, para abrirem girando: no gameplay, ao completar a
+      // etapa de cada muro; na cena final, ja abertas.
+      for (const nome of ['door-l', 'door-r']) {
+        const folha = portao.getObjectByName(nome);
+        if (!folha || !folha.children[0]) continue;
+        const lado = nome === 'door-l' ? 1 : -1;
+        folha.position.x = lado * 1.05;
+        folha.children[0].position.x = -lado * 1.05;
       }
+      window.__portoes = window.__portoes || [];
+      window.__portoes.push({ x, z, grupo: portao, abertura: 0 });
+      if (x === 8 && z === -182) window.__portaoSegundoMuro = portao;
     }
   });
 
@@ -308,7 +311,7 @@ export function mapaUnico(scene) {
   });
 }
 export function mulherNoCastelo(scene) {
-  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261221z10', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261221z11', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     const mulher = gltf.scene; mulher.scale.setScalar(1.0); mulher.position.set(3, 0, -204); // 1,58 m, origem no chao mulher.rotation.y = 0;
     scene.add(mulher); window.__mulherCastelo = mulher;
     // Pose natural parada (Idle, bracos abaixados) em vez de T-pose,

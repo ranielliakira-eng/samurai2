@@ -1,12 +1,12 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221z10';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z10';
-import { createEnemySystem } from './enemies.js?v=20261221z10';
-import { createHorseMount } from './mount.js?v=20261221z10';
-import { createPlayerSystem } from './player.js?v=20261221z10';
-import { createCutscene } from './cutscene.js?v=20261221z10';
-import { createRoninScene } from './ronin-scene.js?v=20261221z10';
-import { createFinalScene } from './final-scene.js?v=20261221z10';
+import { createCombatSystem } from './combat.js?v=20261221z11';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z11';
+import { createEnemySystem } from './enemies.js?v=20261221z11';
+import { createHorseMount } from './mount.js?v=20261221z11';
+import { createPlayerSystem } from './player.js?v=20261221z11';
+import { createCutscene } from './cutscene.js?v=20261221z11';
+import { createRoninScene } from './ronin-scene.js?v=20261221z11';
+import { createFinalScene } from './final-scene.js?v=20261221z11';
 
 const scene = new THREE.Scene();
 
@@ -413,6 +413,23 @@ function loop(now) {
     const faltamDentro = pontosNinja.slice(7).filter(p => !p.feito).length * 2 + vivos.filter(e => e.mesh.position.z <= -150).length;
     const ninjasDentro = faltamDentro === 0;
     if (!ninjasDentro && player.mesh.position.z < -180.5) { player.mesh.position.z = -178.5; mostraAviso(`Derrote todos os ninjas escondidos dentro dos muros primeiro! Faltam ${faltamDentro}.`); }
+    // Portas dos portoes abrem girando de verdade ao completar a
+    // etapa de cada muro (bloqueios e avisos continuam os mesmos):
+    // primeiro muro (z=-150) apos vila+hortas; segundo muro
+    // (z=-182) apos limpar dentro dos muros. As pontes nao tem
+    // portas, so o bloqueio do rio. No restart as etapas voltam
+    // e as portas fecham de novo.
+    for (const portao of window.__portoes || []) {
+      const liberado = portao.z === -150 ? ninjasAntes : ninjasDentro;
+      const alvoAbertura = liberado ? 1 : 0;
+      if (portao.abertura !== alvoAbertura) {
+        portao.abertura = Math.max(0, Math.min(1, portao.abertura + (alvoAbertura ? dt : -dt) / 1.2));
+        const folhaL = portao.grupo.getObjectByName('door-l');
+        const folhaR = portao.grupo.getObjectByName('door-r');
+        if (folhaL) folhaL.rotation.y = -1.9 * portao.abertura;
+        if (folhaR) folhaR.rotation.y = 1.9 * portao.abertura;
+      }
+    }
     // Passou o portao do segundo muro: cena do ronin, uma vez por
     // partida. O jogo pausa e o controle volta de onde estava,
     // montado ou a pe (o samurai nao aparece na cena).
@@ -575,7 +592,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z10`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z11`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
