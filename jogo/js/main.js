@@ -1,14 +1,14 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221z24';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z24';
-import { createEnemySystem } from './enemies.js?v=20261221z24';
-import { createHorseMount } from './mount.js?v=20261221z24';
-import { createPlayerSystem } from './player.js?v=20261221z24';
-import { createCutscene } from './cutscene.js?v=20261221z24';
-import { createRoninScene } from './ronin-scene.js?v=20261221z24';
-import { createFinalScene } from './final-scene.js?v=20261221z24';
-import { createFilmeScenes } from './filme-scenes.js?v=20261221z24';
-import { saidaAudio } from './audio.js?v=20261221z24';
+import { createCombatSystem } from './combat.js?v=20261221z25';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z25';
+import { createEnemySystem } from './enemies.js?v=20261221z25';
+import { createHorseMount } from './mount.js?v=20261221z25';
+import { createPlayerSystem } from './player.js?v=20261221z25';
+import { createCutscene } from './cutscene.js?v=20261221z25';
+import { createRoninScene } from './ronin-scene.js?v=20261221z25';
+import { createFinalScene } from './final-scene.js?v=20261221z25';
+import { createFilmeScenes } from './filme-scenes.js?v=20261221z25';
+import { saidaAudio } from './audio.js?v=20261221z25';
 
 const scene = new THREE.Scene();
 
@@ -50,17 +50,23 @@ const endBanner = document.getElementById('end-banner');
 const endTitle = document.getElementById('end-title');
 
 let gameOver = false;
-// Link direto para assistir uma cena sem jogar:
-// ?cena=abertura|cavalo|ponte|arrozais|muros|ronin|final
-// Toca so a cena (com botao Pular) e volta ao menu, sem partida.
+// Link direto para assistir sem jogar:
+// ?cena=filme toca o minifilme "Samurai" inteiro em sequencia
+// (abertura, cavalo, ponte, arrozais, muros, ronin, luta final e
+// agradecimento, com creditos no fim; Pular vai para a proxima
+// cena). ?cena=abertura|cavalo|ponte|arrozais|muros|ronin|luta|final
+// toca so aquela cena e volta ao menu. Nenhum dos dois altera
+// partida nem progressao de quem joga normalmente.
 const cenaDireta = new URLSearchParams(location.search).get('cena');
-const assistirCena = ['abertura','cavalo','ponte','arrozais','muros','ronin','final'].includes(cenaDireta) ? cenaDireta : null;
+const assistirCena = ['filme','abertura','cavalo','ponte','arrozais','muros','ronin','luta','final'].includes(cenaDireta) ? cenaDireta : null;
+const modoFilme = cenaDireta === 'filme';
 function voltarAoMenu() { location.href = '../'; }
 let jogoIniciado = !!window.__jogoIniciado; let paused = !jogoIniciado; // parado ate clicar em Jogar (flag cobre clique antes deste modulo carregar)
 // Cena de abertura: roda uma vez ao clicar em Jogar; ao terminar ou
 // pular, resetGame() deixa o estado limpo e o jogo comeca onde a
 // luta da cena terminou, com os dois ninjas caidos no chao.
 const cutscene = createCutscene(scene, player, camera, () => {
+  if (modoFilme) { player.reset(); avancarFilme(); return; }
   if (assistirCena) { voltarAoMenu(); return; }
   resetGame();
   paused = false;
@@ -86,6 +92,7 @@ function mostrarRoninGameplay() {
 }
 const roninScene = createRoninScene(scene, camera, () => {
   mostrarRoninGameplay();
+  if (modoFilme) { avancarFilme(); return; }
   if (assistirCena) { voltarAoMenu(); return; }
   paused = false;
   syncPauseButtonUI();
@@ -98,6 +105,7 @@ let cenaRoninJaViu = false;
 // Cena final de agradecimento ao derrotar o ronin; depois dela,
 // a tela de vitoria atual.
 const finalScene = createFinalScene(scene, camera, () => {
+  if (modoFilme) { mostrarCreditosFilme(); return; }
   if (assistirCena) { voltarAoMenu(); return; }
   showEnd('Você derrotou o ronin e resgatou a filha do chefe da vila! 🏯', '#fde047');
 });
@@ -117,6 +125,7 @@ function mostrarInimigosGameplay() {
   inimigosEscondidos = [];
 }
 const filmeScenes = createFilmeScenes(scene, player, horseMount, camera, () => {
+  if (modoFilme) { avancarFilme(); return; }
   mostrarInimigosGameplay();
   if (assistirCena) { voltarAoMenu(); return; }
   paused = false;
@@ -129,14 +138,72 @@ function iniciarCenaFilme(nome) {
   esconderInimigosGameplay();
   filmeScenes.iniciar(nome, {});
 }
+// Minifilme "Samurai" (?cena=filme): todas as cenas em sequencia,
+// sem jogar entre elas. Cada cena, ao terminar ou ser pulada,
+// chama avancarFilme() pelo seu onFim e a proxima comeca na hora
+// (musica de cada cena emendada na seguinte). Os inimigos do
+// gameplay ficam escondidos o filme inteiro para nao duplicar
+// atores; os corpos das cenas ficam no chao, como no jogo.
+let filmeEtapa = -1;
+const etapasFilme = [
+  () => cutscene.iniciar(),
+  () => filmeScenes.iniciar('cavalo', { direta: true }),
+  () => filmeScenes.iniciar('ponte', { direta: true }),
+  () => filmeScenes.iniciar('arrozais', { direta: true }),
+  () => filmeScenes.iniciar('muros', { direta: true }),
+  () => iniciarCenaRonin(),
+  () => filmeScenes.iniciar('luta', { direta: true }),
+  () => {
+    filmeScenes.esconderRoninLuta(); // o corpo de cena sai; entra o da cena final
+    player.mesh.position.set(0, 0.9, -201);
+    finalScene.iniciar({ samurai: { x: 0, z: -201 }, ronin: null, player, horseMount });
+  },
+];
+function avancarFilme() {
+  filmeEtapa += 1;
+  const etapa = etapasFilme[filmeEtapa];
+  if (etapa) etapa();
+}
+// Creditos no fim do minifilme, com convite para jogar.
+function mostrarCreditosFilme() {
+  if (document.getElementById('creditos-filme')) return;
+  const tela = document.createElement('div');
+  tela.id = 'creditos-filme';
+  tela.style.cssText = 'position:fixed;inset:0;z-index:97;display:flex;flex-direction:column;' +
+    'align-items:center;justify-content:center;gap:14px;text-align:center;color:#fff;' +
+    'font-family:sans-serif;background:linear-gradient(rgba(10,8,24,.72),rgba(10,8,24,.92));padding:24px';
+  tela.innerHTML =
+    '<style>@keyframes subirCreditos{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}' +
+    '#creditos-filme .rolando{animation:subirCreditos 1.6s ease-out both}</style>' +
+    '<div class="rolando" style="display:flex;flex-direction:column;gap:14px;align-items:center">' +
+    '<div style="font-size:40px">⚔️ Samurai</div>' +
+    '<div style="font-size:18px;opacity:.9">Um minifilme de ação</div>' +
+    '<div style="font-size:17px;line-height:1.9;margin-top:10px">' +
+    'Roteiro e direção: <b>Ranielli</b><br>Uma produção <b>Muse</b></div>' +
+    '<div style="font-size:16px;max-width:460px;line-height:1.5;margin-top:8px">' +
+    'Gostou da história? Agora é a sua vez: jogue e resgate a filha do chefe da vila!</div>' +
+    '<button onclick="location.href=\'?v=20261221z25\'" style="font-size:20px;padding:14px 40px;border:0;' +
+    'border-radius:12px;background:#b91c1c;color:#fff;min-width:280px">▶ Jogar agora</button>' +
+    '<button onclick="location.href=\'?v=20261221z25&cena=filme\'" style="font-size:17px;padding:12px 40px;border:0;' +
+    'border-radius:12px;background:rgba(255,255,255,.16);color:#fff;min-width:280px">🎬 Assistir de novo</button>' +
+    '<button onclick="location.href=\'../\'" style="font-size:17px;padding:12px 40px;border:0;' +
+    'border-radius:12px;background:rgba(255,255,255,.16);color:#fff;min-width:280px">🏠 Menu principal</button>' +
+    '</div>';
+  document.body.appendChild(tela);
+}
 function comecarJogo() {
   jogoIniciado = true;
   if (assistirCena) {
     // So a cena pedida no link; gameplay parado e volta ao menu no fim.
     paused = true;
     cenaJaRodou = true; cenaRoninJaViu = true; cenaFinalJaViu = true;
-    if (assistirCena === 'abertura') cutscene.iniciar();
-    else if (['cavalo','ponte','arrozais','muros'].includes(assistirCena)) filmeScenes.iniciar(assistirCena, { direta: true });
+    if (modoFilme) {
+      esconderInimigosGameplay();
+      filmeEtapa = -1;
+      avancarFilme();
+    }
+    else if (assistirCena === 'abertura') cutscene.iniciar();
+    else if (['cavalo','ponte','arrozais','muros','luta'].includes(assistirCena)) filmeScenes.iniciar(assistirCena, { direta: true });
     else if (assistirCena === 'ronin') iniciarCenaRonin();
     else { player.mesh.position.set(-12.0, player.mesh.position.y, -190.0); finalScene.iniciar({ samurai: { x: -12.0, z: -190.0 }, ronin: null, player, horseMount }); }
     syncPauseButtonUI();
@@ -674,7 +741,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z24`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z25`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
