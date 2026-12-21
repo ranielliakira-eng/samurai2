@@ -10,17 +10,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import { saidaAudio } from './audio.js?v=20261221z17';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z15', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z15', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z15', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z17', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z17', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z17', import.meta.url).href;
 // Pai: campones japones medieval aprovado (assets/pai.glb, rig
 // Mixamo, Idle/Walk/Run). Se o arquivo ainda nao estiver no repo,
 // cai para o modelo atual (ninja recolorido) sem quebrar a cena.
-const PAI_URL = new URL('../../assets/pai.glb?v=20261221z15', import.meta.url).href;
+const PAI_URL = new URL('../../assets/pai.glb?v=20261221z17', import.meta.url).href;
 // Guardas: ashigaru aprovado (assets/guarda.glb, rig Mixamo,
 // Idle/Walk/Run), com fallback para os ninjas azuis atuais.
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z15', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z17', import.meta.url).href;
 const DURACAO = 14.8;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -225,26 +226,64 @@ export function createFinalScene(scene, camera, onFim) {
   }
 
   function iniciarSom() {
-    // Musiquinha de vitoria calma: notas pentatonicas tipo koto
+    // Musica de vitoria calma e completa: koto pentatonico, flauta
+    // longa por cima e taiko suave marcando o encontro. Volume
+    // bem audivel (antes era so uma musiquinha baixa e esparsa).
     try {
       const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
       if (AC.state === 'suspended') AC.resume();
       const mestre = AC.createGain();
-      mestre.gain.value = 0.16;
-      mestre.connect(AC.destination);
+      mestre.gain.value = 0.45;
+      mestre.connect(saidaAudio());
       musicaNos.push(mestre);
-      const notas = [523.25, 587.33, 659.25, 783.99, 880, 783.99, 659.25, 587.33, 523.25];
-      notas.forEach((freq, i) => {
-        const quando = AC.currentTime + 0.2 + i * 1.05;
-        const o = AC.createOscillator(); const g = AC.createGain();
+      const t0 = AC.currentTime + 0.1;
+      function koto(freq, quando, vol = 0.5) {
+        const o = AC.createOscillator(); const o2 = AC.createOscillator(); const g = AC.createGain();
         o.type = 'triangle'; o.frequency.value = freq;
+        o2.type = 'sine'; o2.frequency.value = freq * 2;
+        const g2 = AC.createGain(); g2.gain.value = 0.25;
+        g.gain.setValueAtTime(vol, quando);
+        g.gain.exponentialRampToValueAtTime(0.0001, quando + 1.4);
+        o.connect(g); o2.connect(g2); g2.connect(g); g.connect(mestre);
+        o.start(quando); o.stop(quando + 1.5); o2.start(quando); o2.stop(quando + 1.5);
+        musicaNos.push(o, o2);
+      }
+      function flauta(freq, quando, dur, vol = 0.22) {
+        const o = AC.createOscillator(); const g = AC.createGain();
+        const vib = AC.createOscillator(); const vibG = AC.createGain();
+        o.type = 'sine'; o.frequency.value = freq;
+        vib.frequency.value = 5; vibG.gain.value = freq * 0.006;
+        vib.connect(vibG); vibG.connect(o.frequency);
         g.gain.setValueAtTime(0.0001, quando);
-        g.gain.exponentialRampToValueAtTime(0.5, quando + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.0001, quando + 0.9);
+        g.gain.exponentialRampToValueAtTime(vol, quando + 0.25);
+        g.gain.setValueAtTime(vol, quando + dur - 0.3);
+        g.gain.exponentialRampToValueAtTime(0.0001, quando + dur);
         o.connect(g); g.connect(mestre);
-        o.start(quando); o.stop(quando + 1);
+        o.start(quando); o.stop(quando + dur + 0.1);
+        vib.start(quando); vib.stop(quando + dur + 0.1);
+        musicaNos.push(o, vib);
+      }
+      function taiko(quando, vol = 0.55) {
+        const o = AC.createOscillator(); const g = AC.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(130, quando);
+        o.frequency.exponentialRampToValueAtTime(48, quando + 0.28);
+        g.gain.setValueAtTime(vol, quando);
+        g.gain.exponentialRampToValueAtTime(0.0001, quando + 0.4);
+        o.connect(g); g.connect(mestre);
+        o.start(quando); o.stop(quando + 0.45);
         musicaNos.push(o);
-      });
+      }
+      // Tema de vitoria (escala in): sobe, encontra, resolve calmo
+      const NOTA = { D4: 293.66, E4: 329.63, F4: 349.23, A4: 440, C5: 523.25, D5: 587.33, F5: 698.46, A3: 220, D3: 146.83 };
+      const tema = ['D4','F4','A4','C5','D5','C5','A4','F4','A4','C5','D5','F5','D5','C5','A4','F4','E4','D4'];
+      tema.forEach((n, i) => koto(NOTA[n], t0 + i * 0.78, 0.5));
+      flauta(NOTA.A4, t0 + 0.3, 3.4, 0.2);
+      flauta(NOTA.D5, t0 + 4.2, 3.6, 0.2);
+      flauta(NOTA.C5, t0 + 8.4, 3.4, 0.19);
+      flauta(NOTA.A4, t0 + 11.8, 2.6, 0.18);
+      taiko(t0 + 0.1, 0.6); taiko(t0 + 3.2, 0.45); taiko(t0 + 6.4, 0.55);
+      taiko(t0 + 9.6, 0.45); taiko(t0 + 12.6, 0.6);
     } catch (e) {}
   }
 
