@@ -11,13 +11,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z20';
+import { saidaAudio } from './audio.js?v=20261221z21';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z20', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z20', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z21', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z21', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z20', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z21', import.meta.url).href;
 const DURACAO = 41;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -335,6 +335,55 @@ export function createCutscene(scene, player, camera, onFim) {
     a.orientado = true;
   }
 
+  // Geometria real do barco.glb: 6 m de comprimento (z local -3..3,
+  // proa em -3), 1,5 m de largura, borda a ~0,64 m na proa e piso
+  // interno a ~0,09 m; no cenario ele fica a y=0,28 girado -0,3 rad.
+  // Todas as posicoes da praia sao calculadas nas coordenadas locais
+  // do barco para ninguem atravessar o casco: guarda alem da proa,
+  // mulher no centro interno e descida por cima da proa.
+  const BARCO_YAW = -0.3;
+  function pontoBarco(lx, lz, barcoZ) {
+    const c = Math.cos(BARCO_YAW);
+    const s = Math.sin(BARCO_YAW);
+    return [-14 + lx * c + lz * s, barcoZ - lx * s + lz * c];
+  }
+  function olharPara(a, x, z) {
+    const p = a.grupo.position;
+    a.grupo.rotation.y = Math.atan2(x - p.x, z - p.z) + (a.offsetYaw || 0);
+    a.orientado = true;
+  }
+  // Bracos estendidos para a frente, depois do mixer: o guarda
+  // segurando a proa ao puxar e amparando a descida; ela alcancando
+  // a mao dele ao descer. Sinais medidos nos modelos (maos a ~0,5 m
+  // a frente do corpo e a ~1,05 m de altura, na borda da proa).
+  function poseBarco() {
+    if (guarda) {
+      if (!guarda.bracosBarco) {
+        guarda.bracosBarco = {};
+        guarda.modelo.traverse((o) => {
+          if (!o.isBone) return;
+          if (/leftarm$/i.test(o.name)) guarda.bracosBarco.esq = o;
+          else if (/rightarm$/i.test(o.name)) guarda.bracosBarco.dir = o;
+        });
+      }
+      if (guarda.bracosBarco.esq) guarda.bracosBarco.esq.rotateY(-1.15);
+      if (guarda.bracosBarco.dir) guarda.bracosBarco.dir.rotateY(1.15);
+    }
+    if (mulher && t > 6) {
+      if (!mulher.bracosBarco) {
+        mulher.bracosBarco = {};
+        mulher.modelo.traverse((o) => {
+          if (!o.isBone) return;
+          if (/leftarm$/i.test(o.name)) mulher.bracosBarco.esq = o;
+          else if (/rightarm$/i.test(o.name)) mulher.bracosBarco.dir = o;
+        });
+      }
+      const alcance = suave(trecho(t, 6, 6.8));
+      if (mulher.bracosBarco.dir) mulher.bracosBarco.dir.rotateY(1.0 * alcance);
+      if (mulher.bracosBarco.esq) mulher.bracosBarco.esq.rotateY(-0.55 * alcance);
+    }
+  }
+
   // Folhas da porta da casa de onde o samurai sai (door-l/door-r do
   // modelo da casa, expostas pelo world.js). abertura 0=fechada,
   // 1=aberta para fora, girando nas dobradicas do centro.
@@ -433,7 +482,7 @@ export function createCutscene(scene, player, camera, onFim) {
     // caíram, mesmo se a cena foi pulada. Nao contam para os blocos
     // de progressao (nao sao inimigos do sistema) e nao revivem no
     // restart: sao parte da historia daquele ponto da vila.
-    const corpos = [[ninjas[0], -13.7, -16.3], [ninjas[1], -11.3, -16.5]];
+    const corpos = [[ninjas[0], -13.11, -15.93], [ninjas[1], -11.96, -15.82]];
     for (const [n, x, z] of corpos) {
       if (!n) continue;
       pos(n, x, z, -12.8, -14.5, true); // corpo caido: orientacao final direta
@@ -456,8 +505,8 @@ export function createCutscene(scene, player, camera, onFim) {
   btnPular.addEventListener('click', terminar);
 
   // Linha do tempo (41 s):
-  //  0-5     praia: guarda puxa o barco para a areia, ela dentro
-  //  5-8     guarda ajuda ela a descer do barco
+  //  0-4.2   praia: guarda puxa o barco pela proa, ela dentro
+  //  4.2-8   ela anda ate a proa e desce por cima da borda, com ajuda
   //  8-12.5  os dois avancam da praia ate a entrada da vila
   //  12.5-16.5 rua da vila (corte de camera), andando entre as casas
   //  16.5-21.5 ninjas encurralam, guarda protege e cai, ela grita
@@ -487,65 +536,107 @@ export function createCutscene(scene, player, camera, onFim) {
     const barco = window.__barcoCena;
 
     if (t < 8) {
-      // 1. Praia: o guarda puxa o barco e ajuda ela a descer.
-      // Barco em x=-14 (em frente a rua da vila), proa para a areia.
+      // 1. Praia: o guarda puxa o barco pela proa e ajuda ela a
+      // descer por cima da proa. Posicoes nas coordenadas locais do
+      // barco (pontoBarco): proa em lz=-3, borda a 0,92 m do chao,
+      // piso interno a 0,37 m. Ninguem atravessa o casco.
       legenda.textContent = 'Vila do chefe... entardecer.';
-      const puxada = trecho(t, 0, 5); // linear: barco e guarda juntos
+      const puxada = trecho(t, 0, 4.2); // linear: barco e guarda juntos
       const barcoZ = mistura(13.4, 10.4, puxada);
       if (barco) barco.position.set(-14, 0.28, barcoZ);
       if (guarda) {
         guarda.grupo.visible = true;
-        guarda.grupo.rotation.x = 0;
-        if (t < 5) {
-          // Na frente do barco, andando de costas e puxando:
-          // olha para o barco, nao para onde anda.
-          pos(guarda, -14, barcoZ - 3.4, -14, barcoZ + 5, true);
+        if (t < 6.8) {
+          // Alem da proa (lz=-3,42; corpo fora do casco, maos
+          // alcancando a borda), andando de costas e olhando para
+          // o barco; parado segurando a proa depois que ele encalha.
+          const [gx, gz] = pontoBarco(0, -3.42, barcoZ);
+          pos(guarda, gx, gz, -14, barcoZ, true);
+          olharPara(guarda, -14, barcoZ);
+          guarda.grupo.rotation.x = t < 4.2 ? -0.1 : 0; // inclinado puxando
           andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
         } else {
-          // Solta o barco, vem para o lado e estende a mao p/ ela
-          const vem = trecho(t, 5, 6.2);
-          pos(guarda, mistura(-14, -12.3, vem), mistura(7, 9.3, vem), -13.4, 10.4);
+          // Afasta para o lado da proa, fora do casco, amparando a
+          // descida dela sem ficar no caminho do pouso.
+          const vem = suave(trecho(t, 6.8, 7.7));
+          const [gx, gz] = pontoBarco(mistura(0, 0.95, vem), mistura(-3.42, -4.18, vem), barcoZ);
+          pos(guarda, gx, gz, -13, 7);
+          const [mx, mz] = pontoBarco(-0.18, -4.22, barcoZ);
+          olharPara(guarda, mx, mz);
+          guarda.grupo.rotation.x = 0;
           andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
         }
       }
       if (m) {
         m.grupo.visible = true;
-        if (t < 5.8) {
-          // Dentro do barco, em pe, segurando o equilibrio
-          pos(m, -14, barcoZ + 0.6, -14, -10);
-          m.grupo.position.y = m.grupoY + 0.5; // piso do barco
+        // Trajetoria dela em coordenadas do barco: centro interno
+        // (lx~-0,15, longe do mastro deitado em lx~0,36), piso a
+        // 0,37 m, sobe no banco/proa a 0,80 m e desce por cima da
+        // borda da proa (0,92 m) com arco, pousando na areia alem
+        // do casco (lz=-4,22).
+        let lx; let lz; let pesY;
+        if (t < 4.2) {
+          lx = -0.15; lz = 0.55; pesY = 0.37; // em pe dentro, equilibrando
+          const [mx, mz] = pontoBarco(lx, lz, barcoZ);
+          pos(m, mx, mz, -14, barcoZ - 10, true);
+          const [px, pz] = pontoBarco(0, -3, barcoZ);
+          olharPara(m, px, pz);
           tocar(m, 'idle');
+        } else if (t < 6) {
+          const v = trecho(t, 4.2, 6); // anda pelo piso ate perto da proa
+          lx = mistura(-0.15, -0.12, v); lz = mistura(0.55, -1.5, v); pesY = 0.37;
+          const [mx, mz] = pontoBarco(lx, lz, barcoZ);
+          pos(m, mx, mz, mx, mz - 5);
+          if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
+          else tocar(m, 'idle');
+        } else if (t < 6.8) {
+          const v = suave(trecho(t, 6, 6.8)); // sobe no banco da proa
+          lx = mistura(-0.12, 0, v); lz = mistura(-1.5, -2.5, v);
+          // pes sobem antes do banco (topo a 0,78 m a partir de lz=-2,16)
+          pesY = mistura(0.37, 0.8, suave(clamp01((-lz - 1.85) / 0.35)));
+          const [mx, mz] = pontoBarco(lx, lz, barcoZ);
+          pos(m, mx, mz, mx, mz - 5);
+          if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
+          else tocar(m, 'idle');
         } else {
-          // Desce com a ajuda dele: do barco para a areia
-          const desce = suave(trecho(t, 5.8, 7.6));
-          pos(m, mistura(-14, -12.9, desce), mistura(11, 8.7, desce), -12.9, -10);
-          m.grupo.position.y = m.grupoY + 0.5 * (1 - desce);
+          const v = suave(trecho(t, 6.8, 8)); // por cima da borda, p/ areia
+          lx = mistura(0, -0.18, v); lz = mistura(-2.5, -4.22, v);
+          // sobe a 1,02 m para passar a borda da proa (0,92 m) e so
+          // depois desce para a areia, ja alem do casco
+          pesY = v < 0.3
+            ? mistura(0.8, 1.02, suave(v / 0.3))
+            : mistura(1.02, 0, suave((v - 0.3) / 0.7));
+          const [mx, mz] = pontoBarco(lx, lz, barcoZ);
+          pos(m, mx, mz, mx, mz - 5);
           if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
           else tocar(m, 'idle');
         }
+        m.grupo.position.y = m.grupoY + pesY;
       }
+      poseBarco();
       const cv = suave(trecho(t, 0, 8));
-      camera.position.set(mistura(-8, -7, cv), 3.0, mistura(19, 17.5, cv));
-      camera.lookAt(-13.8, 1.1, mistura(11, 9.2, cv));
+      camera.position.set(mistura(-3.5, -4.5, cv), 3.1, mistura(17, 14.5, cv));
+      camera.lookAt(-13.1, 1.0, mistura(11, 8.6, cv));
     } else if (t < 12.5) {
-      // 2. Os dois avancam juntos da praia para a vila
+      // 2. Os dois avancam juntos da praia para a vila, ja alem da
+      // proa do barco encalhado (sem cruzar o casco).
       legenda.textContent = '';
       const v = trecho(t, 8, 12.5); // linear: passos casados
       if (m) {
         m.grupo.visible = true;
-        pos(m, mistura(-12.9, -12, v), mistura(8.7, -2, v), -12, -30);
+        pos(m, mistura(-12.92, -12, v), mistura(6.36, -2, v), -12, -30);
         if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
         else tocar(m, 'idle');
       }
       if (guarda) {
         guarda.grupo.visible = true;
         guarda.grupo.rotation.x = 0;
-        pos(guarda, mistura(-12.3, -10.6, v), mistura(9.3, -2, v), -10.6, -30);
+        pos(guarda, mistura(-11.86, -10.6, v), mistura(6.69, -2, v), -10.6, -30);
         andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
       }
       const cv = suave(v);
-      camera.position.set(mistura(-5.5, -4.5, cv), 3.2, mistura(17.5, 7, cv));
-      camera.lookAt(-11.5, 1.2, mistura(8, -4, cv));
+      camera.position.set(mistura(-5.5, -4.5, cv), 3.2, mistura(14, 7, cv));
+      camera.lookAt(-11.5, 1.2, mistura(6, -4, cv));
     } else if (t < 16.5) {
       // 3. Rua da vila: ela caminha entre as casas, guarda ao lado
       legenda.textContent = '';
@@ -664,16 +755,18 @@ export function createCutscene(scene, player, camera, onFim) {
         poseRapto(suave(trecho(t, 21.8, 22.6)));
       }
       // Os dois ninjas entram no meio, entre o samurai e ela, para
-      // impedir o resgate: barreira perto dele, e ali recebem os golpes
+      // impedir o resgate: barreira a ~1,5 m dele, dentro do alcance
+      // real da katana (braco + lamina ~1,6 m), sem encostar nele,
+      // e ali recebem os golpes do combo
       const barreira = trecho(t, 22, 25); // linear: passos casados
       if (n1) {
-        pos(n1, mistura(GUARDA_CAI[0] - 0.55, -13.7, barreira), mistura(GUARDA_CAI[1] - 0.95, -16.3, barreira), sx, sz);
+        pos(n1, mistura(GUARDA_CAI[0] - 0.55, -13.11, barreira), mistura(GUARDA_CAI[1] - 0.95, -15.93, barreira), sx, sz);
         // entra andando na frente do samurai; parado so depois de chegar
         if (t < 25) andar(n1, dt, 'walk', VEL_NINJA);
         else tocar(n1, t < 26.7 ? 'idle' : 'death');
       }
       if (n2) {
-        pos(n2, mistura(-9.8, -11.3, barreira), mistura(-20.5, -16.5, barreira), sx, sz);
+        pos(n2, mistura(-9.8, -11.96, barreira), mistura(-20.5, -15.82, barreira), sx, sz);
         if (t < 25) andar(n2, dt, 'walk', VEL_NINJA);
         else if (t < 26.3) tocar(n2, 'idle');
         else tocar(n2, t < 28.9 ? 'attack' : 'death');
