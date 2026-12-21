@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js?v=20261221z26';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z26';
-import { saidaAudio } from './audio.js?v=20261221z26';
+import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js?v=20261221z27';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z27';
+import { saidaAudio } from './audio.js?v=20261221z27';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z26', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z27', import.meta.url).href;
 let ninjaTemplate = null;
 let ninjaClips = {};
 const ninjaWaiters = [];
@@ -16,7 +16,7 @@ new GLTFLoader().load(NINJA_URL, (gltf) => { window.dispatchEvent(new Event('mod
   for (const fn of ninjaWaiters.splice(0)) fn();
 }, undefined, (e) => console.error('Falha ao carregar ninja:', e));
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z26', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z27', import.meta.url).href;
 let roninTemplate = null;
 let roninClips = {};
 const roninWaiters = [];
@@ -47,6 +47,22 @@ function attachNinjaModel(enemy, template = ninjaTemplate, clips = ninjaClips, m
   model.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = true;
+      if (enemy.kind === 'ronin') {
+        // Armadura preta de verdade (o kit vem marrom escuro)
+    const cores = o.geometry?.attributes?.color;
+    if (cores && !o.geometry.userData.preto) {
+      o.geometry.userData.preto = true;
+      for (let i = 0; i < cores.count; i++) {
+        const r = cores.getX(i), g = cores.getY(i), b = cores.getZ(i);
+        const pele = r > 0.55 && r > g && g > b;
+        if (!pele) {
+          const lum = (0.3 * r + 0.59 * g + 0.11 * b) * 0.32;
+          cores.setXYZ(i, lum, lum, lum * 1.12);
+        }
+      }
+      cores.needsUpdate = true;
+    }
+      }
       o.material = o.material.clone();
       if (o.material.map) { o.material.emissiveMap = o.material.map; o.material.emissive.setHex(0x333333); }
       mats.push(o.material);
@@ -137,9 +153,9 @@ const KIND_STATS = {
     windup: 2.2, // ronin trava e telegrafa antes do golpe
     invulnDuration: 1.05,
     vulnerableOnlyInCooldown: true,
-    scale: 1.22,
-    boxSize: [1.14, 2.12, 1.14],
-    atkSize: [1.65, 1.5, 1.45]
+    scale: 1.06, // mesmo tamanho do samurai, nem maior nem menor
+    boxSize: [1.0, 1.86, 1.0],
+    atkSize: [1.45, 1.32, 1.28]
   }
 };
 

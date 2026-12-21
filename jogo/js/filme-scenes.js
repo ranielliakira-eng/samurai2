@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z26';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z26';
+import { saidaAudio } from './audio.js?v=20261221z27';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z27';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z26', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z26', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z27', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z27', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -94,7 +94,25 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     const clips = {};
     for (const clip of gltf.animations) clips[clip.name] = clip;
     roninAtor = ator(gltf.scene, clips);
-    roninAtor.modelo.scale.setScalar(1.0);
+    roninAtor.modelo.scale.setScalar(1.06); // mesmo tamanho do samurai
+    roninAtor.modelo.traverse((o) => {
+      if (o.isMesh) {
+        // Armadura preta de verdade (o kit vem marrom escuro)
+    const cores = o.geometry?.attributes?.color;
+    if (cores && !o.geometry.userData.preto) {
+      o.geometry.userData.preto = true;
+      for (let i = 0; i < cores.count; i++) {
+        const r = cores.getX(i), g = cores.getY(i), b = cores.getZ(i);
+        const pele = r > 0.55 && r > g && g > b;
+        if (!pele) {
+          const lum = (0.3 * r + 0.59 * g + 0.11 * b) * 0.32;
+          cores.setXYZ(i, lum, lum, lum * 1.12);
+        }
+      }
+      cores.needsUpdate = true;
+    }
+      }
+    });
     scene.add(roninAtor.grupo);
     roninPronto = true;
   }, undefined, () => { roninPronto = true; });
@@ -433,7 +451,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     const queda = [-2, -163]; // onde o cavalo e derrubado, dentro dos muros
     const chegada = Math.max(2, dist2(xInicio, zInicio, queda[0], queda[1]) / 6.5);
     dados = { lane, zInicio, xInicio, queda, chegada };
-    duracao = chegada + 8.6;
+    duracao = chegada + 8.8;
     horseMount.state.mounted = true;
     alocar(3);
   }
@@ -463,27 +481,30 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
         ? [mistura(xInicio, lane, suave(v / 0.55)), mistura(zInicio, -156, v / 0.55)]
         : [mistura(lane, qx, (v - 0.55) / 0.45), mistura(-156, qz, (v - 0.55) / 0.45)];
       samuraiEm(via[0], 1.86, via[1], 0, -1, true, true);
-    } else if (t < chegada + 1.5) {
-      // Ninjas atacam: o cavalo tomba de lado e o samurai salta fora
-      const v = suave(trecho(t, chegada + 0.3, chegada + 1.5));
-      horseMount.state.mounted = false;
-      horseMount.state.caido = true;
+    } else if (t < chegada + 1.7) {
+      // O ninja golpeia (chegada+0,1) e a lamina encosta em
+      // ~chegada+0,55: so entao o cavalo tomba e o samurai salta
+      const v = suave(trecho(t, chegada + 0.55, chegada + 1.7));
+      if (t >= chegada + 0.55) {
+        horseMount.state.mounted = false;
+        horseMount.state.caido = true;
+      }
       horseMount.mesh.position.set(qx, 0.1 * v, qz);
       horseMount.mesh.rotation.order = 'YXZ';
       horseMount.mesh.rotation.y = Math.PI / 2; // de frente para o castelo
       horseMount.mesh.rotation.x = 1.35 * v; // tomba de lado
       samuraiEm(mistura(qx, pe[0], v), mistura(1.86, 0.9, v) + Math.sin(v * Math.PI) * 0.3,
-        mistura(qz, pe[1], v), 0, -1, false, false);
-      if (t >= chegada + 0.4) umaVez('queda', () => { legenda.textContent = 'O cavalo!'; });
-    } else if (t < chegada + 5.4) {
+        mistura(qz, pe[1], v), 0, -1, false, v <= 0);
+      if (t >= chegada + 0.6) umaVez('queda', () => { legenda.textContent = 'O cavalo!'; });
+    } else if (t < chegada + 5.6) {
       samuraiEm(pe[0], 0.9, pe[1], 0, -1, false, false);
       const golpes = [0.5, 1.2, 2.2, 2.9];
       golpes.forEach((g, i) => {
-        if (t >= chegada + 1.5 + g) umaVez('golpe' + i, () => player.requestAttack(false));
+        if (t >= chegada + 1.7 + g) umaVez('golpe' + i, () => player.requestAttack(false));
       });
     } else {
       // Sozinho a pe, segue em direcao ao segundo portao
-      const v = trecho(t, chegada + 5.4, duracao);
+      const v = trecho(t, chegada + 5.6, duracao);
       samuraiEm(mistura(pe[0], 3.5, v), 0.9, mistura(pe[1], -168, v), 2.6, -6.6, true, false);
       legenda.textContent = '';
     }
@@ -496,22 +517,22 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       n.grupo.visible = true;
       if (i < 2) {
         const [bx, bz] = alvos[i];
-        if (t < chegada + 1.5) {
-          const v = trecho(t, Math.max(0, chegada - 1.2), chegada + 1.5);
+        if (t < chegada + 1.7) {
+          const v = trecho(t, Math.max(0, chegada - 1.2), chegada + 1.7);
           pos(n, mistura(origens[i][0], bx, v), mistura(origens[i][1], bz, v), pe[0], pe[1]);
           andar(n, dtAtual, 'walk', VEL_NINJA);
         } else {
           pos(n, bx, bz, pe[0], pe[1]);
-          if (i === 0) tocar(n, t < chegada + 3.4 ? 'attack' : 'death');
-          else tocar(n, t < chegada + 5.0 ? 'attack' : 'death');
+          if (i === 0) tocar(n, t < chegada + 3.6 ? 'attack' : 'death');
+          else tocar(n, t < chegada + 5.2 ? 'attack' : 'death');
         }
-      } else if (t < chegada + 0.8) {
-        const v = trecho(t, Math.max(0, chegada - 1.2), chegada + 0.8);
+      } else if (t < chegada + 1.0) {
+        const v = trecho(t, Math.max(0, chegada - 1.2), chegada + 0.1);
         pos(n, mistura(origens[2][0], qx + 2.2, v), mistura(origens[2][1], qz - 0.6, v), qx, qz);
         andar(n, dtAtual, 'walk', VEL_NINJA);
-        if (v >= 1) tocar(n, 'attack'); // golpe que derruba o cavalo
+        if (v >= 1) tocar(n, 'attack'); // golpe: lamina encosta em ~chegada+0,55
       } else {
-        const v = trecho(t, chegada + 0.8, duracao);
+        const v = trecho(t, chegada + 1.0, duracao);
         pos(n, mistura(qx + 2.2, 22, v), mistura(qz - 0.6, -172, v), 30, -172);
         andar(n, dtAtual, 'walk', VEL_NINJA);
       }
