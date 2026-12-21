@@ -6,9 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261221p';
+import { attachKatanaToRightHand } from './katana.js?v=20261221q';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221p', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221q', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221q', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -39,7 +40,18 @@ export function createRoninScene(scene, camera, onFim) {
     scene.add(ronin);
     mixer = new THREE.AnimationMixer(modelo);
     for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
-    pronto = true;
+    // Passos com o walk dos ninjas (mesmo esqueleto Mixamo, ossos com
+    // os mesmos nomes): troca o clipe walk do ronin pelo do ninja,
+    // na mesma velocidade usada nos ninjas do jogo (timeScale 1.4).
+    new GLTFLoader().load(NINJA_URL, (ninjaGltf) => {
+      const walkNinja = ninjaGltf.animations.find((c) => c.name === 'walk');
+      if (walkNinja) {
+        actions.walk = mixer.clipAction(walkNinja);
+        actions.walk.setLoop(THREE.LoopRepeat, Infinity);
+        actions.walk.timeScale = 1.4;
+      }
+      pronto = true;
+    }, undefined, () => { pronto = true; });
   }, undefined, () => { pronto = true; });
 
   function tocar(nome, fade = 0.2) {
@@ -161,7 +173,9 @@ export function createRoninScene(scene, camera, onFim) {
     mixer.update(dt);
     // Ronin diante do castelo (mulher ao fundo em x=3, z=-204),
     // da uns passos para frente, em direcao a camera
-    const passos = suave(trecho(t, 0.8, 3.2));
+    // Velocidade constante casando com o ritmo dos passos do walk
+    // (3,8 m em 2,4 s), sem acelerar/frear deslizando os pes.
+    const passos = trecho(t, 0.8, 3.2);
     const rz = mistura(-203, -199.2, passos);
     ronin.position.set(0, 0.9, rz);
     ronin.rotation.y = 0; // olhando para a camera (+z)
