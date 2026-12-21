@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z32';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z32';
+import { WORLD_BOUNDS } from './world.js?v=20261221z33';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z33';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z32', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z33', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -483,8 +483,8 @@ export function createPlayerSystem(scene) {
     if (katanaNode && rightHandBone && state.hp > 0 && !isAttacking) {
       const frente = new THREE.Vector3(state.facingX || 0, 0, state.facingZ || -1).normalize();
       const direita = new THREE.Vector3(-frente.z, 0, frente.x);
-      const desejada = direita.multiplyScalar(0.72)
-        .add(new THREE.Vector3(0, 0.85, 0)).addScaledVector(frente, 0.28).normalize();
+      const desejada = direita.multiplyScalar(0.38)
+        .add(new THREE.Vector3(0, 1.05, 0)).addScaledVector(frente, 0.12).normalize();
       for (let k = 0; k < 3; k++) {
         katanaNode.updateWorldMatrix(true, false);
         const baseK = katanaNode.localToWorld(new THREE.Vector3(0, 0, 0));
