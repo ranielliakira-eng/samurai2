@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z30';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z30';
+import { WORLD_BOUNDS } from './world.js?v=20261221z31';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z31';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z30', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z31', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -56,6 +56,8 @@ export function createPlayerSystem(scene) {
   let slashTrailMat = null;
   let slashTrail = null;
   let rightHandBone = null;
+  let katanaNode = null;
+  let katanaFixQ = null; // correcao da lamina aplicada no quadro anterior
   let rightArmBone = null;
   let spineBone = null;
   let hipsBone = null;
@@ -119,6 +121,7 @@ export function createPlayerSystem(scene) {
     // Katana no código, presa ao osso da mão direita. O tamanho é detectado
     // pelo rig (modelo novo em metros, antigo em cm). A bainha já vem no modelo.
     const swordNode = attachKatanaToRightHand(model);
+    katanaNode = swordNode;
     rightHandBone = findRightHandBone(model);
     model.traverse((o) => {
       if (!o.isBone) return;
@@ -340,6 +343,13 @@ export function createPlayerSystem(scene) {
   let spinBaseSpineQ = null;
   function updatePose(dt, isMoving, isMounted) {
     if (mixer) mixer.update(dt);
+    // Desfaz a correcao da katana do quadro anterior (clipes sem
+    // trilha da mao, como o montado, nao reescrevem o osso e a
+    // correcao acumularia girando a lamina sem parar).
+    if (katanaFixQ && rightHandBone) {
+      rightHandBone.quaternion.premultiply(katanaFixQ.clone().invert());
+      katanaFixQ = null;
+    }
     // Combo a pe sem root motion: trava o avanco do quadril na base do
     // idle durante o golpe e a janela do combo (inclui o fade de volta,
     // que era quando ele escorregava para a posicao inicial)
@@ -463,6 +473,33 @@ export function createPlayerSystem(scene) {
       spinBaseSpineQ = null;
     }
     const isAttacking = state.attackTime > 0;
+    // Katana sempre ao lado do corpo, sem entrar no tronco/pescoco:
+    // fora de ataque, gira a mao no mundo ate a lamina apontar
+    // para cima + direita + frente (medido quadro a quadro nos
+    // clipes idle/walk/Run/montado/pulo: distancia minima da
+    // lamina ao tronco sobe de ~0,03-0,41 m para ~0,45-0,51 m).
+    // Durante os golpes a lamina ja passa longe da cabeca
+    // (ponta a >=0,38 m) e o arco do combo fica como gravado.
+    if (katanaNode && rightHandBone && state.hp > 0 && !isAttacking) {
+      const frente = new THREE.Vector3(state.facingX || 0, 0, state.facingZ || -1).normalize();
+      const direita = new THREE.Vector3(-frente.z, 0, frente.x);
+      const desejada = direita.multiplyScalar(0.72)
+        .add(new THREE.Vector3(0, 0.85, 0)).addScaledVector(frente, 0.28).normalize();
+      for (let k = 0; k < 3; k++) {
+        katanaNode.updateWorldMatrix(true, false);
+        const baseK = katanaNode.localToWorld(new THREE.Vector3(0, 0, 0));
+        const ponta = katanaNode.localToWorld(new THREE.Vector3(0, 0.78, 0));
+        const dir = ponta.sub(baseK).normalize();
+        if (dir.angleTo(desejada) < 0.02) break;
+        const q = new THREE.Quaternion().setFromUnitVectors(dir, desejada);
+        const paiQ = new THREE.Quaternion();
+        rightHandBone.parent.updateWorldMatrix(true, false);
+        rightHandBone.parent.getWorldQuaternion(paiQ);
+        const local = paiQ.clone().invert().multiply(q).multiply(paiQ);
+        rightHandBone.quaternion.premultiply(local);
+        katanaFixQ = katanaFixQ ? local.clone().multiply(katanaFixQ) : local;
+      }
+    }
     if (slashTrailMat) {
       const progress = isAttacking ? 1 - Math.max(0, state.attackTime / (state.mountedSpin ? state.mountedAttackDuration : ATTACK_DURATION)) : 0;
       slashTrailMat.opacity = isAttacking
