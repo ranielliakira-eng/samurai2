@@ -10,18 +10,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z19';
+import { saidaAudio } from './audio.js?v=20261221z22';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z19', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z19', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z19', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z22', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z22', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z22', import.meta.url).href;
 // Pai: campones japones medieval aprovado (assets/pai.glb, rig
 // Mixamo, Idle/Walk/Run). Se o arquivo ainda nao estiver no repo,
 // cai para o modelo atual (ninja recolorido) sem quebrar a cena.
-const PAI_URL = new URL('../../assets/pai.glb?v=20261221z19', import.meta.url).href;
+const PAI_URL = new URL('../../assets/pai.glb?v=20261221z22', import.meta.url).href;
 // Guardas: ashigaru aprovado (assets/guarda.glb, rig Mixamo,
 // Idle/Walk/Run), com fallback para os ninjas azuis atuais.
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z19', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z22', import.meta.url).href;
 const DURACAO = 14.8;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -94,7 +94,10 @@ export function createFinalScene(scene, camera, onFim) {
     // Mesmo tamanho do ronin do jogo (grupo em escala 1,22) e sem
     // corte de frustum: o clipe death desloca o quadril ~1,45 m da
     // origem, entao a esfera de corte do bind pose escondia o corpo.
-    modelo.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    modelo.traverse((o) => {
+      if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
+      if (o.name === 'attach-belt-mesh') o.visible = false; // sem espadas da cintura duplicadas
+    });
     roninProp = new THREE.Group();
     roninProp.scale.setScalar(1.22);
     roninProp.add(modelo);
@@ -164,7 +167,7 @@ export function createFinalScene(scene, camera, onFim) {
   // Filha diante do castelo; pai e segurancas do lado de fora do
   // portao da segunda fileira de muros, prontos para entrar por ele.
   Promise.all([
-    ator(MULHER_URL, 'Idle', [FILHA_INI[0], 0, FILHA_INI[1]], 1.0, 0, null),
+    ator(MULHER_URL, 'Idle', [FILHA_INI[0], 0, FILHA_INI[1]], 0.9, 0, null),
     // Pai campones: origem no chao, ~1,70 m de corpo (1,86 com o
     // chapeu), escala 1,02; fallback: ninja recolorido atual
     ator(PAI_URL, 'Run', [PAI_INI[0], 0, PAI_INI[1]], 1.02, 0, null,
@@ -196,7 +199,7 @@ export function createFinalScene(scene, camera, onFim) {
       const a = filha.userData.actions;
       filha.userData.animada = !!(a && (a.Run || a.Walk));
       if (filha.userData.animada) {
-        filha.children[0].scale.setScalar(1.0); // modelo ja tem 1,58 m: proporcional ao pai (1,84 m) e ao samurai (1,86 m)
+        filha.children[0].scale.setScalar(0.9); // kit tem ~1,77 m; 0,90 deixa ~1,59 m, proporcional ao pai e ao samurai
         filha.position.y = 0;
       }
     }
@@ -311,7 +314,7 @@ export function createFinalScene(scene, camera, onFim) {
     // direto porque iniciar() rodava antes do load terminar).
     if (!roninProp || !enc) return;
     const yaw = 0.6;
-    const off = [1.44 * 1.22, -0.21 * 1.22]; // quadril no espaco do prop
+    const off = [1.50 * 1.22, -0.14 * 1.22]; // centro do corpo no fim do death do kit
     const rx = off[0] * Math.cos(yaw) + off[1] * Math.sin(yaw);
     const rz = -off[0] * Math.sin(yaw) + off[1] * Math.cos(yaw);
     roninProp.position.set(enc.ronin[0] - rx, 0.9 * 1.22, enc.ronin[1] - rz);

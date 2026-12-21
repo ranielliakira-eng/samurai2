@@ -6,11 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z19';
-import { saidaAudio } from './audio.js?v=20261221z19';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z22';
+import { saidaAudio } from './audio.js?v=20261221z22';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z19', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z19', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z22', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -33,7 +32,11 @@ export function createRoninScene(scene, camera, onFim) {
     modelo.rotation.y = Math.PI / 2; // mesmo ajuste dos inimigos
     modelo.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     try {
-      attachKatanaToRightHand(modelo, { scale: 100, position: new THREE.Vector3(0, 10, 0), rotation: new THREE.Euler(-Math.PI / 2 + 0.1, 0, 0) });
+      // Ronin do kit: katana na mao, lamina no eixo +Y da mao
+      attachKatanaToRightHand(modelo, {
+        scale: 1, position: new THREE.Vector3(-0.08, 0, 0),
+        rotation: new THREE.Euler(0, -Math.PI / 2, 0),
+      });
     } catch (e) {}
     ronin = new THREE.Group();
     ronin.add(modelo);
@@ -41,19 +44,14 @@ export function createRoninScene(scene, camera, onFim) {
     scene.add(ronin);
     mixer = new THREE.AnimationMixer(modelo);
     for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
-    // Passos com o walk dos ninjas (mesmo esqueleto Mixamo, ossos com
-    // os mesmos nomes): troca o clipe walk do ronin pelo do ninja.
+    // Walk proprio do ronin do kit (ereto, sem o agachado do ninja).
     // timeScale 0.83 casa o ritmo dos passos com o deslocamento da
     // cena (2,7 m em 2,4 s = 1,12 m/s), sem deslizar os pes.
-    new GLTFLoader().load(NINJA_URL, (ninjaGltf) => {
-      const walkNinja = ninjaGltf.animations.find((c) => c.name === 'walk');
-      if (walkNinja) {
-        actions.walk = mixer.clipAction(walkNinja);
-        actions.walk.setLoop(THREE.LoopRepeat, Infinity);
-        actions.walk.timeScale = 0.83;
-      }
-      pronto = true;
-    }, undefined, () => { pronto = true; });
+    if (actions.walk) {
+      actions.walk.setLoop(THREE.LoopRepeat, Infinity);
+      actions.walk.timeScale = 0.83;
+    }
+    pronto = true;
   }, undefined, () => { pronto = true; });
 
   function tocar(nome, fade = 0.2) {

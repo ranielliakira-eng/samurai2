@@ -11,13 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z21';
+import { saidaAudio } from './audio.js?v=20261221z22';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z22';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z21', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z21', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z22', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z22', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z21', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z22', import.meta.url).href;
 const DURACAO = 41;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -92,10 +93,10 @@ export function createCutscene(scene, player, camera, onFim) {
     const clips = {};
     for (const clip of gltf.animations) clips[clip.name] = clip;
     mulherAnimada = !!(clips.Walk || clips.walk);
-    // Modelo novo (kimono azul): origem no chão, clipes Idle/Walk/Run.
-    // Modelo antigo estático: sem clipes; ela fica parada nas poses
-    // (nunca desliza como estátua) até ele subir a nova.
-    mulher = ator(gltf.scene, clips, mulherAnimada ? 1.0 : 0.9, 0);
+    // Mulher do kit: origem no chao, clipes Idle/Walk/Run, ~1,77 m
+    // em escala 1; escala 0,90 deixa ~1,59 m, proporcional ao pai
+    // e ao samurai. Modelo antigo estatico: sem clipes, parada.
+    mulher = ator(gltf.scene, clips, mulherAnimada ? 0.9 : 0.9, 0);
     mulher.grupoY = mulherAnimada ? 0 : 0.95; // nova: origem no chao; antiga: origem no centro
     mulher.grupo.visible = false;
     scene.add(mulher.grupo);
@@ -108,6 +109,11 @@ export function createCutscene(scene, player, camera, onFim) {
     for (let i = 0; i < 3; i++) {
       const n = ator(gltf.scene, clips, 1.02, -0.9);
       n.modelo.rotation.y = Math.PI / 2; // mesmo ajuste dos inimigos do jogo
+      // Ninja do kit sem espada no modelo: katana de codigo na mao
+      attachKatanaToRightHand(n.modelo, {
+        scale: 0.92, position: new THREE.Vector3(-0.08, 0, 0),
+        rotation: new THREE.Euler(0, -Math.PI / 2, 0),
+      });
       // Com o modelo girado, o grupo olha +X com yaw 0 (convencao dos
       // inimigos); sem este desconto o ninja anda de lado, caranguejo.
       n.offsetYaw = -Math.PI / 2;
@@ -714,8 +720,11 @@ export function createCutscene(scene, player, camera, onFim) {
       // Ela grita quando o guarda cai
       if (t >= 20) umaVez('grito1', () => { legenda.textContent = '— Tasukete!'; somGrito(1, 0.5); });
       if (t > 21.2) legenda.textContent = '';
-      camera.position.set(-5.5, 3.4, -9);
-      camera.lookAt(-12, 1.3, -19);
+      // Camera de luta mais perto (~8 m), padrao das cenas de luta
+      // do filme: mostra a acao do corte sem cortar os atores em
+      // retrato e sem atravessar as casas da vila.
+      camera.position.set(-8.5, 2.9, -10.5);
+      camera.lookAt(-12, 1.2, -19.8);
     } else if (t < 31.5) {
       // 5. O samurai sai de uma das casas e corre para ajudar
       legenda.textContent = '';
@@ -775,7 +784,9 @@ export function createCutscene(scene, player, camera, onFim) {
         // vem do cerco, agarra o braco dela e fica NA FRENTE dela
         // (mais fundo, rumo ao castelo), puxando, atras da barreira
         pos(n3, mistura(-12, -11.65, puxao), mistura(-22.5, -20.05, puxao), -11.65, -80);
-        if (t < 23.5) andar(n3, dt, 'walk', VEL_NINJA);
+        // Clipe grab do ninja do kit: correndo com o braco para tras
+        // segurando ela (pose montada sobre o Run, nao e do Mixamo)
+        if (t < 23.5) andar(n3, dt, 'grab', 3.33);
         else tocar(n3, 'idle');
         // virado de meio lado para ela, segurando o braco
         n3.grupo.rotation.y += 0.55 * suave(trecho(t, 22.2, 23.2));
@@ -787,8 +798,11 @@ export function createCutscene(scene, player, camera, onFim) {
       // Camera: primeiro enquadra a casa de onde ele sai, depois
       // acompanha a corrida e pousa no enquadramento da luta.
       const cv = suave(trecho(t, 23.2, 26.2));
-      camera.position.set(mistura(-11, -4.5, cv), mistura(3.4, 3.8, cv), mistura(2.5, -7, cv));
-      camera.lookAt(mistura(-21, -12, cv), 1.3, mistura(-6.5, -17, cv));
+      // Fecha para ~8 m da acao (antes ~13 m) nos golpes (padrao das cenas de
+      // luta do filme), com os dois ninjas, ela e o guarda caido
+      // ainda no quadro em retrato.
+      camera.position.set(mistura(-11, -10, cv), mistura(3.4, 2.5, cv), mistura(2.5, -9, cv));
+      camera.lookAt(mistura(-21, -12.4, cv), 1.2, mistura(-6.5, -16.8, cv));
     } else if (t < 37.5) {
       // 6. O terceiro ninja foge com ela para o castelo
       const v = trecho(t, 31.5, 37.5);
@@ -796,7 +810,7 @@ export function createCutscene(scene, player, camera, onFim) {
       if (n3) {
         // Na frente, puxando ela pelo braco rumo ao castelo
         pos(n3, -11.65, -20.05 - fuga, -11.65, -80);
-        andar(n3, dt, 'walk', VEL_NINJA);
+        andar(n3, dt, 'grab', 3.33); // fuga a 3,33 m/s com o clipe grab
         n3.grupo.rotation.y += 0.55; // meio virado para ela
       }
       if (m) {
@@ -819,7 +833,7 @@ export function createCutscene(scene, player, camera, onFim) {
       umaVez('grito2', () => { legenda.textContent = '— Tasukete...!'; somGrito(1.15, 0.28); });
       if (t > 34) legenda.textContent = '';
       const cv = suave(trecho(t, 31.5, 37.5));
-      camera.position.set(mistura(-4.5, -6, cv), mistura(3.8, 6, cv), mistura(-7, -12, cv));
+      camera.position.set(mistura(-10, -6, cv), mistura(2.5, 6, cv), mistura(-9, -12, cv));
       camera.lookAt(-11, 1.3, mistura(-20, -55, cv));
     } else {
       // 7. A promessa: câmera sobe, castelo ao fundo, escurece

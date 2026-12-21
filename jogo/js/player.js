@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z19';
+import { WORLD_BOUNDS } from './world.js?v=20261221z22';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z22';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z19', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z22', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -80,8 +80,12 @@ export function createPlayerSystem(scene) {
         for (const mat of mats) {
           if (mat && mat.isMeshStandardMaterial && !armorRedMats.includes(mat)) {
             armorRedMats.push(mat);
-            // Clareia a textura no cenario claro do jogo
-            mat.emissiveMap = mat.map; mat.emissive.setHex(0x888888); mat.roughness = 0.85; mat.metalness = 0.05;
+            // Clareia a textura no cenario claro do jogo. Modelo do
+            // kit nao tem textura (cores de vertice): sem emissive,
+            // senao um cinza chapado lava as cores do bonequinho.
+            if (mat.map) { mat.emissiveMap = mat.map; mat.emissive.setHex(0x888888); }
+            else mat.emissive.setHex(0x000000);
+            mat.roughness = 0.85; mat.metalness = 0.05;
           }
         }
       }
@@ -297,11 +301,15 @@ export function createPlayerSystem(scene) {
     return isMoving;
   }
 
-  const wristBend = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -0.4));
+  // Eixos locais do kit sao outros: dobra equivalente a antiga (0,0,-0.4)
+  // convertida pela rotacao constante entre os frames da mao.
+  const wristBend = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.036, 0.367, -0.149));
   const wristBendInv = wristBend.clone().invert();
   let wristBent = false;
   // Braco direito levantado montado, pronto para desferir o golpe
-  const armRaise = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.35, 0, -0.85));
+  // Idem: braco levantado montado equivalente ao antigo (-1.35,0,-0.85)
+  // nos eixos locais do kit (conferido em render de lado no cavalo).
+  const armRaise = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.838, 0.165, -1.424));
   const armRaiseInv = armRaise.clone().invert();
   let armRaised = false;
   let idleTime = 0;

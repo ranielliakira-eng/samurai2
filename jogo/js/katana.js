@@ -142,7 +142,7 @@ export function findRightHandBone(root) {
 // porque os eixos do osso dependem do export do Mixamo.
 export function attachKatanaToRightHand(root, {
   position = null, // padrao: desce do pulso para o centro da palma
-  rotation = new THREE.Euler(0, 0, -Math.PI / 2), // lamina no eixo -Z do osso, perpendicular ao antebraco
+  rotation = null,
   scale = null,
 } = {}) {
   const hand = findRightHandBone(root);
@@ -152,9 +152,22 @@ export function attachKatanaToRightHand(root, {
   // a katana nao ficar 100x maior nem 100x menor.
   const emCm = hand.position.length() > 2;
   const fator = emCm ? 100 : 1;
+  // Modelos do kit (samurai/ronin/ninja): osso RightHand sem prefixo,
+  // antebraco no eixo -X local (posicao x ~ -0,22). A lamina do samurai
+  // acompanha o eixo +Z da mao (medido nas poses idle/golpe/montado,
+  // equivalente ao eixo da katana no modelo antigo); ronin e ninja
+  // passam a rotacao propria na chamada.
+  const kit = hand.position.x < -0.1;
+  // O samurai/ronin do kit ja traz espadas na cintura (attach-belt):
+  // esconde essa malha para nao duplicar com a katana na mao.
+  root.traverse((o) => { if (o.name === 'attach-belt-mesh') o.visible = false; });
   const katana = createKatana();
-  katana.position.copy(position || new THREE.Vector3(0, 0.14 * fator, 0));
-  katana.rotation.copy(rotation);
+  katana.position.copy(position || (kit
+    ? new THREE.Vector3(-0.10, 0, 0)
+    : new THREE.Vector3(0, 0.14 * fator, 0)));
+  katana.rotation.copy(rotation || (kit
+    ? new THREE.Euler(Math.PI / 2, 0, 0)
+    : new THREE.Euler(0, 0, -Math.PI / 2)));
   katana.scale.setScalar(scale ?? fator);
   hand.add(katana);
   return katana;

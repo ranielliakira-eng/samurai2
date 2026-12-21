@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js';
+import { WORLD_BOUNDS } from './world.js?v=20261221z22';
 
 export function createHorseMount(scene) {
   const horseBodyMat = new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.78 });
@@ -109,16 +109,16 @@ export function createHorseMount(scene) {
   const horseActions = {};
   let horseCurrent = null;
   let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0;
-  new GLTFLoader().load(new URL('../../assets/cavalo.glb', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261221z22', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
     model.rotation.y = Math.PI / 2; // modelo olha +Z, grupo anda +X
-    model.scale.setScalar(0.92);
+    model.scale.setScalar(0.98); // cavalo selado do kit: ~1,93 m, sela a ~1,56 m
     model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     horseGroup.add(model);
     horseMixer = new THREE.AnimationMixer(model);
     for (const clip of gltf.animations) horseActions[clip.name] = horseMixer.clipAction(clip);
-    if (horseActions.idle_loop) { horseActions.idle_loop.play(); horseCurrent = 'idle_loop'; }
+    if (horseActions.Idle) { horseActions.Idle.play(); horseCurrent = 'Idle'; }
   }, undefined, (e) => console.error('Falha ao carregar cavalo:', e));
 
   function playHorse(name) {
@@ -154,7 +154,7 @@ export function createHorseMount(scene) {
       if (!canMount(playerMesh)) return 'too_far';
       state.mounted = true;
       setHorseFacing(playerState.facingX, playerState.facingZ);
-      playerMesh.position.set(horseGroup.position.x, 1.92, horseGroup.position.z);
+      playerMesh.position.set(horseGroup.position.x, 1.86, horseGroup.position.z);
       playerState.vy = 0;
       playerState.grounded = true;
       return 'mounted';
@@ -229,7 +229,7 @@ const nowMs = performance.now();
     if (animFrame) horseLastAnim = nowMs;
     if (horseMixer && animFrame) horseMixer.update(animDt);
     if (!state.mounted) {
-      playHorse('idle_loop');
+      playHorse('Idle');
       animateLivingMotion(false);
       return;
     }
@@ -238,9 +238,9 @@ if (animFrame) {
       horsePrevX = playerMesh.position.x; horsePrevZ = playerMesh.position.z;
       if (horseSpeed > 0.8) horseMoving = true;
       else if (horseSpeed < 0.25) horseMoving = false;
-      playHorse(horseMoving ? 'canter_loop' : 'idle_loop');
+      playHorse(horseMoving ? 'Run' : 'Idle'); // galope do kit = Run
     }
-    if (horseActions.canter_loop) horseActions.canter_loop.timeScale = 1.1;
+    if (horseActions.Run) horseActions.Run.timeScale = 1.25; // casa com a velocidade montado
 
     const moveLen = Math.hypot(playerState.facingX, playerState.facingZ);
     if (moveLen > 0.05) {
@@ -250,10 +250,10 @@ if (animFrame) {
     const bob = horseMixer ? 0 : animateLivingMotion(isMoving); // sem tremer: galope ja tem balanco
     // Samurai sentado mais para tras e para baixo, na sela
     horseGroup.position.set(
-      playerMesh.position.x + state.facingX * 0.28, bob,
-      playerMesh.position.z + state.facingZ * 0.28
+      playerMesh.position.x + state.facingX * 0.12, bob,
+      playerMesh.position.z + state.facingZ * 0.12
     );
-    playerMesh.position.y = 1.92 + bob;
+    playerMesh.position.y = 1.86 + bob; // quadril sentado sobre a sela do kit
   }
 
   function resetMount(playerMesh, playerState) {

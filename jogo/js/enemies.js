@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261222d';
-import { saidaAudio } from './audio.js?v=20261221z19';
+import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js?v=20261221z22';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z22';
+import { saidaAudio } from './audio.js?v=20261221z22';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
-const NINJA_URL = new URL('../../assets/ninja.glb', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z22', import.meta.url).href;
 let ninjaTemplate = null;
 let ninjaClips = {};
 const ninjaWaiters = [];
@@ -16,7 +16,7 @@ new GLTFLoader().load(NINJA_URL, (gltf) => { window.dispatchEvent(new Event('mod
   for (const fn of ninjaWaiters.splice(0)) fn();
 }, undefined, (e) => console.error('Falha ao carregar ninja:', e));
 
-const RONIN_URL = new URL('../../assets/ronin.glb', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z22', import.meta.url).href;
 let roninTemplate = null;
 let roninClips = {};
 const roninWaiters = [];
@@ -53,7 +53,14 @@ function attachNinjaModel(enemy, template = ninjaTemplate, clips = ninjaClips, m
     }
   });
   enemy.mesh.add(model);
-  if (enemy.kind === 'ronin') attachKatanaToRightHand(model, { scale: 100, position: new THREE.Vector3(0, 10, 0), rotation: new THREE.Euler(-Math.PI / 2 + 0.1, 0, 0) });
+  // Kit: katana na mao direita (lamina no eixo +Y da mao do
+  // ronin/ninja, medido nas poses idle/ataque). O ninja do kit nao
+  // traz espada no modelo, entao ele tambem recebe a de codigo.
+  attachKatanaToRightHand(model, {
+    scale: enemy.kind === 'ronin' ? 1 : 0.92,
+    position: new THREE.Vector3(-0.08, 0, 0),
+    rotation: new THREE.Euler(0, -Math.PI / 2, 0),
+  });
   enemy.ninjaMats = mats;
   enemy.mixer = new THREE.AnimationMixer(model);
   enemy.actions = {};
@@ -772,8 +779,10 @@ export function createEnemySystem(scene) {
       if (enemy.ninjaMats) {
         const hex = enemy.hitFlash > 0 ? 0x8a6d00
           : enemy.ai === 'windup' ? 0x5a2a00
-          : enemy.ai === 'attack' ? 0x5a0000 : 0x333333;
-        for (const m of enemy.ninjaMats) m.emissive.setHex(hex);
+          : enemy.ai === 'attack' ? 0x5a0000 : null;
+        // Kit sem textura: base sem emissive (cinza chapado lavava
+        // as cores); so os flashes de estado acendem.
+        for (const m of enemy.ninjaMats) m.emissive.setHex(hex ?? (m.map ? 0x333333 : 0x000000));
       }
       if (enemy.hitFlash > 0) {
         enemy.mat.color.setHex(0xfde047);
