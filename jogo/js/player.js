@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z35';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z35';
+import { WORLD_BOUNDS } from './world.js?v=20261221z36';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z36';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z35', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z36', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -479,20 +479,22 @@ export function createPlayerSystem(scene) {
     }
     const isAttacking = state.attackTime > 0;
     // Katana sempre ao lado do corpo, sem entrar no tronco/pescoco:
-    // fora de ataque, gira a mao no mundo ate a lamina apontar
-    // para cima + direita + frente (medido quadro a quadro nos
-    // clipes idle/walk/Run/montado/pulo: distancia minima da
-    // lamina ao tronco sobe de ~0,03-0,41 m para ~0,45-0,51 m).
+    // fora de ataque, gira a mao no mundo ate a lamina ficar na
+    // guarda de cada estado (ver desejada abaixo).
     // Durante os golpes a lamina ja passa longe da cabeca
     // (ponta a >=0,38 m) e o arco do combo fica como gravado.
     if (katanaNode && rightHandBone && state.hp > 0 && !isAttacking) {
       const frente = new THREE.Vector3(state.facingX || 0, 0, state.facingZ || -1).normalize();
       const direita = new THREE.Vector3(-frente.z, 0, frente.x);
       // Alternativa escolhida (orientacao do Ranielli): braco aberto
-      // para o lado, afastando a mao do corpo; correndo/montado a
-      // lamina aponta para baixo e para tras, como quem corre com a
-      // espada na mao; parado, lamina para cima ao lado do corpo.
-      // Assim ela nao cruza o torso em nenhuma pose fora dos golpes.
+      // para o lado, afastando a mao do corpo; correndo a lamina
+      // fica em guarda diagonal para tras e para cima (apontando
+      // para o chao ficou estranho, ele pediu para corrigir);
+      // montado, guarda diagonal para frente e para cima, pronta
+      // para o golpe; parado, lamina para cima ao lado do corpo.
+      // Medido nos clipes: 39 graus acima da horizontal correndo,
+      // distancia minima ao tronco ~0,48-0,56 m a pe e ~0,21 m
+      // montado (a mao montada ja fica perto do tronco).
       if (rightArmBone) {
         const qMundo = new THREE.Quaternion().setFromAxisAngle(frente, -0.42);
         const paiQ = new THREE.Quaternion();
@@ -501,9 +503,12 @@ export function createPlayerSystem(scene) {
         armFixQ = paiQ.clone().invert().multiply(qMundo).multiply(paiQ);
         rightArmBone.quaternion.premultiply(armFixQ);
       }
-      const desejada = (isMoving || isMounted)
-        ? direita.multiplyScalar(0.62).add(new THREE.Vector3(0, -0.52, 0))
-            .addScaledVector(frente, -0.82).normalize()
+      const desejada = isMounted
+        ? direita.multiplyScalar(0.65).add(new THREE.Vector3(0, 0.65, 0))
+            .addScaledVector(frente, 0.45).normalize()
+        : isMoving
+        ? direita.multiplyScalar(0.55).add(new THREE.Vector3(0, 0.62, 0))
+            .addScaledVector(frente, -0.55).normalize()
         : direita.multiplyScalar(0.38).add(new THREE.Vector3(0, 1.05, 0))
             .addScaledVector(frente, 0.12).normalize();
       for (let k = 0; k < 3; k++) {
