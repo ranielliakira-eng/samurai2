@@ -11,13 +11,16 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z14', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z14', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z14', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z15', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z15', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z15', import.meta.url).href;
 // Pai: campones japones medieval aprovado (assets/pai.glb, rig
 // Mixamo, Idle/Walk/Run). Se o arquivo ainda nao estiver no repo,
 // cai para o modelo atual (ninja recolorido) sem quebrar a cena.
-const PAI_URL = new URL('../../assets/pai.glb?v=20261221z14', import.meta.url).href;
+const PAI_URL = new URL('../../assets/pai.glb?v=20261221z15', import.meta.url).href;
+// Guardas: ashigaru aprovado (assets/guarda.glb, rig Mixamo,
+// Idle/Walk/Run), com fallback para os ninjas azuis atuais.
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z15', import.meta.url).href;
 const DURACAO = 14.8;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -75,7 +78,8 @@ export function createFinalScene(scene, camera, onFim) {
   let filha = null;
   let pai = null;
   let guardas = [];
-  let paiDesconto = -Math.PI / 2; // campones: 0; ninja recolorido: -PI/2
+  let paiDesconto = -Math.PI / 2; // modelo novo: 0; ninja recolorido: -PI/2
+  let guardaDesconto = -Math.PI / 2;
   let chegou = false;
   let contexto = { samurai: { x: -12.0, z: -190.0 }, ronin: null };
   let roninProp = null;
@@ -135,19 +139,21 @@ export function createFinalScene(scene, camera, onFim) {
         // Filha: Run natural ~2,4 m/s; ela percorre ~8,7 m em 4,2 s
         // (2,1 m/s), entao o clipe roda um pouco mais devagar.
         if (actions.Run) actions.Run.timeScale = 1.25;
-        // Pai campones: corre ~24 m em 7,4 s (3,3 m/s)
+        // Pai campones: corre ~24 m em 7,4 s (3,3 m/s);
+        // guardas ashigaru: ~25 m em 7,4 s (3,4 m/s)
         if (url === PAI_URL && actions.Run) actions.Run.timeScale = 1.35;
+        if (url === GUARDA_URL && actions.Run) actions.Run.timeScale = 1.4;
         if (actions.Walk) actions.Walk.timeScale = 2.4;
         if (actions[clipNome]) actions[clipNome].play();
         caixa.userData.actions = actions;
-        caixa.userData.campones = url === PAI_URL;
+        caixa.userData.novoModelo = url === PAI_URL || url === GUARDA_URL;
         caixa.userData.ossosRev = [];
         modelo.traverse((o) => {
           if (o.isBone && /spine1|spine2|neck|head$/i.test(o.name)) caixa.userData.ossosRev.push(o);
         });
         resolve(caixa);
       }, undefined, () => {
-        // Sem pai.glb no repo ainda: usa o modelo atual do pai
+        // Sem pai.glb/guarda.glb no repo ainda: usa o modelo atual
         if (fallback) resolve(ator(...fallback));
         else resolve(null);
       });
@@ -162,8 +168,12 @@ export function createFinalScene(scene, camera, onFim) {
     // chapeu), escala 1,02; fallback: ninja recolorido atual
     ator(PAI_URL, 'Run', [PAI_INI[0], 0, PAI_INI[1]], 1.02, 0, null,
       [NINJA_URL, 'walk', [PAI_INI[0], 0.9, PAI_INI[1]], 1.08, Math.PI / 2, 0xb08954]),
-    ator(NINJA_URL, 'walk', [G1_INI[0], 0.9, G1_INI[1]], 1.02, Math.PI / 2, 0x44557a),
-    ator(NINJA_URL, 'walk', [G2_INI[0], 0.9, G2_INI[1]], 1.02, Math.PI / 2, 0x44557a),
+    // Guardas ashigaru: origem no chao, ~1,70 m de corpo (1,81
+    // com o chapeu), escala 1; fallback: ninjas azuis atuais
+    ator(GUARDA_URL, 'Run', [G1_INI[0], 0, G1_INI[1]], 1.0, 0, null,
+      [NINJA_URL, 'walk', [G1_INI[0], 0.9, G1_INI[1]], 1.02, Math.PI / 2, 0x44557a]),
+    ator(GUARDA_URL, 'Run', [G2_INI[0], 0, G2_INI[1]], 1.0, 0, null,
+      [NINJA_URL, 'walk', [G2_INI[0], 0.9, G2_INI[1]], 1.02, Math.PI / 2, 0x44557a]),
   ]).then(([f, p, g1, g2]) => {
     filha = f; pai = p; guardas = [g1, g2];
     // Ninja: modelo olha +Z com rotacao interna; a caixa do ninja
@@ -171,11 +181,12 @@ export function createFinalScene(scene, camera, onFim) {
     for (const caixa of grupo.children) {
       if (caixa !== filha) {
         // Campones ja tem origem no chao: nao desce 0,9
-        if (!caixa.userData.campones) caixa.children[0].position.y = -0.9;
+        if (!caixa.userData.novoModelo) caixa.children[0].position.y = -0.9;
         caixa.rotation.order = 'YXZ';
       }
     }
-    paiDesconto = pai && pai.userData.campones ? 0 : -Math.PI / 2;
+    paiDesconto = pai && pai.userData.novoModelo ? 0 : -Math.PI / 2;
+    guardaDesconto = guardas[0] && guardas[0].userData.novoModelo ? 0 : -Math.PI / 2;
     // Mulher nova (kimono azul): origem no chao, escala 1, clipes
     // Idle/Walk/Run. Antiga estatica: origem no centro, sem clipes;
     // nesse caso ela nao se move (nunca desliza como estatua).
@@ -312,7 +323,7 @@ export function createFinalScene(scene, camera, onFim) {
       const partida = [[pai, PAI_INI], [guardas[0], G1_INI], [guardas[1], G2_INI]];
       for (const [caixa, ini] of partida) {
         if (!caixa) continue;
-        caixa.position.set(ini[0], caixa.userData.campones ? 0 : 0.9, ini[1]);
+        caixa.position.set(ini[0], caixa.userData.novoModelo ? 0 : 0.9, ini[1]);
         caixa.rotation.x = 0;
         const a = caixa.userData.actions;
         const corre = a && (a.Run || a.walk);
@@ -401,9 +412,10 @@ export function createFinalScene(scene, camera, onFim) {
       caixa.position.set(p.x, y, p.z);
       caixa.rotation.y = p.yaw + descontoYaw;
     };
-    correrCaminho(pai, [PAI_INI, [8.0, -185.5], enc.paiFim], pai && pai.userData.campones ? 0 : 0.9, paiDesconto);
-    correrCaminho(guardas[0], [G1_INI, [7.2, -185.5], enc.g1Fim], 0.9, -Math.PI / 2);
-    correrCaminho(guardas[1], [G2_INI, [8.8, -185.5], enc.g2Fim], 0.9, -Math.PI / 2);
+    correrCaminho(pai, [PAI_INI, [8.0, -185.5], enc.paiFim], pai && pai.userData.novoModelo ? 0 : 0.9, paiDesconto);
+    const guardaY = guardas[0] && guardas[0].userData.novoModelo ? 0 : 0.9;
+    correrCaminho(guardas[0], [G1_INI, [7.2, -185.5], enc.g1Fim], guardaY, guardaDesconto);
+    correrCaminho(guardas[1], [G2_INI, [8.8, -185.5], enc.g2Fim], guardaY, guardaDesconto);
     const entradaFilha = trecho(t, FILHA_A, CORRIDA_B);
     if (filha && filha.userData.animada) {
       if (entradaFilha > 0 && entradaFilha < 1 && !filha.userData.correndo) {
@@ -451,8 +463,8 @@ export function createFinalScene(scene, camera, onFim) {
     };
     girarPara(filha, FILHA_MEIO, enc.filhaFim, 0);
     girarPara(pai, [8.0, -185.5], enc.paiFim, paiDesconto);
-    girarPara(guardas[0], [7.2, -185.5], enc.g1Fim, -Math.PI / 2);
-    girarPara(guardas[1], [8.8, -185.5], enc.g2Fim, -Math.PI / 2);
+    girarPara(guardas[0], [7.2, -185.5], enc.g1Fim, guardaDesconto);
+    girarPara(guardas[1], [8.8, -185.5], enc.g2Fim, guardaDesconto);
     // Correndo, tronco inclinado para frente. No agradecimento,
     // TODOS abaixam a cabeca/tronco juntos, sincronizados e bem
     // visivel: uma reverencia na fala do pai e outra na fala da
@@ -491,8 +503,8 @@ export function createFinalScene(scene, camera, onFim) {
       }
     };
     aplicarReverencia(pai, inclinacao, paiDesconto);
-    aplicarReverencia(guardas[0], inclinacao, -Math.PI / 2);
-    aplicarReverencia(guardas[1], inclinacao, -Math.PI / 2);
+    aplicarReverencia(guardas[0], inclinacao, guardaDesconto);
+    aplicarReverencia(guardas[1], inclinacao, guardaDesconto);
     aplicarReverencia(filha, 0, 0);
     if (t >= 8.3 && fase === 0) {
       fase = 1;
