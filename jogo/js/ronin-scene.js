@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z28';
-import { saidaAudio } from './audio.js?v=20261221z28';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z29';
+import { saidaAudio } from './audio.js?v=20261221z29';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z28', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z29', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -84,6 +84,11 @@ export function createRoninScene(scene, camera, onFim) {
   legenda.style.cssText = 'position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:95;' +
     'background:rgba(0,0,0,.6);color:#fff;padding:12px 24px;border-radius:12px;' +
     'font-family:sans-serif;font-size:21px;text-align:center;display:none;max-width:88vw';
+  // Caixa de dialogo so aparece com texto: sem fala, sem caixa.
+  const mostrarLegenda = (texto) => {
+    legenda.textContent = texto || '';
+    legenda.style.display = legenda.textContent.trim() ? 'block' : 'none';
+  };
   const btnPular = document.createElement('button');
   btnPular.textContent = 'Pular ⏭';
   btnPular.style.cssText = 'position:fixed;right:16px;top:16px;z-index:96;background:rgba(0,0,0,.55);' +
@@ -207,8 +212,8 @@ export function createRoninScene(scene, camera, onFim) {
     tocar(passos > 0 && passos < 1 ? 'walk' : 'idle');
     if (t >= 2.2 && !falou) {
       falou = true;
-      legenda.textContent = '— ' + FALA;
-      legenda.style.display = 'block';
+      mostrarLegenda('— ' + FALA);
+      legenda.style.display = legenda.textContent.trim() ? 'block' : 'none';
     }
     // Camera do lado do portao do segundo muro, recuada e a
     // direita do santuario do castelo (x=2,8, z=-193): a linha de
