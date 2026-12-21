@@ -311,7 +311,7 @@ export function mapaUnico(scene) {
   });
 }
 export function mulherNoCastelo(scene) {
-  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261221z19', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261221z20', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     const mulher = gltf.scene; mulher.scale.setScalar(1.0); mulher.position.set(3, 0, -204); // 1,58 m, origem no chao mulher.rotation.y = 0;
     scene.add(mulher); window.__mulherCastelo = mulher;
     // Pose natural parada (Idle, bracos abaixados) em vez de T-pose,
@@ -370,6 +370,8 @@ export function cenarioPraia(scene) {
   new GLTFLoader().load(new URL('../../assets/casa-praia.glb?v=20261222d', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const [x, z, rot] of [[-22, -8, 0.2], [-2, -8, -0.1], [18, -8, 0.15], [38, -8, -0.15]]) {
       const c = g.scene.clone(); c.scale.setScalar(0.9); c.position.set(x, 0, z); c.rotation.y = rot; scene.add(c); window.__colisores = window.__colisores || []; window.__colisores.push([x, z, 2.2]);
+      // Casa de onde o samurai sai na abertura: folhas da porta p/ cena abrir
+      if (x === -22 && z === -8) window.__portasCasa = [c.getObjectByName('door-l'), c.getObjectByName('door-r')];
     }
   });
 }

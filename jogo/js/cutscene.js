@@ -11,13 +11,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z19';
+import { saidaAudio } from './audio.js?v=20261221z20';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z19', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z19', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z20', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z20', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z19', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z20', import.meta.url).href;
 const DURACAO = 41;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -335,6 +335,49 @@ export function createCutscene(scene, player, camera, onFim) {
     a.orientado = true;
   }
 
+  // Folhas da porta da casa de onde o samurai sai (door-l/door-r do
+  // modelo da casa, expostas pelo world.js). abertura 0=fechada,
+  // 1=aberta para fora, girando nas dobradicas do centro.
+  function portasCasa(abertura) {
+    const portas = window.__portasCasa;
+    if (!portas) return;
+    if (portas[0]) portas[0].rotation.y = abertura * 1.85;
+    if (portas[1]) portas[1].rotation.y = -abertura * 1.85;
+  }
+
+  // Pose de rapto, aplicada depois do mixer a cada quadro: o ninja
+  // na frente puxando pelo braco, ela inclinada para tras resistindo,
+  // braco esticado para ele, outro braço se debatendo e cabeca virada
+  // para tras, para o samurai. intensidade 0..1.
+  function poseRapto(intensidade) {
+    if (!mulher || intensidade <= 0) return;
+    if (!mulher.ossosRapto) {
+      mulher.ossosRapto = {};
+      mulher.modelo.traverse((o) => {
+        if (!o.isBone) return;
+        if (/rightarm$/i.test(o.name)) mulher.ossosRapto.bracoPuxado = o;
+        else if (/leftarm$/i.test(o.name)) mulher.ossosRapto.bracoLivre = o;
+        else if (/head$/i.test(o.name)) mulher.ossosRapto.cabeca = o;
+        else if (/spine1$/i.test(o.name)) mulher.ossosRapto.coluna = o;
+      });
+    }
+    const { bracoPuxado, bracoLivre, cabeca, coluna } = mulher.ossosRapto;
+    if (bracoPuxado) bracoPuxado.rotateY(1.05 * intensidade); // mao para a frente, puxada
+    if (bracoLivre) bracoLivre.rotateY(0.75 * intensidade); // se debatendo para o lado
+    if (cabeca) cabeca.rotateY(-0.95 * intensidade); // olhando para tras
+    if (coluna) coluna.rotateX(-0.22 * intensidade); // tronco resistindo
+    // corpo inclinado para tras, contra a direcao da fuga, balancando
+    mulher.grupo.rotation.order = 'YXZ';
+    mulher.grupo.rotation.x = -0.16 * intensidade;
+    mulher.grupo.rotation.z = Math.sin(t * 6.5) * 0.055 * intensidade;
+    const n3 = ninjas[2];
+    if (n3) {
+      if (!n3.ossoBraco) n3.modelo.traverse((o) => { if (o.isBone && /leftarm$/i.test(o.name)) n3.ossoBraco = o; });
+      const bracoNinja = n3.ossoBraco;
+      if (bracoNinja) bracoNinja.rotateX(0.95 * intensidade); // braco esticado para tras, segurando ela
+    }
+  }
+
   function iniciar() {
     ativa = true;
     cenaTerminada = false;
@@ -364,6 +407,8 @@ export function createCutscene(scene, player, camera, onFim) {
     // Barco comeca na beira da agua; o guarda puxa para a areia.
     const barco = window.__barcoCena;
     if (barco) { barco.position.set(-14, 0.28, 13.4); barco.rotation.y = -0.3; }
+    portasCasa(0); // porta da casa fechada ate ele sair
+    if (mulher) { mulher.grupo.rotation.x = 0; mulher.grupo.rotation.z = 0; }
   }
 
   function terminar() {
@@ -379,7 +424,8 @@ export function createCutscene(scene, player, camera, onFim) {
       if (el) el.style.visibility = '';
     }
     cenaTerminada = true;
-    if (mulher) mulher.grupo.visible = false;
+    portasCasa(0);
+    if (mulher) { mulher.grupo.visible = false; mulher.grupo.rotation.x = 0; mulher.grupo.rotation.z = 0; }
     if (ninjas[2]) ninjas[2].grupo.visible = false;
     // O guarda derrubado tambem fica caido na vila, como os ninjas
     deixarGuardaCaido();
@@ -596,7 +642,9 @@ export function createCutscene(scene, player, camera, onFim) {
         sz = mistura(-4.6, -14.5, corrida);
         olharX = 8.4; olharZ = -9.9;
       }
-      player.mesh.visible = true;
+      // A porta da casa abre para ele sair e fecha atras dele
+      portasCasa(suave(trecho(t, 21.35, 22.05)) * (1 - suave(trecho(t, 23.0, 23.8))));
+      player.mesh.visible = t >= 21.55; // aparece na porta aberta
       samuraiAndando = corrida < 1;
       // ritmo dos passos casado com a velocidade da corrida da cena
       if (player.setWalkTimeScale) {
@@ -606,12 +654,14 @@ export function createCutscene(scene, player, camera, onFim) {
       // correndo, olha para onde anda; ao chegar, vira para a moca
       if (samuraiAndando) player.setFacing(olharX, olharZ, dt);
       else player.setFacing(-12 - sx, -19 - sz, dt);
-      // O terceiro agarra ela e puxa para tras da barreira, andando
+      // O terceiro agarra ela pelo braco e arrasta para tras da
+      // barreira: ele na frente puxando, ela atras resistindo
       const puxao = trecho(t, 21.5, 23.5);
       if (m) {
-        pos(m, mistura(-12, -12.4, puxao), mistura(-16.4, -19.2, puxao), -12.4, -30); // virada p/ onde anda
+        pos(m, mistura(-12, -12.35, puxao), mistura(-16.4, -19.15, puxao), -12.35, -30);
         if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
         else tocar(m, 'idle');
+        poseRapto(suave(trecho(t, 21.8, 22.6)));
       }
       // Os dois ninjas entram no meio, entre o samurai e ela, para
       // impedir o resgate: barreira perto dele, e ali recebem os golpes
@@ -629,10 +679,13 @@ export function createCutscene(scene, player, camera, onFim) {
         else tocar(n2, t < 28.9 ? 'attack' : 'death');
       }
       if (n3) {
-        // vem andando do cerco, agarra ela e fica colado atras da barreira
-        pos(n3, mistura(-12, -11.4, puxao), mistura(-22.5, -18.9, puxao), sx, sz);
+        // vem do cerco, agarra o braco dela e fica NA FRENTE dela
+        // (mais fundo, rumo ao castelo), puxando, atras da barreira
+        pos(n3, mistura(-12, -11.65, puxao), mistura(-22.5, -20.05, puxao), -11.65, -80);
         if (t < 23.5) andar(n3, dt, 'walk', VEL_NINJA);
         else tocar(n3, 'idle');
+        // virado de meio lado para ela, segurando o braco
+        n3.grupo.rotation.y += 0.55 * suave(trecho(t, 22.2, 23.2));
       }
       if (t >= 26.1) umaVez('golpe1', () => player.requestAttack(false));
       if (t >= 26.8) umaVez('golpe2', () => player.requestAttack(false));
@@ -647,12 +700,21 @@ export function createCutscene(scene, player, camera, onFim) {
       // 6. O terceiro ninja foge com ela para o castelo
       const v = trecho(t, 31.5, 37.5);
       const fuga = v * 20; // velocidade constante: passos nao deslizam
-      if (n3) { pos(n3, -11.4, -18.9 - fuga, -11.4, -80); andar(n3, dt, 'walk', VEL_NINJA); }
+      if (n3) {
+        // Na frente, puxando ela pelo braco rumo ao castelo
+        pos(n3, -11.65, -20.05 - fuga, -11.65, -80);
+        andar(n3, dt, 'walk', VEL_NINJA);
+        n3.grupo.rotation.y += 0.55; // meio virado para ela
+      }
       if (m) {
         if (mulherAnimada) {
-          // Sem clipe de carregar: ela corre ao lado, agarrada pelo braço
-          pos(m, -12.4, -19.4 - fuga, -12.4, -80);
-          andar(m, dt, 'run', VEL_MULHER_RUN);
+          // Arrastada atras dele: passos curtos e rapidos de walk
+          // (nao corrida livre ao lado), tropecando contra o puxao
+          const arrasto = Math.sin(t * 6.5) * 0.09;
+          pos(m, -12.35, -19.15 - fuga + arrasto, -12.35, -80);
+          m.grupo.position.y = m.grupoY + Math.abs(Math.sin(t * 6.5)) * 0.035;
+          andar(m, dt, 'walk', VEL_MULHER_WALK);
+          poseRapto(1);
         } else {
           m.grupo.visible = t < 32.5; // estática: some com o ninja, sem deslizar
         }
