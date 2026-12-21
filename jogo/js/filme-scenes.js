@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z30';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z30';
+import { saidaAudio } from './audio.js?v=20261221z31';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z31';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z30', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z30', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z31', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z31', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -325,9 +325,21 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     // Camera acompanha a corrida; na luta fica atras do samurai,
     // olhando ao longo do eixo da luta (ninjas e cavalo ao fundo),
     // perto (~8 m) sem cortar ninguem no retrato
-    if (t < corrida) {
-      const foco = [player.mesh.position.x, player.mesh.position.z];
-      cameraEm(foco[0] + 5.2, 2.7, foco[1] + 6.2, foco[0], 1.25, foco[1]);
+    if (t < corrida + 0.3) {
+      // Camera pelo lado OESTE da rua: pelo leste ela atravessava
+      // a casa em (-3,-18) e a casa tapava a acao. No fim da
+      // corrida ela emenda suave no enquadramento da luta.
+      const foco = t < corrida
+        ? [player.mesh.position.x, player.mesh.position.z] : luta;
+      const camCorrida = [foco[0] - 4.6, 3.2, foco[1] + 6.8];
+      const camLuta = [luta[0] - dir[0] * 6.4 + 1.5, 2.8, luta[1] - dir[1] * 6.4 + 1.4];
+      const emenda = suave(trecho(t, corrida - 0.7, corrida + 0.3));
+      cameraEm(
+        mistura(camCorrida[0], camLuta[0], emenda),
+        mistura(camCorrida[1], camLuta[1], emenda),
+        mistura(camCorrida[2], camLuta[2], emenda),
+        mistura(foco[0], luta[0] + dir[0] * 2.2, emenda), 1.25,
+        mistura(foco[1], luta[1] + dir[1] * 2.2, emenda));
     } else {
       cameraEm(luta[0] - dir[0] * 6.4 + 1.5, 2.8, luta[1] - dir[1] * 6.4 + 1.4,
         luta[0] + dir[0] * 2.2, 1.25, luta[1] + dir[1] * 2.2);
@@ -633,8 +645,8 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     } else {
       // Avanco e golpe final: o ronin cai
       const avanco = suave(trecho(t, 10.2, 10.6));
-      samuraiEm(mistura(frente[0] - 0.9, frente[0] + 0.05, avanco), 0.9,
-        mistura(frente[1] + 0.1, frente[1] - 0.7, avanco),
+      samuraiEm(mistura(frente[0] - 0.9, frente[0] - 0.15, avanco), 0.9,
+        mistura(frente[1] + 0.1, frente[1] - 0.15, avanco),
         ronin[0] - frente[0], ronin[1] - frente[1], false, false);
       if (r) {
         pos(r, ronin[0], ronin[1] - 0.5, frente[0], frente[1]);
@@ -656,7 +668,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
   }
   function fimLuta() {
     horseMount.state.mounted = false;
-    player.mesh.position.set(dados.frente[0] + 0.05, 0.9, dados.frente[1] - 0.7);
+    player.mesh.position.set(dados.frente[0] - 0.15, 0.9, dados.frente[1] - 0.15);
     player.setFacing(0.5, -1.4, 1);
     deixarCorpo(roninAtor, dados.ronin[0], dados.ronin[1] - 0.5, dados.frente[0], dados.frente[1]);
   }
