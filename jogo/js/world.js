@@ -311,7 +311,7 @@ export function mapaUnico(scene) {
   });
 }
 export function mulherNoCastelo(scene) {
-  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261221z18', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261221z19', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     const mulher = gltf.scene; mulher.scale.setScalar(1.0); mulher.position.set(3, 0, -204); // 1,58 m, origem no chao mulher.rotation.y = 0;
     scene.add(mulher); window.__mulherCastelo = mulher;
     // Pose natural parada (Idle, bracos abaixados) em vez de T-pose,
@@ -352,6 +352,9 @@ export function cenarioPraia(scene) {
   new GLTFLoader().load(new URL('../../assets/barco.glb?v=20261222d', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const [x, z, rot] of [[-38, 9, 0.4], [-14, 11, -0.3], [12, 9, 0.9], [34, 11, 0.2], [-2, 12, 1.4]]) {
       const b = g.scene.clone(); b.scale.setScalar(1.0); b.position.set(x, 0.28, z); b.rotation.y = rot; scene.add(b);
+      // O barco em frente a rua da vila e o da cena de abertura:
+      // o guarda puxa ele para a areia e ajuda a mulher a descer.
+      if (x === -14) window.__barcoCena = b;
     }
   });
   new GLTFLoader().load(new URL('../../assets/rede.glb?v=20261222d', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));

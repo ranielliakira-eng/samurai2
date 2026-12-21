@@ -1,22 +1,24 @@
-// Cena de abertura do samurai2 (~30 s, botão Pular).
-// Usa só elementos que já estão no jogo: a rua da vila, o samurai
-// (o próprio jogador), clones do ninja.glb, a mulher.glb e o guarda
-// ashigaru (assets/guarda.glb) que acompanha a filha e e derrubado
-// pelos ninjas no comeco do cerco.
+// Cena de abertura do filme samurai2 (~41 s, botão Pular), cenas 1 e 2
+// do roteiro: o guarda puxa o barco para a areia e ajuda a filha a
+// descer, os dois avancam da praia para a vila, os ninjas encurralam,
+// o guarda protege e cai, ela grita, e o samurai sai de uma das casas
+// da vila para ajudar. Usa só elementos que já estão no jogo: o barco
+// da praia, a rua da vila, o samurai (o próprio jogador), clones do
+// ninja.glb, a mulher.glb e o guarda ashigaru (assets/guarda.glb).
 // Ao terminar ou pular, chama onFim(): o jogo comeca no mesmo ponto
 // da luta e os dois ninjas derrubados e o guarda continuam caidos
 // no chao (atores da cena, fora do sistema de inimigos e dos blocos).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z18';
+import { saidaAudio } from './audio.js?v=20261221z19';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z18', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z18', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z19', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z19', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z18', import.meta.url).href;
-const DURACAO = 30;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z19', import.meta.url).href;
+const DURACAO = 41;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const trecho = (t, a, b) => clamp01((t - a) / (b - a));
@@ -266,28 +268,35 @@ export function createCutscene(scene, player, camera, onFim) {
         o.start(quando); o.stop(quando + 0.4);
         musicaNos.push(o);
       }
-      // 1. Vila em paz (0-5s): tema calmo de koto e flauta
+      // 1. Chegada de barco e caminho ate a vila (0-16.5s): tema
+      // calmo de koto e flauta, repetido com variacao
       const temaCalmo = ['A4', 'C5', 'D5', 'C5', 'A4', 'F4', 'E4', 'D4'];
       temaCalmo.forEach((n, i) => koto(NOTA[n], t0 + i * 0.62, 0.4));
       flauta(NOTA.A4, t0 + 0.3, 2.2, 0.16);
       flauta(NOTA.F4, t0 + 2.8, 2.0, 0.14);
-      // 2. Ninjas cercam (5-10s): tensão, drone grave e notas esparsas
-      flauta(NOTA.D3, t0 + 5, 4.8, 0.3);
-      koto(NOTA.F4, t0 + 5.4, 0.3); koto(NOTA.E4, t0 + 6.6, 0.3);
-      koto(NOTA.F4, t0 + 7.8, 0.35); taiko(t0 + 9.4, 0.5);
-      // 3. Luta (10-20s): taiko marcando e koto agitado
+      temaCalmo.forEach((n, i) => koto(NOTA[n], t0 + 5.2 + i * 0.68, 0.36));
+      flauta(NOTA.D5, t0 + 5.6, 2.4, 0.14);
+      flauta(NOTA.A4, t0 + 8.6, 2.2, 0.14);
+      temaCalmo.forEach((n, i) => koto(NOTA[n], t0 + 11 + i * 0.66, 0.34));
+      flauta(NOTA.F4, t0 + 11.4, 2.2, 0.13);
+      flauta(NOTA.E4, t0 + 14.2, 2.0, 0.13);
+      // 2. Ninjas cercam (16.5-21.5s): tensão, drone grave e notas esparsas
+      flauta(NOTA.D3, t0 + 16.5, 4.8, 0.3);
+      koto(NOTA.F4, t0 + 16.9, 0.3); koto(NOTA.E4, t0 + 18.1, 0.3);
+      koto(NOTA.F4, t0 + 19.3, 0.35); taiko(t0 + 20.9, 0.5);
+      // 3. Samurai sai da casa e luta (21.5-31.5s): taiko e koto agitado
       for (let i = 0; i < 10; i++) {
-        taiko(t0 + 10 + i, i % 2 ? 0.55 : 0.95);
-        if (i % 2 === 0) taiko(t0 + 10.5 + i, 0.4);
+        taiko(t0 + 21.5 + i, i % 2 ? 0.55 : 0.95);
+        if (i % 2 === 0) taiko(t0 + 22 + i, 0.4);
       }
       ['D4', 'F4', 'A4', 'C5', 'D5', 'C5', 'A4', 'F4', 'A4', 'D5'].forEach((n, i) =>
-        koto(NOTA[n], t0 + 10.25 + i * 0.95, 0.35));
-      // 4-5. Fuga e olhar para o castelo (20-30s): tema calmo triste, mais lento
+        koto(NOTA[n], t0 + 21.75 + i * 0.95, 0.35));
+      // 4-5. Fuga e olhar para o castelo (31.5-41s): tema calmo triste
       const temaTriste = ['D5', 'C5', 'A4', 'F4', 'E4', 'D4', 'A3', 'D4'];
-      temaTriste.forEach((n, i) => koto(NOTA[n], t0 + 20 + i * 1.15, 0.38));
-      flauta(NOTA.D5, t0 + 20.4, 3.0, 0.15);
-      flauta(NOTA.A4, t0 + 24.2, 3.4, 0.14);
-      flauta(NOTA.D4, t0 + 27.8, 2.2, 0.16);
+      temaTriste.forEach((n, i) => koto(NOTA[n], t0 + 31.5 + i * 1.15, 0.38));
+      flauta(NOTA.D5, t0 + 31.9, 3.0, 0.15);
+      flauta(NOTA.A4, t0 + 35.7, 3.4, 0.14);
+      flauta(NOTA.D4, t0 + 39.3, 1.7, 0.16);
       musicaTocando = true;
     } catch (e) {}
   }
@@ -346,13 +355,21 @@ export function createCutscene(scene, player, camera, onFim) {
       const el = document.querySelector(sel);
       if (el) el.style.visibility = 'hidden';
     }
-    player.mesh.position.set(-20, 0.9, 6); // samurai começa na praia
-    player.setFacing(0, -1, 1);
+    // Samurai escondido dentro da casa da praia (-22,-8); ele sai
+    // pela porta quando ela grita. Ate la, quem aparece e so a
+    // chegada de barco e a emboscada.
+    player.mesh.position.set(-22, 0.9, -8.6);
+    player.mesh.visible = false;
+    player.setFacing(0, 1, 1);
+    // Barco comeca na beira da agua; o guarda puxa para a areia.
+    const barco = window.__barcoCena;
+    if (barco) { barco.position.set(-14, 0.28, 13.4); barco.rotation.y = -0.3; }
   }
 
   function terminar() {
     if (!ativa) return;
     ativa = false;
+    player.mesh.visible = true; // volta a aparecer no gameplay
     pararMusica();
     legenda.style.display = 'none';
     btnPular.style.display = 'none';
@@ -392,7 +409,15 @@ export function createCutscene(scene, player, camera, onFim) {
   }
   btnPular.addEventListener('click', terminar);
 
-  // Rua da vila em x=-12; ela caminha de z=-6 até z=-18
+  // Linha do tempo (41 s):
+  //  0-5     praia: guarda puxa o barco para a areia, ela dentro
+  //  5-8     guarda ajuda ela a descer do barco
+  //  8-12.5  os dois avancam da praia ate a entrada da vila
+  //  12.5-16.5 rua da vila (corte de camera), andando entre as casas
+  //  16.5-21.5 ninjas encurralam, guarda protege e cai, ela grita
+  //  21.5-31.5 samurai sai da casa, corre e luta com dois ninjas
+  //  31.5-37.5 terceiro ninja foge com ela para o castelo
+  //  37.5-41 promessa: camera sobe, castelo ao fundo, escurece
   function update(dt) {
     if (!ativa) return;
     if (!prontos) {
@@ -413,36 +438,96 @@ export function createCutscene(scene, player, camera, onFim) {
     const m = mulher;
     const [n1, n2, n3] = ninjas;
     let samuraiAndando = false;
+    const barco = window.__barcoCena;
 
-    if (t < 5) {
-      // 1. A vila em paz: ela caminha entre as casas
+    if (t < 8) {
+      // 1. Praia: o guarda puxa o barco e ajuda ela a descer.
+      // Barco em x=-14 (em frente a rua da vila), proa para a areia.
       legenda.textContent = 'Vila do chefe... entardecer.';
-      const v = suave(trecho(t, 0, 5));
+      const puxada = trecho(t, 0, 5); // linear: barco e guarda juntos
+      const barcoZ = mistura(13.4, 10.4, puxada);
+      if (barco) barco.position.set(-14, 0.28, barcoZ);
+      if (guarda) {
+        guarda.grupo.visible = true;
+        guarda.grupo.rotation.x = 0;
+        if (t < 5) {
+          // Na frente do barco, andando de costas e puxando:
+          // olha para o barco, nao para onde anda.
+          pos(guarda, -14, barcoZ - 3.4, -14, barcoZ + 5, true);
+          andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
+        } else {
+          // Solta o barco, vem para o lado e estende a mao p/ ela
+          const vem = trecho(t, 5, 6.2);
+          pos(guarda, mistura(-14, -12.3, vem), mistura(7, 9.3, vem), -13.4, 10.4);
+          andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
+        }
+      }
+      if (m) {
+        m.grupo.visible = true;
+        if (t < 5.8) {
+          // Dentro do barco, em pe, segurando o equilibrio
+          pos(m, -14, barcoZ + 0.6, -14, -10);
+          m.grupo.position.y = m.grupoY + 0.5; // piso do barco
+          tocar(m, 'idle');
+        } else {
+          // Desce com a ajuda dele: do barco para a areia
+          const desce = suave(trecho(t, 5.8, 7.6));
+          pos(m, mistura(-14, -12.9, desce), mistura(11, 8.7, desce), -12.9, -10);
+          m.grupo.position.y = m.grupoY + 0.5 * (1 - desce);
+          if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
+          else tocar(m, 'idle');
+        }
+      }
+      const cv = suave(trecho(t, 0, 8));
+      camera.position.set(mistura(-8, -7, cv), 3.0, mistura(19, 17.5, cv));
+      camera.lookAt(-13.8, 1.1, mistura(11, 9.2, cv));
+    } else if (t < 12.5) {
+      // 2. Os dois avancam juntos da praia para a vila
+      legenda.textContent = '';
+      const v = trecho(t, 8, 12.5); // linear: passos casados
+      if (m) {
+        m.grupo.visible = true;
+        pos(m, mistura(-12.9, -12, v), mistura(8.7, -2, v), -12, -30);
+        if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
+        else tocar(m, 'idle');
+      }
+      if (guarda) {
+        guarda.grupo.visible = true;
+        guarda.grupo.rotation.x = 0;
+        pos(guarda, mistura(-12.3, -10.6, v), mistura(9.3, -2, v), -10.6, -30);
+        andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
+      }
+      const cv = suave(v);
+      camera.position.set(mistura(-5.5, -4.5, cv), 3.2, mistura(17.5, 7, cv));
+      camera.lookAt(-11.5, 1.2, mistura(8, -4, cv));
+    } else if (t < 16.5) {
+      // 3. Rua da vila: ela caminha entre as casas, guarda ao lado
+      legenda.textContent = '';
+      const v = suave(trecho(t, 12.5, 16.5));
       if (m) {
         m.grupo.visible = true;
         if (mulherAnimada) {
           // velocidade constante casada com o walk (sem acelerar/frear)
-          pos(m, -12, mistura(-10, -18, trecho(t, 0, 5)), -12, -30);
+          pos(m, -12, mistura(-10, -18, trecho(t, 12.5, 16.5)), -12, -30);
           andar(m, dt, 'walk', VEL_MULHER_WALK);
         } else {
           pos(m, -12, -18, -12, -30); // estática: já na posição, sem deslizar
         }
       }
       if (guarda) {
-        // O guarda acompanha ela pela rua, um passo ao lado
         guarda.grupo.visible = true;
         guarda.grupo.rotation.x = 0;
-        pos(guarda, -10.6, mistura(-10, -18, trecho(t, 0, 5)), -10.6, -30);
+        pos(guarda, -10.6, mistura(-10, -18, trecho(t, 12.5, 16.5)), -10.6, -30);
         andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
       }
       camera.position.set(mistura(-4, -5.5, v), 3.2, mistura(2, -9, v));
       camera.lookAt(-12, 1.3, mistura(-8, -18, v));
-    } else if (t < 10) {
-      // 2. Três ninjas surgem e cercam ela; ela recua e grita
-      const v = trecho(t, 5, 7.5); // linear: velocidade constante
+    } else if (t < 21.5) {
+      // 4. Três ninjas surgem e encurralam os dois; guarda cai, ela grita
+      const v = trecho(t, 16.5, 19); // linear: velocidade constante
       if (m) {
         // recua andando de costas para os ninjas, virada para a vila
-        const recuo = trecho(t, 7.5, 9) * 1.6;
+        const recuo = trecho(t, 19, 20.5) * 1.6;
         if (recuo > 0) pos(m, -12, -18 + recuo, -12, 0);
         else pos(m, -12, -18, -12, -30);
         if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
@@ -454,31 +539,31 @@ export function createCutscene(scene, player, camera, onFim) {
         n.grupo.visible = true;
         let x = mistura(origens[i][0], cercos[i][0], v);
         let z = mistura(origens[i][1], cercos[i][1], v);
-        if (i === 0 && t >= 7.5) {
+        if (i === 0 && t >= 19) {
           // O primeiro ninja avanca sobre o guarda para derruba-lo
-          const avanco = trecho(t, 7.5, 8.3);
+          const avanco = trecho(t, 19, 19.8);
           x = mistura(cercos[0][0], GUARDA_CAI[0] - 0.55, avanco);
           z = mistura(cercos[0][1], GUARDA_CAI[1] - 0.95, avanco);
         }
-        pos(n, x, z, i === 0 && t >= 7.5 ? GUARDA_CAI[0] : -12,
-          i === 0 && t >= 7.5 ? GUARDA_CAI[1] : -18);
+        pos(n, x, z, i === 0 && t >= 19 ? GUARDA_CAI[0] : -12,
+          i === 0 && t >= 19 ? GUARDA_CAI[1] : -18);
         n.grupo.position.y = 0.9;
         // entram correndo pelo chao, passos casados com o deslocamento;
         // o primeiro golpeia o guarda ao chegar nele
-        if (i === 0 && t >= 8.3) tocar(n, 'attack');
+        if (i === 0 && t >= 19.8) tocar(n, 'attack');
         else andar(n, dt, 'walk', VEL_NINJA);
       });
       if (guarda) {
         guarda.grupo.visible = true;
-        if (t < 8.35) {
+        if (t < 19.85) {
           // Entra na frente dela, entre ela e os ninjas
-          const entra = trecho(t, 5.2, 7.2);
+          const entra = trecho(t, 16.7, 18.7);
           pos(guarda, mistura(-10.6, GUARDA_CAI[0], entra),
             mistura(-18, GUARDA_CAI[1], entra), GUARDA_CAI[0], -30);
           andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
         } else if (guardaNovo) {
           // Derrubado pelo golpe: tomba para tras e fica caido
-          const queda = suave(trecho(t, 8.35, 9.05));
+          const queda = suave(trecho(t, 19.85, 20.55));
           pos(guarda, GUARDA_CAI[0], GUARDA_CAI[1], GUARDA_CAI[0], -30, true);
           guarda.grupo.rotation.x = (-Math.PI / 2 + 0.06) * queda;
           guarda.grupo.position.y = 0.16 * queda;
@@ -490,16 +575,28 @@ export function createCutscene(scene, player, camera, onFim) {
         }
       }
       // Ela grita quando o guarda cai
-      if (t >= 8.5) umaVez('grito1', () => { legenda.textContent = '— Tasukete!'; somGrito(1, 0.5); });
-      if (t > 9.7) legenda.textContent = '';
+      if (t >= 20) umaVez('grito1', () => { legenda.textContent = '— Tasukete!'; somGrito(1, 0.5); });
+      if (t > 21.2) legenda.textContent = '';
       camera.position.set(-5.5, 3.4, -9);
       camera.lookAt(-12, 1.3, -19);
-    } else if (t < 20) {
-      // 3. Samurai corre da praia e luta com dois ninjas
+    } else if (t < 31.5) {
+      // 5. O samurai sai de uma das casas e corre para ajudar
       legenda.textContent = '';
-      const corrida = trecho(t, 10, 14); // linear: sem acelerar/frear deslizando
-      const sx = mistura(-20, -12.8, corrida);
-      const sz = mistura(6, -14.5, corrida);
+      // Casa da praia em (-22,-8), porta virada para a rua (+z):
+      // sai pela porta, desce para a rua e corre ate a luta.
+      const saida = trecho(t, 21.5, 22.6); // porta -> frente da casa
+      const corrida = trecho(t, 22.6, 25.5); // frente da casa -> luta
+      let sx, sz, olharX, olharZ;
+      if (corrida <= 0) {
+        sx = mistura(-22, -21.2, saida);
+        sz = mistura(-8.4, -4.6, saida);
+        olharX = 0.8; olharZ = 3.8; // olhando para onde anda
+      } else {
+        sx = mistura(-21.2, -12.8, corrida);
+        sz = mistura(-4.6, -14.5, corrida);
+        olharX = 8.4; olharZ = -9.9;
+      }
+      player.mesh.visible = true;
       samuraiAndando = corrida < 1;
       // ritmo dos passos casado com a velocidade da corrida da cena
       if (player.setWalkTimeScale) {
@@ -507,10 +604,10 @@ export function createCutscene(scene, player, camera, onFim) {
       }
       player.mesh.position.set(sx, 0.9, sz);
       // correndo, olha para onde anda; ao chegar, vira para a moca
-      if (samuraiAndando) player.setFacing(7.2, -20.5, dt);
+      if (samuraiAndando) player.setFacing(olharX, olharZ, dt);
       else player.setFacing(-12 - sx, -19 - sz, dt);
       // O terceiro agarra ela e puxa para tras da barreira, andando
-      const puxao = trecho(t, 10, 12);
+      const puxao = trecho(t, 21.5, 23.5);
       if (m) {
         pos(m, mistura(-12, -12.4, puxao), mistura(-16.4, -19.2, puxao), -12.4, -30); // virada p/ onde anda
         if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
@@ -518,34 +615,37 @@ export function createCutscene(scene, player, camera, onFim) {
       }
       // Os dois ninjas entram no meio, entre o samurai e ela, para
       // impedir o resgate: barreira perto dele, e ali recebem os golpes
-      const barreira = trecho(t, 10.5, 13.5); // linear: passos casados
+      const barreira = trecho(t, 22, 25); // linear: passos casados
       if (n1) {
         pos(n1, mistura(GUARDA_CAI[0] - 0.55, -13.7, barreira), mistura(GUARDA_CAI[1] - 0.95, -16.3, barreira), sx, sz);
         // entra andando na frente do samurai; parado so depois de chegar
-        if (t < 13.5) andar(n1, dt, 'walk', VEL_NINJA);
-        else tocar(n1, t < 15.2 ? 'idle' : 'death');
+        if (t < 25) andar(n1, dt, 'walk', VEL_NINJA);
+        else tocar(n1, t < 26.7 ? 'idle' : 'death');
       }
       if (n2) {
         pos(n2, mistura(-9.8, -11.3, barreira), mistura(-20.5, -16.5, barreira), sx, sz);
-        if (t < 13.5) andar(n2, dt, 'walk', VEL_NINJA);
-        else if (t < 14.8) tocar(n2, 'idle');
-        else tocar(n2, t < 17.4 ? 'attack' : 'death');
+        if (t < 25) andar(n2, dt, 'walk', VEL_NINJA);
+        else if (t < 26.3) tocar(n2, 'idle');
+        else tocar(n2, t < 28.9 ? 'attack' : 'death');
       }
       if (n3) {
         // vem andando do cerco, agarra ela e fica colado atras da barreira
         pos(n3, mistura(-12, -11.4, puxao), mistura(-22.5, -18.9, puxao), sx, sz);
-        if (t < 12) andar(n3, dt, 'walk', VEL_NINJA);
+        if (t < 23.5) andar(n3, dt, 'walk', VEL_NINJA);
         else tocar(n3, 'idle');
       }
-      if (t >= 14.6) umaVez('golpe1', () => player.requestAttack(false));
-      if (t >= 15.3) umaVez('golpe2', () => player.requestAttack(false));
-      if (t >= 16.6) umaVez('golpe3', () => player.requestAttack(false));
-      if (t >= 17.3) umaVez('golpe4', () => player.requestAttack(false));
-      camera.position.set(-4.5, 3.8, -7);
-      camera.lookAt(-12, 1.3, -17);
-    } else if (t < 26) {
-      // 4. O terceiro ninja foge com ela para o castelo
-      const v = trecho(t, 20, 26);
+      if (t >= 26.1) umaVez('golpe1', () => player.requestAttack(false));
+      if (t >= 26.8) umaVez('golpe2', () => player.requestAttack(false));
+      if (t >= 28.1) umaVez('golpe3', () => player.requestAttack(false));
+      if (t >= 28.8) umaVez('golpe4', () => player.requestAttack(false));
+      // Camera: primeiro enquadra a casa de onde ele sai, depois
+      // acompanha a corrida e pousa no enquadramento da luta.
+      const cv = suave(trecho(t, 23.2, 26.2));
+      camera.position.set(mistura(-11, -4.5, cv), mistura(3.4, 3.8, cv), mistura(2.5, -7, cv));
+      camera.lookAt(mistura(-21, -12, cv), 1.3, mistura(-6.5, -17, cv));
+    } else if (t < 37.5) {
+      // 6. O terceiro ninja foge com ela para o castelo
+      const v = trecho(t, 31.5, 37.5);
       const fuga = v * 20; // velocidade constante: passos nao deslizam
       if (n3) { pos(n3, -11.4, -18.9 - fuga, -11.4, -80); andar(n3, dt, 'walk', VEL_NINJA); }
       if (m) {
@@ -554,7 +654,7 @@ export function createCutscene(scene, player, camera, onFim) {
           pos(m, -12.4, -19.4 - fuga, -12.4, -80);
           andar(m, dt, 'run', VEL_MULHER_RUN);
         } else {
-          m.grupo.visible = t < 21; // estática: some com o ninja, sem deslizar
+          m.grupo.visible = t < 32.5; // estática: some com o ninja, sem deslizar
         }
       }
       if (n1) tocar(n1, 'death');
@@ -562,21 +662,21 @@ export function createCutscene(scene, player, camera, onFim) {
       player.mesh.position.set(-12.8, 0.9, -14.5);
       player.setFacing(0, -1, dt);
       umaVez('grito2', () => { legenda.textContent = '— Tasukete...!'; somGrito(1.15, 0.28); });
-      if (t > 22.5) legenda.textContent = '';
-      const cv = suave(trecho(t, 20, 26));
+      if (t > 34) legenda.textContent = '';
+      const cv = suave(trecho(t, 31.5, 37.5));
       camera.position.set(mistura(-4.5, -6, cv), mistura(3.8, 6, cv), mistura(-7, -12, cv));
       camera.lookAt(-11, 1.3, mistura(-20, -55, cv));
     } else {
-      // 5. A promessa: câmera sobe, castelo ao fundo, escurece
+      // 7. A promessa: câmera sobe, castelo ao fundo, escurece
       legenda.textContent = 'Resgate a filha do chefe da vila.';
       if (m) m.grupo.visible = false;
       if (n3) n3.grupo.visible = false;
       player.mesh.position.set(-12.8, 0.9, -14.5);
       player.setFacing(0, -1, dt);
-      const v = suave(trecho(t, 26, 29));
+      const v = suave(trecho(t, 37.5, 40));
       camera.position.set(-12.8, mistura(6, 26, v), mistura(-4, 18, v));
       camera.lookAt(0, 2, -160);
-      fade.style.opacity = String(clamp01(trecho(t, 29, DURACAO)));
+      fade.style.opacity = String(clamp01(trecho(t, 40, DURACAO)));
     }
 
     player.updatePose(dt, samuraiAndando, false);
