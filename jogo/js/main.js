@@ -1,14 +1,14 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221z33';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z33';
-import { createEnemySystem } from './enemies.js?v=20261221z33';
-import { createHorseMount } from './mount.js?v=20261221z33';
-import { createPlayerSystem } from './player.js?v=20261221z33';
-import { createCutscene } from './cutscene.js?v=20261221z33';
-import { createRoninScene } from './ronin-scene.js?v=20261221z33';
-import { createFinalScene } from './final-scene.js?v=20261221z33';
-import { createFilmeScenes } from './filme-scenes.js?v=20261221z33';
-import { saidaAudio } from './audio.js?v=20261221z33';
+import { createCombatSystem } from './combat.js?v=20261221z34';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z34';
+import { createEnemySystem } from './enemies.js?v=20261221z34';
+import { createHorseMount } from './mount.js?v=20261221z34';
+import { createPlayerSystem } from './player.js?v=20261221z34';
+import { createCutscene } from './cutscene.js?v=20261221z34';
+import { createRoninScene } from './ronin-scene.js?v=20261221z34';
+import { createFinalScene } from './final-scene.js?v=20261221z34';
+import { createFilmeScenes } from './filme-scenes.js?v=20261221z34';
+import { saidaAudio } from './audio.js?v=20261221z34';
 
 const scene = new THREE.Scene();
 
@@ -182,9 +182,9 @@ function mostrarCreditosFilme() {
     'Roteiro e direção: <b>Ranielli</b><br>Uma produção <b>Muse</b></div>' +
     '<div style="font-size:16px;max-width:460px;line-height:1.5;margin-top:8px">' +
     'Gostou da história? Agora é a sua vez: jogue e resgate a filha do chefe da vila!</div>' +
-    '<button onclick="location.href=\'?v=20261221z33\'" style="font-size:20px;padding:14px 40px;border:0;' +
+    '<button onclick="location.href=\'?v=20261221z34\'" style="font-size:20px;padding:14px 40px;border:0;' +
     'border-radius:12px;background:#b91c1c;color:#fff;min-width:280px">▶ Jogar agora</button>' +
-    '<button onclick="location.href=\'?v=20261221z33&cena=filme\'" style="font-size:17px;padding:12px 40px;border:0;' +
+    '<button onclick="location.href=\'?v=20261221z34&cena=filme\'" style="font-size:17px;padding:12px 40px;border:0;' +
     'border-radius:12px;background:rgba(255,255,255,.16);color:#fff;min-width:280px">🎬 Assistir de novo</button>' +
     '<button onclick="location.href=\'../\'" style="font-size:17px;padding:12px 40px;border:0;' +
     'border-radius:12px;background:rgba(255,255,255,.16);color:#fff;min-width:280px">🏠 Menu principal</button>' +
@@ -733,7 +733,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z33`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z34`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
