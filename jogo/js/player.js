@@ -14,14 +14,15 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221i';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221j';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
-export const MOUNTED_SPIN_DURATION = 0.9; // giro circular montado, corta dos dois lados
+export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo antigo)
+export const MOUNTED_ATTACK_DURATION = 1.2; // clipe mountedAttack (1,60 s) um pouco acelerado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221i', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221j', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -114,11 +115,17 @@ export function createPlayerSystem(scene) {
     for (const clip of gltf.animations) {
       actions[clip.name] = mixer.clipAction(clip);
     }
-    for (const name of ['attack1', 'attack2', 'attack3', 'jump', 'impact', 'death']) {
+    for (const name of ['attack1', 'attack2', 'attack3', 'jump', 'impact', 'death', 'mountedAttack']) {
       if (actions[name]) {
         actions[name].setLoop(THREE.LoopOnce, 1);
         actions[name].clampWhenFinished = true;
       }
+    }
+    if (actions.mountedAttack) {
+      // 1,60 s de clipe em 1,2 s de jogo; o congelamento final do
+      // clipe (~0,35 s) vira ~0,26 s parado na pose final, sem deslize
+      actions.mountedAttack.timeScale =
+        actions.mountedAttack.getClip().duration / MOUNTED_ATTACK_DURATION;
     }
     if (actions.walk) actions.walk.timeScale = 1.15;
     if (actions.death) actions.death.timeScale = 1.5;
@@ -148,6 +155,8 @@ export function createPlayerSystem(scene) {
     comboQueued: 0, // toques guardados durante o golpe (buffer de combo)
     attackHitApplied: false,
     mountedSpin: false,
+    mountedClipAttack: false, // golpe montado tocando o clipe mountedAttack
+    mountedAttackDuration: MOUNTED_SPIN_DURATION,
     mountedSpinAngle: 0,
     spinHitEnemies: new Set(),
     invuln: 0
@@ -207,19 +216,29 @@ export function createPlayerSystem(scene) {
 
   function requestAttack(isMounted = false) {
     if (isMounted) {
-      // Ataque montado: giro circular da katana cortando dos dois lados
-      // do cavalo (pose sitting + braco girando em codigo no updatePose),
-      // forca do combo 3, sem encadear combo
+      // Ataque montado: clipe mountedAttack do modelo (giro vertical
+      // cortando dos dois lados, termina congelado na pose final),
+      // forca do combo 3, sem encadear combo. Se o clipe nao existir
+      // (modelo antigo em cache), cai para o giro procedural em codigo.
       if (state.attackTime <= 0) {
         state.comboStep = 3;
-        state.attackTime = MOUNTED_SPIN_DURATION;
         state.comboWindowTimer = 0;
         state.comboQueued = 0;
         state.attackHitApplied = false;
         state.mountedSpin = true;
         state.mountedSpinAngle = 0;
         state.spinHitEnemies = new Set();
-        if (loaded) playAction('mounted', 0.05);
+        if (loaded && actions.mountedAttack) {
+          state.mountedClipAttack = true;
+          state.mountedAttackDuration = MOUNTED_ATTACK_DURATION;
+          state.attackTime = MOUNTED_ATTACK_DURATION;
+          playAction('mountedAttack', 0.05);
+        } else {
+          state.mountedClipAttack = false;
+          state.mountedAttackDuration = MOUNTED_SPIN_DURATION;
+          state.attackTime = MOUNTED_SPIN_DURATION;
+          if (loaded) playAction('mounted', 0.05);
+        }
       }
       return;
     }
@@ -318,7 +337,16 @@ export function createPlayerSystem(scene) {
     // para o espaco do osso), com leve giro do tronco acompanhando.
     // Parte sempre da pose sentada guardada no inicio do giro, entao
     // nao acumula rotacao de um quadro para o outro. Pernas intactas.
-    const spinning = isMounted && state.mountedSpin && state.attackTime > 0 && state.hp > 0 && rightArmBone;
+    // Com o clipe mountedAttack o braco ja gira na animacao; o giro
+    // procedural so roda na reserva (modelo sem o clipe)
+    const spinning = isMounted && state.mountedSpin && !state.mountedClipAttack && state.attackTime > 0 && state.hp > 0 && rightArmBone;
+    if (isMounted && state.mountedClipAttack && state.attackTime > 0) {
+      // Angulo da lamina para a hitbox acompanhar o corte: comeca do
+      // lado direito, passa por cima e termina do lado esquerdo
+      // (o giro acaba em ~78% do clipe; o resto e pose final congelada)
+      const progress = 1 - state.attackTime / MOUNTED_ATTACK_DURATION;
+      state.mountedSpinAngle = Math.min(progress / 0.78, 1) * Math.PI;
+    }
     if (spinning) {
       if (!spinBaseArmQ) {
         spinBaseArmQ = rightArmBone.quaternion.clone();
@@ -352,7 +380,7 @@ export function createPlayerSystem(scene) {
     }
     const isAttacking = state.attackTime > 0;
     if (slashTrailMat) {
-      const progress = isAttacking ? 1 - Math.max(0, state.attackTime / (state.mountedSpin ? MOUNTED_SPIN_DURATION : ATTACK_DURATION)) : 0;
+      const progress = isAttacking ? 1 - Math.max(0, state.attackTime / (state.mountedSpin ? state.mountedAttackDuration : ATTACK_DURATION)) : 0;
       slashTrailMat.opacity = isAttacking
         ? Math.sin(progress * Math.PI) * (state.comboStep === 3 ? 0.72 : 0.48)
         : 0;
@@ -399,8 +427,11 @@ export function createPlayerSystem(scene) {
       state.attackTime = Math.max(0, state.attackTime - dt);
       if (state.attackTime === 0 && state.mountedSpin) {
         state.mountedSpin = false;
+        state.mountedClipAttack = false;
         state.mountedSpinAngle = 0;
         state.comboStep = 0;
+        // Fade da pose final congelada de volta a pose montada
+        if (loaded && state.hp > 0) playAction('mounted', 0.18);
       }
       // Encadeia um pouquinho antes do fim do golpe para responder
       // ao toque guardado sem sensacao de atraso
@@ -427,6 +458,7 @@ export function createPlayerSystem(scene) {
     state.comboQueued = 0;
     state.attackHitApplied = false;
     state.mountedSpin = false;
+    state.mountedClipAttack = false;
     state.mountedSpinAngle = 0;
     state.spinHitEnemies = new Set();
     spinBaseArmQ = null;
