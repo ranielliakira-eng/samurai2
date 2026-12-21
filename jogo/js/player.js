@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z27';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z27';
+import { WORLD_BOUNDS } from './world.js?v=20261221z28';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z28';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z27', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z28', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -325,7 +325,7 @@ export function createPlayerSystem(scene) {
 
   // Eixos locais do kit sao outros: dobra equivalente a antiga (0,0,-0.4)
   // convertida pela rotacao constante entre os frames da mao.
-  const wristBend = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.036, 0.367, -0.149));
+  const wristBend = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.6, -0.2, -0.149));
   const wristBendInv = wristBend.clone().invert();
   let wristBent = false;
   // Braco direito levantado montado, pronto para desferir o golpe
