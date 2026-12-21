@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js';
 import { attachKatanaToRightHand } from './katana.js?v=20261222d';
+import { saidaAudio } from './audio.js?v=20261221z17';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
 const NINJA_URL = new URL('../../assets/ninja.glb', import.meta.url).href;
@@ -729,7 +730,7 @@ export function createEnemySystem(scene) {
         enemy.timer -= dt;
         if (enemy.timer <= 0) {
           enemy.ai = 'attack';
-          try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()); const t0 = AC.currentTime; const o = AC.createOscillator(); const g = AC.createGain(); const f = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime((enemy.kind === 'ronin' ? 95 : 230), t0); o.frequency.exponentialRampToValueAtTime((enemy.kind === 'ronin' ? 95 : 230) * 0.55, t0 + 0.28); f.type = 'bandpass'; f.frequency.value = (enemy.kind === 'ronin' ? 95 : 230) * 3.2; f.Q.value = 1.1; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.85, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32); o.connect(f); f.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.35); } catch (e) {}
+          try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()); const t0 = AC.currentTime; const o = AC.createOscillator(); const g = AC.createGain(); const f = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime((enemy.kind === 'ronin' ? 95 : 230), t0); o.frequency.exponentialRampToValueAtTime((enemy.kind === 'ronin' ? 95 : 230) * 0.55, t0 + 0.28); f.type = 'bandpass'; f.frequency.value = (enemy.kind === 'ronin' ? 95 : 230) * 3.2; f.Q.value = 1.1; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.85, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32); o.connect(f); f.connect(g); g.connect(saidaAudio()); o.start(t0); o.stop(t0 + 0.35); } catch (e) {}
           enemy.timer = enemy.kind === 'ronin' ? 0.45 : 0.24;
           enemy.hitApplied = false;
         }
