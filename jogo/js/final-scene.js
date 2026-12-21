@@ -11,8 +11,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z3', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z3', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z4', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z4', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z4', import.meta.url).href;
 const DURACAO = 11.5;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -41,6 +42,15 @@ export function createFinalScene(scene, camera, onFim) {
   let pai = null;
   let guardas = [];
   let chegou = false;
+  let contexto = { samurai: { x: 9.5, z: -188.5 }, ronin: null };
+  let roninProp = null;
+  new GLTFLoader().load(RONIN_URL, (gltf) => {
+    roninProp = cloneSkeleton(gltf.scene);
+    roninProp.rotation.set(-Math.PI / 2, 0, 0.6);
+    roninProp.position.set(6.8, 0.35, -190.8);
+    roninProp.visible = false;
+    scene.add(roninProp);
+  });
   let pronto = false;
 
   function ator(url, clipNome, pos, escala, rotY, cor) {
@@ -155,7 +165,15 @@ export function createFinalScene(scene, camera, onFim) {
     } catch (e) {}
   }
 
-  function iniciar() {
+  function iniciar(ctx) {
+    if (ctx && ctx.samurai) contexto = ctx;
+    // Esconde a mulher do gameplay (parada no castelo): na cena quem
+    // aparece e so a atriz, para nao ficarem duas mulheres.
+    if (window.__mulherCastelo) window.__mulherCastelo.visible = false;
+    // Corpo do ronin: o de verdade fica caido onde lutou; no link
+    // direto da cena (sem luta), entra um corpo caido de cena.
+    if (roninProp) roninProp.visible = !contexto.ronin;
+    if (contexto.ronin) contexto.ronin.visible = true;
     // Volta todo mundo para o ponto de partida da cena
     if (pronto) {
       const partida = [[pai, PAI_INI], [guardas[0], G1_INI], [guardas[1], G2_INI]];
@@ -193,6 +211,8 @@ export function createFinalScene(scene, camera, onFim) {
     legenda.style.display = 'none';
     btnPular.style.display = 'none';
     grupo.visible = false;
+    if (window.__mulherCastelo) window.__mulherCastelo.visible = true;
+    if (roninProp) roninProp.visible = false;
     for (const sel of ['#hud', '.touch-ui']) {
       const el = document.querySelector(sel);
       if (el) el.style.visibility = '';
@@ -248,13 +268,14 @@ export function createFinalScene(scene, camera, onFim) {
         if (a && a.Walk) a.Walk.fadeOut(0.25);
       }
     }
-    // Ao se encontrarem, viram para o lado do portao/camera (onde
-    // esta o samurai) para agradecer, com giro suave.
+    // Ao se encontrarem, viram para o SAMURAI (onde ele estiver,
+    // montado ou a pe) para agradecer, com giro suave — nao para
+    // a camera.
     const virada = suave(trecho(t, CORRIDA_B, CORRIDA_B + 0.8));
     const girarPara = (caixa, ini, fim, descontoYaw) => {
       if (!caixa || virada <= 0) return;
       const yawCorrida = Math.atan2(fim[0] - ini[0], fim[1] - ini[1]) + descontoYaw;
-      const yawAlvo = Math.atan2(0.42, 0.91) + descontoYaw;
+      const yawAlvo = Math.atan2(contexto.samurai.x - caixa.position.x, contexto.samurai.z - caixa.position.z) + descontoYaw;
       let diff = yawAlvo - yawCorrida;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
@@ -284,18 +305,36 @@ export function createFinalScene(scene, camera, onFim) {
       fase = 3;
       legenda.style.display = 'none';
     }
-    // Camera do lado do portao da segunda fileira, olhando pelo
-    // eixo portao -> castelo: ve o pai entrando pelo portao, a
-    // filha vindo ao encontro e o encontro no meio, sem muro nem
-    // torii tampando. Avanca devagar atras deles (conferido em
-    // render com as posicoes reais, quadro de celular em pe).
-    const avanco = suave(trecho(t, 0, 5.4));
-    camera.position.set(mistura(10.5, 8.2, avanco), mistura(4.2, 3.0, avanco), mistura(-171.0, -184.5, avanco));
-    const aproxima = suave(trecho(t, 5.4, DURACAO));
-    camera.position.x = mistura(camera.position.x, 8.6, aproxima);
-    camera.position.y = mistura(camera.position.y, 2.8, aproxima);
-    camera.position.z = mistura(camera.position.z, -186.0, aproxima);
-    camera.lookAt(mistura(4.6, 4.8, avanco), 1.2, mistura(-194.0, -193.6, avanco));
+    // Camera com varios enquadramentos ao longo da cena, com
+    // movimentos suaves entre eles e sem muro/torii tampando:
+    // 1) plano aberto do lado do portao vendo o pai entrar;
+    // 2) plano lateral acompanhando a corrida ao encontro;
+    // 3) plano de perfil do agradecimento: grupo virado para o
+    //    samurai, com o samurai e o ronin caido no mesmo quadro.
+    const grupoC = [4.8, -193.4];
+    const sam = [contexto.samurai.x, contexto.samurai.z];
+    const ron = contexto.ronin ? [contexto.ronin.position.x, contexto.ronin.position.z] : [6.8, -190.8];
+    const meio = [(grupoC[0] + sam[0] + ron[0]) / 3, (grupoC[1] + sam[1] + ron[1]) / 3];
+    let dx = sam[0] - grupoC[0], dz = sam[1] - grupoC[1];
+    const distGS = Math.max(3, Math.hypot(dx, dz)); dx /= distGS; dz /= distGS;
+    let px = -dz, pz = dx;
+    if (px < 0) { px = -px; pz = -pz; }
+    const afast = Math.min(22, 10 + distGS * 1.3);
+    // Plano 1: aberto, do lado de fora do portao olhando para dentro
+    const cam1 = [11.5, 4.6, -172.5], alvo1 = [5.6, 1.1, -192.0];
+    // Plano 2: lateral leste, acompanhando o encontro no meio
+    const cam2 = [20.0, 4.5, -178.0], alvo2 = [4.5, 1.0, -192.0];
+    // Plano 3: perfil grupo -> samurai + ronin no chao
+    const cam3 = [meio[0] + px * afast, 3.6, meio[1] + pz * afast], alvo3 = [meio[0], 1.0, meio[1]];
+    const mistura3 = (a, b, v) => [mistura(a[0], b[0], v), mistura(a[1], b[1], v), mistura(a[2], b[2], v)];
+    const paraPlano2 = suave(trecho(t, 1.6, 3.0));
+    const paraPlano3 = suave(trecho(t, CORRIDA_B, CORRIDA_B + 1.2));
+    let cam = mistura3(cam1, cam2, paraPlano2);
+    let alvo = mistura3(alvo1, alvo2, paraPlano2);
+    cam = mistura3(cam, cam3, paraPlano3);
+    alvo = mistura3(alvo, alvo3, paraPlano3);
+    camera.position.set(cam[0], cam[1], cam[2]);
+    camera.lookAt(alvo[0], alvo[1], alvo[2]);
     if (t >= DURACAO) terminar();
   }
 
