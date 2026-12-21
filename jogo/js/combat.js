@@ -52,8 +52,8 @@ export function createCombatSystem(scene) {
     playerBoxHelper.visible = showBoxes && playerState.hp > 0;
 
     if (playerState.attackTime > 0 && playerState.hp > 0 && isMounted && playerState.mountedSpin) {
-      // Dois cortes verticais montados: caixa ao lado do cavalo em que
-      // a lamina esta descendo (sem caixa enquanto levanta a katana)
+      // Cortes diagonais montados (2/3+3/3): caixa na frente do
+      // cavalo, levemente a direita (sem caixa enquanto levanta)
       const cfg = COMBO_CONFIG[3];
       const side = playerState.mountedClipAttack ? (playerState.mountedChopSide || 0) : 0;
       if (playerState.mountedClipAttack && side === 0) {
@@ -63,11 +63,12 @@ export function createCombatSystem(scene) {
         const fLen = Math.hypot(fx, fz) || 1;
         const rightX = -fz / fLen, rightZ = fx / fLen;
         const off = cfg.reach * 0.75;
+        const fx2 = fx / fLen, fz2 = fz / fLen;
         swordHitbox.setFromCenterAndSize(
           new THREE.Vector3(
-            playerMesh.position.x + rightX * side * off,
+            playerMesh.position.x + rightX * side * off + fx2 * off * 0.8,
             playerMesh.position.y + 0.05,
-            playerMesh.position.z + rightZ * side * off),
+            playerMesh.position.z + rightZ * side * off + fz2 * off * 0.8),
           new THREE.Vector3(cfg.reach + 0.8, cfg.sizeY, cfg.reach + 0.8)
         );
       } else {
@@ -259,7 +260,7 @@ export function createCombatSystem(scene) {
     const mountKnockBonus = 0;
 
     if (isMounted && playerState.mountedSpin && playerState.attackTime > 0 && playerState.hp > 0) {
-      // Ataque montado: dois cortes verticais, um de cada lado do cavalo.
+      // Ataque montado: golpes 2/3+3/3 do combo, diagonal na frente.
       // Com o clipe novo a hitbox so existe durante cada descida, no lado
       // da descida, e cada inimigo toma no maximo um golpe por descida.
       // Sem o clipe (modelo antigo), mantem o giro procedural de reserva.
@@ -280,9 +281,9 @@ export function createCombatSystem(scene) {
           playerState._lastChopIndex = playerState.mountedChopIndex;
           playerState.spinHitEnemies = new Set(); // um acerto por descida
         }
-        // Direcao do corte: para o lado da descida, um pouco a frente
-        bladeX = rightX * side + fnx * 0.3;
-        bladeZ = rightZ * side + fnz * 0.3;
+        // Direcao do corte: diagonal na frente, levemente a direita
+        bladeX = rightX * side + fnx * 0.85;
+        bladeZ = rightZ * side + fnz * 0.85;
         const bLen = Math.hypot(bladeX, bladeZ) || 1;
         bladeX /= bLen; bladeZ /= bLen;
       } else {

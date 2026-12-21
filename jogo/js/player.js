@@ -14,15 +14,15 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221k';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221l';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
 export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo antigo)
-export const MOUNTED_ATTACK_DURATION = 1.35; // clipe mountedAttack (1,60 s): dois cortes verticais, um de cada lado
+export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221k', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221l', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -227,8 +227,8 @@ export function createPlayerSystem(scene) {
 
   function requestAttack(isMounted = false) {
     if (isMounted) {
-      // Ataque montado: clipe mountedAttack do modelo (dois cortes
-      // verticais de cima para baixo, um de cada lado do cavalo,
+      // Ataque montado: clipe mountedAttack do modelo (golpes 2/3 e
+      // 3/3 do combo reaproveitados sentado, diagonal na frente,
       // termina congelado na pose final),
       // forca do combo 3, sem encadear combo. Se o clipe nao existir
       // (modelo antigo em cache), cai para o giro procedural em codigo.
@@ -363,14 +363,15 @@ export function createPlayerSystem(scene) {
     // procedural so roda na reserva (modelo sem o clipe)
     const spinning = isMounted && state.mountedSpin && !state.mountedClipAttack && state.attackTime > 0 && state.hp > 0 && rightArmBone;
     if (isMounted && state.mountedClipAttack && state.attackTime > 0) {
-      // Dois cortes verticais: descida direita em ~21-36% do clipe,
-      // descida esquerda em ~60-75%; fora disso esta levantando a
-      // katana ou parado na pose final, sem hitbox
+      // Golpes 2/3+3/3 sentados: descida do 2/3 em ~22-36% do clipe,
+      // descida do 3/3 em ~68-81%; fora disso esta levantando a
+      // katana ou parado na pose final, sem hitbox. Diagonal na
+      // frente, levemente para a direita dele (side -0.5)
       const progress = 1 - state.attackTime / MOUNTED_ATTACK_DURATION;
-      if (progress >= 0.18 && progress <= 0.42) {
-        state.mountedChopSide = -1; state.mountedChopIndex = 1;
-      } else if (progress >= 0.57 && progress <= 0.81) {
-        state.mountedChopSide = 1; state.mountedChopIndex = 2;
+      if (progress >= 0.20 && progress <= 0.38) {
+        state.mountedChopSide = -0.5; state.mountedChopIndex = 1;
+      } else if (progress >= 0.66 && progress <= 0.83) {
+        state.mountedChopSide = -0.5; state.mountedChopIndex = 2;
       } else {
         state.mountedChopSide = 0;
       }
