@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261221t';
+import { attachKatanaToRightHand } from './katana.js?v=20261221u';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221t', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221t', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221u', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221u', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -42,14 +42,14 @@ export function createRoninScene(scene, camera, onFim) {
     for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
     // Passos com o walk dos ninjas (mesmo esqueleto Mixamo, ossos com
     // os mesmos nomes): troca o clipe walk do ronin pelo do ninja.
-    // timeScale 1.17 casa o ritmo dos passos com o deslocamento da
-    // cena (3,8 m em 2,4 s = 1,58 m/s); com 1.4 os pes deslizavam.
+    // timeScale 0.83 casa o ritmo dos passos com o deslocamento da
+    // cena (2,7 m em 2,4 s = 1,12 m/s), sem deslizar os pes.
     new GLTFLoader().load(NINJA_URL, (ninjaGltf) => {
       const walkNinja = ninjaGltf.animations.find((c) => c.name === 'walk');
       if (walkNinja) {
         actions.walk = mixer.clipAction(walkNinja);
         actions.walk.setLoop(THREE.LoopRepeat, Infinity);
-        actions.walk.timeScale = 1.17;
+        actions.walk.timeScale = 0.83;
       }
       pronto = true;
     }, undefined, () => { pronto = true; });
@@ -173,16 +173,15 @@ export function createRoninScene(scene, camera, onFim) {
     t += dt;
     mixer.update(dt);
     // Ronin diante do castelo (mulher ao fundo em x=3, z=-204),
-    // da uns passos para frente, em direcao a camera
+    // da uns passos na diagonal, em direcao a camera, parando
+    // a uns 6 m dela (nao atravessa a camera).
     // Velocidade constante casando com o ritmo dos passos do walk
-    // (3,8 m em 2,4 s), sem acelerar/frear deslizando os pes.
+    // (2,7 m em 2,4 s), sem acelerar/frear deslizando os pes.
     const passos = trecho(t, 0.8, 3.2);
-    const rz = mistura(-203, -199.2, passos);
-    ronin.position.set(0, 0.9, rz);
-    // Modelo girado PI/2 por dentro (convencao dos inimigos): para
-    // olhar +z, em direcao a camera, o yaw do grupo e -PI/2. Com 0
-    // ele andava de lado, caranguejo.
-    ronin.rotation.y = -Math.PI / 2;
+    ronin.position.set(mistura(0, -1.9, passos), 0.9, mistura(-203, -201.1, passos));
+    // Modelo girado PI/2 por dentro (convencao dos inimigos):
+    // yaw = atan2(-dz, dx) da direcao de andar (-0.71, +0.71).
+    ronin.rotation.y = Math.atan2(-0.71, -0.71);
     ronin.visible = true;
     tocar(passos > 0 && passos < 1 ? 'walk' : 'idle');
     if (t >= 2.2 && !falou) {
@@ -190,10 +189,15 @@ export function createRoninScene(scene, camera, onFim) {
       legenda.textContent = '— ' + FALA;
       legenda.style.display = 'block';
     }
-    // Camera de frente, aproximando devagar; mulher ao fundo no quadro
+    // Camera DENTRO da area do castelo, deslocada para a esquerda:
+    // o torii do modelo do castelo fica em z=-195,4, x=0 e tampava
+    // o ronin quando a camera estava atras dele (z=-193,5). Aqui a
+    // camera ja passou do torii e nada (muro, portao, torii, casa)
+    // fica entre ela e o ronin/mulher; os dois cabem no quadro em
+    // pe do celular, ela ao fundo a direita dele.
     const aproxima = suave(trecho(t, 0, DURACAO));
-    camera.position.set(mistura(1.2, 0.6, aproxima), mistura(2.4, 2.0, aproxima), mistura(-193.5, -195.2, aproxima));
-    camera.lookAt(0.4, 1.5, -202);
+    camera.position.set(mistura(-5.8, -5.2, aproxima), mistura(2.4, 2.2, aproxima), mistura(-195.9, -196.5, aproxima));
+    camera.lookAt(0.7, 1.35, -202.6);
     if (t >= DURACAO) terminar();
   }
 
