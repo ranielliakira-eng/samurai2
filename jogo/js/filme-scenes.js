@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z32';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z32';
+import { saidaAudio } from './audio.js?v=20261221z33';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z33';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z32', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z32', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z33', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z33', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -331,8 +331,8 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       // corrida ela emenda suave no enquadramento da luta.
       const foco = t < corrida
         ? [player.mesh.position.x, player.mesh.position.z] : luta;
-      const camCorrida = [foco[0] - 4.6, 3.2, foco[1] + 6.8];
-      const camLuta = [luta[0] - dir[0] * 6.4 + 1.5, 2.8, luta[1] - dir[1] * 6.4 + 1.4];
+      const camCorrida = [foco[0] - 4.6, 3.9, foco[1] + 6.8];
+      const camLuta = [luta[0] - dir[0] * 6.4 + 1.5, 3.5, luta[1] - dir[1] * 6.4 + 1.4];
       const emenda = suave(trecho(t, corrida - 0.7, corrida + 0.3));
       cameraEm(
         mistura(camCorrida[0], camLuta[0], emenda),
@@ -341,7 +341,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
         mistura(foco[0], luta[0] + dir[0] * 2.2, emenda), 1.25,
         mistura(foco[1], luta[1] + dir[1] * 2.2, emenda));
     } else {
-      cameraEm(luta[0] - dir[0] * 6.4 + 1.5, 2.8, luta[1] - dir[1] * 6.4 + 1.4,
+      cameraEm(luta[0] - dir[0] * 6.4 + 1.5, 3.5, luta[1] - dir[1] * 6.4 + 1.4,
         luta[0] + dir[0] * 2.2, 1.25, luta[1] + dir[1] * 2.2);
     }
   }
@@ -390,7 +390,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     if (t >= atropelo) umaVez('grito', () => { mostrarLegenda('Sai da frente!'); });
     if (t > atropelo + 1.6) mostrarLegenda('');
     // Camera de lado, perto, acompanhando o galope
-    cameraEm(lane + 9.8, 2.9, z + 1.6, lane, 1.5, z - 1.2);
+    cameraEm(lane + 7.6, 4.1, z + 1.6, lane, 1.5, z - 1.2);
   }
   function fimPonte() {
     horseMount.state.mounted = true;
@@ -449,7 +449,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     });
     // Camera perto na luta (~8 m), acompanhando nas galopadas
     const foco = [player.mesh.position.x, player.mesh.position.z];
-    cameraEm(foco[0] + 6.4, 2.9, foco[1] + 5.2, foco[0], 1.5, foco[1] - 0.5);
+    cameraEm(foco[0] + 5.4, 3.9, foco[1] + 4.6, foco[0], 1.5, foco[1] - 0.5);
   }
   function fimArrozais() {
     horseMount.state.mounted = true;
@@ -562,9 +562,9 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     // Camera: acompanha a entrada e fecha a ~8 m na luta a pe
     if (t < chegada) {
       const foco = [player.mesh.position.x, player.mesh.position.z];
-      cameraEm(foco[0] + 7.4, 3.0, foco[1] + 4.6, foco[0], 1.5, foco[1] - 2);
+      cameraEm(foco[0] + 6.0, 4.0, foco[1] + 4.2, foco[0], 1.5, foco[1] - 2);
     } else {
-      cameraEm(pe[0] + 5.4, 2.7, pe[1] + 6.0, pe[0] - 0.9, 1.2, pe[1] - 1.2);
+      cameraEm(pe[0] + 4.7, 3.5, pe[1] + 5.4, pe[0] - 0.9, 1.2, pe[1] - 1.2);
     }
   }
   function fimMuros() {
@@ -665,7 +665,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     // castelo e mulher ao fundo, ninguem cortado no retrato
     if (t < 3.3) {
       const foco = [player.mesh.position.x, player.mesh.position.z];
-      cameraEm(foco[0] + 6.8, 2.8, foco[1] + 4.4, foco[0], 1.3, foco[1] - 1.5);
+      cameraEm(foco[0] + 5.8, 3.8, foco[1] + 4.0, foco[0], 1.3, foco[1] - 1.5);
     } else {
       const empurra = suave(trecho(t, 3.3, duracao));
       cameraEm(mistura(7.2, 6.4, empurra), mistura(2.8, 2.6, empurra),
