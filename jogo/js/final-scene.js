@@ -11,20 +11,24 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z4', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z4', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z4', import.meta.url).href;
-const DURACAO = 11.5;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z5', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z5', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z5', import.meta.url).href;
+const DURACAO = 12.5;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
 // Encenacao (posicoes reais do mapa): portao do segundo muro em
 // x=8, z=-182; filha diante do castelo em z=-203. Eles correm um
 // ao encontro do outro e se encontram no meio do caminho.
-const FILHA_INI = [1.2, -203.0], FILHA_FIM = [3.4, -194.6];
-const PAI_INI = [8.0, -178.8], PAI_FIM = [5.2, -193.4];
-const G1_INI = [7.6, -177.4], G1_FIM = [4.2, -192.2];
-const G2_INI = [8.8, -177.4], G2_FIM = [6.8, -192.2];
-const CORRIDA_A = 0.4, CORRIDA_B = 4.6; // 4,2 s de corrida
+// Partidas: pai e segurancas do lado de fora do portao (z=-182),
+// filha diante do castelo. Chegadas: calculadas ao iniciar, em
+// linha diante do samurai (no meio da area, ronin caido ao lado).
+const FILHA_INI = [3.0, -203.5];
+const PAI_INI = [8.0, -179.4];
+const G1_INI = [7.1, -178.4];
+const G2_INI = [8.9, -178.4];
+const PORTAO = [8.0, -182.0];
+const CORRIDA_A = 0.9, CORRIDA_B = 5.4; // portas abrem, depois correm
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const trecho = (t, a, b) => clamp01((t - a) / (b - a));
@@ -42,12 +46,27 @@ export function createFinalScene(scene, camera, onFim) {
   let pai = null;
   let guardas = [];
   let chegou = false;
-  let contexto = { samurai: { x: 9.5, z: -188.5 }, ronin: null };
+  let contexto = { samurai: { x: 4.0, z: -196.0 }, ronin: null };
   let roninProp = null;
+  let enc = null; // encenacao calculada ao iniciar
   new GLTFLoader().load(RONIN_URL, (gltf) => {
-    roninProp = cloneSkeleton(gltf.scene);
-    roninProp.rotation.set(-Math.PI / 2, 0, 0.6);
-    roninProp.position.set(6.8, 0.35, -190.8);
+    // Corpo caido de cena: mesmo encaixe dos inimigos (caixa y=0.9,
+    // modelo y=-0.9, rotY=PI/2) com o clipe death congelado no fim.
+    const modelo = cloneSkeleton(gltf.scene);
+    modelo.rotation.y = Math.PI / 2;
+    modelo.position.y = -0.9;
+    modelo.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    roninProp = new THREE.Group();
+    roninProp.add(modelo);
+    const mixer = new THREE.AnimationMixer(modelo);
+    const morte = gltf.animations.find((c) => c.name === 'death');
+    if (morte) {
+      const acao = mixer.clipAction(morte);
+      acao.setLoop(THREE.LoopOnce, 1);
+      acao.clampWhenFinished = true;
+      acao.play();
+      mixer.update(morte.duration + 0.1);
+    }
     roninProp.visible = false;
     scene.add(roninProp);
   });
@@ -165,15 +184,49 @@ export function createFinalScene(scene, camera, onFim) {
     } catch (e) {}
   }
 
+  function abrirPortao(v) {
+    // Folhas do portao da segunda fileira de muros girando para
+    // dentro (v=0 fechado, v=1 aberto), sem atravessar porta fechada.
+    const portao = window.__portaoSegundoMuro;
+    if (!portao) return;
+    const folhaL = portao.getObjectByName('door-l');
+    const folhaR = portao.getObjectByName('door-r');
+    if (folhaL) folhaL.rotation.y = -1.9 * v;
+    if (folhaR) folhaR.rotation.y = 1.9 * v;
+  }
+
   function iniciar(ctx) {
     if (ctx && ctx.samurai) contexto = ctx;
     // Esconde a mulher do gameplay (parada no castelo): na cena quem
     // aparece e so a atriz, para nao ficarem duas mulheres.
     if (window.__mulherCastelo) window.__mulherCastelo.visible = false;
-    // Corpo do ronin: o de verdade fica caido onde lutou; no link
-    // direto da cena (sem luta), entra um corpo caido de cena.
-    if (roninProp) roninProp.visible = !contexto.ronin;
-    if (contexto.ronin) contexto.ronin.visible = true;
+    // Encenacao em volta do samurai, no meio da area: ele fica onde
+    // esta, o ronin caido ao lado, e o grupo para em linha diante
+    // dele, do lado do portao. Filha junto ao pai, todos no quadro.
+    const sam = [Math.max(-4, Math.min(12, contexto.samurai.x)),
+                 Math.max(-204, Math.min(-188, contexto.samurai.z))];
+    let dir = [PORTAO[0] - sam[0], PORTAO[1] - sam[1]];
+    const nd = Math.hypot(dir[0], dir[1]) || 1; dir = [dir[0] / nd, dir[1] / nd];
+    const lat = [-dir[1], dir[0]];
+    const ponto = (d, l) => [sam[0] + dir[0] * d + lat[0] * l, sam[1] + dir[1] * d + lat[1] * l];
+    enc = {
+      sam, dir, lat,
+      paiFim: ponto(3.6, -0.9), filhaFim: ponto(3.6, 0.7),
+      g1Fim: ponto(4.1, -2.6), g2Fim: ponto(4.1, 2.4),
+      ronin: contexto.ronin
+        ? [contexto.ronin.position.x, contexto.ronin.position.z]
+        : ponto(-0.4, 2.0),
+    };
+    // Corpo do ronin caido e visivel: usa o corpo de cena na pose
+    // final do clipe death (no jogo real, no lugar onde ele caiu;
+    // o corpo do gameplay pode estar congelado no inicio da queda
+    // porque o jogo pausa, entao ele some e entra este).
+    if (contexto.ronin) contexto.ronin.visible = false;
+    if (roninProp) {
+      roninProp.position.set(enc.ronin[0], 0.9, enc.ronin[1]);
+      roninProp.rotation.y = 0.6;
+      roninProp.visible = true;
+    }
     // Volta todo mundo para o ponto de partida da cena
     if (pronto) {
       const partida = [[pai, PAI_INI], [guardas[0], G1_INI], [guardas[1], G2_INI]];
@@ -213,6 +266,8 @@ export function createFinalScene(scene, camera, onFim) {
     grupo.visible = false;
     if (window.__mulherCastelo) window.__mulherCastelo.visible = true;
     if (roninProp) roninProp.visible = false;
+    if (contexto.ronin) contexto.ronin.visible = true;
+    abrirPortao(0);
     for (const sel of ['#hud', '.touch-ui']) {
       const el = document.querySelector(sel);
       if (el) el.style.visibility = '';
@@ -236,6 +291,7 @@ export function createFinalScene(scene, camera, onFim) {
     // lados se encontram no meio do caminho. Velocidade constante,
     // cada um olhando para onde anda (filha: yaw = atan2(dx,dz);
     // ninja: mesmo desconto de -PI/2 dos inimigos, sem andar de lado).
+    abrirPortao(suave(trecho(t, 0.1, 0.9)));
     const entrada = trecho(t, CORRIDA_A, CORRIDA_B);
     const correr = (caixa, ini, fim, y, descontoYaw) => {
       if (!caixa) return;
@@ -249,11 +305,11 @@ export function createFinalScene(scene, camera, onFim) {
         const clipe = a.Run || a.Walk;
         if (clipe) { clipe.reset().fadeIn(0.2).play(); if (a.Idle) a.Idle.fadeOut(0.2); }
       }
-      correr(filha, FILHA_INI, FILHA_FIM, 0, 0);
+      correr(filha, FILHA_INI, enc.filhaFim, 0, 0);
     }
-    correr(pai, PAI_INI, PAI_FIM, 0.9, -Math.PI / 2);
-    correr(guardas[0], G1_INI, G1_FIM, 0.9, -Math.PI / 2);
-    correr(guardas[1], G2_INI, G2_FIM, 0.9, -Math.PI / 2);
+    correr(pai, PAI_INI, enc.paiFim, 0.9, -Math.PI / 2);
+    correr(guardas[0], G1_INI, enc.g1Fim, 0.9, -Math.PI / 2);
+    correr(guardas[1], G2_INI, enc.g2Fim, 0.9, -Math.PI / 2);
     if (entrada >= 1 && !chegou) {
       chegou = true;
       for (const caixa of [pai, ...guardas]) {
@@ -281,53 +337,46 @@ export function createFinalScene(scene, camera, onFim) {
       while (diff < -Math.PI) diff += Math.PI * 2;
       caixa.rotation.y = yawCorrida + diff * virada;
     };
-    girarPara(filha, FILHA_INI, FILHA_FIM, 0);
-    girarPara(pai, PAI_INI, PAI_FIM, -Math.PI / 2);
-    girarPara(guardas[0], G1_INI, G1_FIM, -Math.PI / 2);
-    girarPara(guardas[1], G2_INI, G2_FIM, -Math.PI / 2);
+    girarPara(filha, FILHA_INI, enc.filhaFim, 0);
+    girarPara(pai, PAI_INI, enc.paiFim, -Math.PI / 2);
+    girarPara(guardas[0], G1_INI, enc.g1Fim, -Math.PI / 2);
+    girarPara(guardas[1], G2_INI, enc.g2Fim, -Math.PI / 2);
     // Correndo, tronco inclinado para frente; ao chegar, pai e
     // segurancas abaixam a cabeca em reverencia e ficam em idle.
     // A filha tambem abaixa a cabeca ao agradecer.
     const inclinacao = entrada > 0 && entrada < 1 ? 0.12 : 0;
-    if (pai) pai.rotation.x = inclinacao + reverencia(t, 5.6, 7.6) * 0.3;
+    if (pai) pai.rotation.x = inclinacao + reverencia(t, 6.4, 8.4) * 0.3;
     for (const guarda of guardas) {
-      if (guarda) guarda.rotation.x = inclinacao + reverencia(t, 5.6, 7.6) * 0.26;
+      if (guarda) guarda.rotation.x = inclinacao + reverencia(t, 6.4, 8.4) * 0.26;
     }
-    if (filha) filha.rotation.x = reverencia(t, 8.0, 9.8) * 0.28;
-    if (t >= 5.4 && fase === 0) {
+    if (filha) filha.rotation.x = reverencia(t, 8.8, 10.6) * 0.28;
+    if (t >= 6.2 && fase === 0) {
       fase = 1;
       legenda.textContent = '— ' + FALA_PAI;
       legenda.style.display = 'block';
-    } else if (t >= 7.8 && fase === 1) {
+    } else if (t >= 8.6 && fase === 1) {
       fase = 2;
       legenda.textContent = '— ' + FALA_FILHA;
-    } else if (t >= 10.2 && fase === 2) {
+    } else if (t >= 11.0 && fase === 2) {
       fase = 3;
       legenda.style.display = 'none';
     }
-    // Camera com varios enquadramentos ao longo da cena, com
-    // movimentos suaves entre eles e sem muro/torii tampando:
-    // 1) plano aberto do lado do portao vendo o pai entrar;
-    // 2) plano lateral acompanhando a corrida ao encontro;
-    // 3) plano de perfil do agradecimento: grupo virado para o
-    //    samurai, com o samurai e o ronin caido no mesmo quadro.
-    const grupoC = [4.8, -193.4];
-    const sam = [contexto.samurai.x, contexto.samurai.z];
-    const ron = contexto.ronin ? [contexto.ronin.position.x, contexto.ronin.position.z] : [6.8, -190.8];
-    const meio = [(grupoC[0] + sam[0] + ron[0]) / 3, (grupoC[1] + sam[1] + ron[1]) / 3];
-    let dx = sam[0] - grupoC[0], dz = sam[1] - grupoC[1];
-    const distGS = Math.max(3, Math.hypot(dx, dz)); dx /= distGS; dz /= distGS;
-    let px = -dz, pz = dx;
-    if (px < 0) { px = -px; pz = -pz; }
-    const afast = Math.min(22, 10 + distGS * 1.3);
-    // Plano 1: aberto, do lado de fora do portao olhando para dentro
-    const cam1 = [11.5, 4.6, -172.5], alvo1 = [5.6, 1.1, -192.0];
-    // Plano 2: lateral leste, acompanhando o encontro no meio
-    const cam2 = [20.0, 4.5, -178.0], alvo2 = [4.5, 1.0, -192.0];
-    // Plano 3: perfil grupo -> samurai + ronin no chao
-    const cam3 = [meio[0] + px * afast, 3.6, meio[1] + pz * afast], alvo3 = [meio[0], 1.0, meio[1]];
+    // Camera mudando de posicao, sempre com todos no quadro
+    // (celular em pe): 1) plano aberto do lado de dentro vendo as
+    // portas abrirem e o pai entrar pelo portao; 2) plano lateral
+    // acompanhando a corrida ao encontro; 3) plano de perfil do
+    // agradecimento, com samurai, ronin caido, pai, segurancas e
+    // filha juntos no mesmo quadro.
+    const meio = [enc.sam[0] + enc.dir[0] * 1.8, enc.sam[1] + enc.dir[1] * 1.8];
+    const ladoCam = enc.lat[0] >= 0 ? 1 : -1;
+    const cam1 = [PORTAO[0] + 7.0, 5.0, PORTAO[1] + 18.0];
+    const alvo1 = [PORTAO[0] - 0.5, 1.2, PORTAO[1] - 3.0];
+    const cam2 = [meio[0] + enc.lat[0] * ladoCam * 15.0, 4.6, meio[1] + enc.lat[1] * ladoCam * 15.0];
+    const alvo2 = [meio[0], 1.0, meio[1]];
+    const cam3 = [meio[0] + enc.lat[0] * ladoCam * 13.5, 3.4, meio[1] + enc.lat[1] * ladoCam * 13.5];
+    const alvo3 = [meio[0], 0.9, meio[1]];
     const mistura3 = (a, b, v) => [mistura(a[0], b[0], v), mistura(a[1], b[1], v), mistura(a[2], b[2], v)];
-    const paraPlano2 = suave(trecho(t, 1.6, 3.0));
+    const paraPlano2 = suave(trecho(t, 2.2, 3.6));
     const paraPlano3 = suave(trecho(t, CORRIDA_B, CORRIDA_B + 1.2));
     let cam = mistura3(cam1, cam2, paraPlano2);
     let alvo = mistura3(alvo1, alvo2, paraPlano2);

@@ -205,6 +205,19 @@ export function buildJapaneseWorld(scene) {
   new GLTFLoader().load(new URL('../../assets/portao.glb?v=20261222d', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const [x, z] of [[-12, -150], [8, -150], [8, -182]]) {
       const portao = g.scene.clone(); portao.position.set(x, 0, z); scene.add(portao);
+      // Portao da segunda fileira de muros: a cena final abre as
+      // portas (door-l/door-r) para o pai entrar sem atravessar a
+      // porta fechada. Pivo na borda externa de cada folha.
+      if (x === 8 && z === -182) {
+        window.__portaoSegundoMuro = portao;
+        for (const nome of ['door-l', 'door-r']) {
+          const folha = portao.getObjectByName(nome);
+          if (!folha || !folha.children[0]) continue;
+          const lado = nome === 'door-l' ? 1 : -1;
+          folha.position.x = lado * 1.05;
+          folha.children[0].position.x = -lado * 1.05;
+        }
+      }
     }
   });
 
@@ -295,7 +308,7 @@ export function mapaUnico(scene) {
   });
 }
 export function mulherNoCastelo(scene) {
-  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261221z4', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261221z5', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     const mulher = gltf.scene; mulher.scale.setScalar(0.9); mulher.position.set(3, 0.95, -204); mulher.rotation.y = 0;
     scene.add(mulher); window.__mulherCastelo = mulher;
     // Pose natural parada (Idle, bracos abaixados) em vez de T-pose,
