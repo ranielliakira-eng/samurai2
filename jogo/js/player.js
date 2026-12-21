@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z36';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z36';
+import { WORLD_BOUNDS } from './world.js?v=20261221z37';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z37';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z36', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z37', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -503,10 +503,15 @@ export function createPlayerSystem(scene) {
         armFixQ = paiQ.clone().invert().multiply(qMundo).multiply(paiQ);
         rightArmBone.quaternion.premultiply(armFixQ);
       }
+      // Andando (walk em ritmo normal, timeScale <= 1,3) a katana
+      // fica na mesma posicao do parado (idle), que esta boa;
+      // correndo nas cenas o walk acelera (1,6+) e mantem a guarda
+      // diagonal para tras e para cima.
+      const andando = isMoving && (!actions.walk || actions.walk.timeScale <= 1.3);
       const desejada = isMounted
         ? direita.multiplyScalar(0.65).add(new THREE.Vector3(0, 0.65, 0))
             .addScaledVector(frente, 0.45).normalize()
-        : isMoving
+        : isMoving && !andando
         ? direita.multiplyScalar(0.55).add(new THREE.Vector3(0, 0.62, 0))
             .addScaledVector(frente, -0.55).normalize()
         : direita.multiplyScalar(0.38).add(new THREE.Vector3(0, 1.05, 0))
