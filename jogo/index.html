@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Samurai 3D Simples</title>
-  <link rel="stylesheet" href="./style.css?v=20261221z37" />
+  <link rel="stylesheet" href="./style.css?v=20261221z38" />
   <script>sessionStorage.setItem('samurai2-fase','1');</script>
   <script type="importmap">
   {
@@ -43,12 +43,13 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261221z37"></script>
+  <script type="module" src="./js/main.js?v=20261221z38"></script>
   <div id="loading-screen" style="position:fixed;inset:0;background:#1a1d26;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:99;font-family:sans-serif">
     <div style="font-size:34px">⚔️ Samurai</div>
     <div id="loading-text">Carregando o mundo... 0/17</div>
-    <button id="btn-play" disabled style="font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#b91c1c;color:#fff;opacity:.4">▶ Jogar</button>
-    <button id="btn-tela-cheia-loading" style="font-size:17px;padding:12px 36px;border:1px solid rgba(255,255,255,.5);border-radius:12px;background:rgba(255,255,255,.12);color:#fff">⛶ Tela cheia</button>
+    <div id="loading-hint" style="display:none;font-size:15px;opacity:.85;text-align:center;padding:0 24px">Se quiser, ligue a tela cheia antes de assistir 😊</div>
+    <button id="btn-play" disabled style="font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#b91c1c;color:#fff;opacity:.4;min-width:280px">▶ Jogar</button>
+    <button id="btn-tela-cheia-loading" style="font-size:17px;padding:12px 36px;border:1px solid rgba(255,255,255,.5);border-radius:12px;background:rgba(255,255,255,.12);color:#fff;min-width:280px">⛶ Tela cheia</button>
   </div>
   <script>
   // Tela cheia: some a barra do navegador. Se o navegador
@@ -79,21 +80,34 @@
     document.getElementById('btn-tela-cheia-loading')
       .addEventListener('click', alternarTelaCheia);
     let carregados = 0;
-    // Link direto (?cena=filme ou uma cena so): comeca sozinho
-    // assim que carregar, sem passar pelo jogo.
+    // Link direto (?cena=filme ou uma cena so): a tela inicial
+    // ja existe (esta mesma, com play e tela cheia); o filme
+    // NAO comeca sozinho ao carregar. Espera o toque em
+    // Assistir, para dar tempo de ligar a tela cheia antes
+    // e o som comecar certo com o gesto da pessoa.
     const cenaDireta = new URLSearchParams(location.search).get('cena');
     const assistirCena = ['filme','abertura','cavalo','ponte','arrozais','muros','ronin','luta','final'].includes(cenaDireta);
-    if (assistirCena) document.getElementById('btn-play').textContent = cenaDireta === 'filme' ? '▶ Assistir o filme' : '▶ Assistir cena';
+    if (assistirCena) {
+      document.getElementById('btn-play').textContent = '▶ Assistir';
+      document.getElementById('loading-hint').style.display = 'block';
+    }
     let comecou = false;
     function comecar() {
       if (comecou) return; comecou = true;
+      // Destrava o som no toque (gesto da pessoa).
+      try {
+        const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
+        if (AC.state === 'suspended') AC.resume();
+      } catch (e) { /* sem som neste navegador */ }
       document.getElementById('loading-screen').style.display = 'none';
       window.__jogoIniciado = true; window.dispatchEvent(new Event('jogo-iniciado'));
     }
+    let ficouPronto = false;
     function pronto() {
+      if (ficouPronto || comecou) return; ficouPronto = true;
       const b = document.getElementById('btn-play'); b.disabled = false; b.style.opacity = 1;
       document.getElementById('loading-text').textContent = 'Tudo pronto!';
-      if (assistirCena) comecar();
+      // Sem comecar sozinho: quem decide e a pessoa, no botao.
     }
     window.addEventListener('modelo-carregado', () => {
       carregados++;
