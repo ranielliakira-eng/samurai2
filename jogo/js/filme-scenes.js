@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z28';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z28';
+import { saidaAudio } from './audio.js?v=20261221z29';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z29';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z28', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z28', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z29', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z29', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -121,6 +121,11 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
   legenda.style.cssText = 'position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:95;' +
     'background:rgba(0,0,0,.55);color:#fff;padding:10px 22px;border-radius:12px;' +
     'font-family:sans-serif;font-size:20px;text-align:center;display:none;max-width:88vw';
+  // Caixa de dialogo so aparece com texto: sem fala, sem caixa.
+  const mostrarLegenda = (texto) => {
+    legenda.textContent = texto || '';
+    legenda.style.display = legenda.textContent.trim() ? 'block' : 'none';
+  };
   const btnPular = document.createElement('button');
   btnPular.textContent = 'Pular ⏭';
   btnPular.style.cssText = 'position:fixed;right:16px;top:16px;z-index:96;background:rgba(0,0,0,.55);' +
@@ -272,7 +277,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
   function updateCavalo() {
     const { inicio, luta, dir, barreira, corrida, origens } = dados;
     const [n1, n2] = atores;
-    legenda.textContent = t < corrida ? 'Preciso do cavalo!' : '';
+    mostrarLegenda(t < corrida ? 'Preciso do cavalo!' : '');
     if (t < corrida) {
       const v = trecho(t, 0, corrida);
       samuraiEm(mistura(inicio[0], luta[0], v), 0.9, mistura(inicio[1], luta[1], v),
@@ -347,7 +352,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
   }
   function updatePonte() {
     const { lane, zInicio, xInicio } = dados;
-    legenda.textContent = '';
+    mostrarLegenda('');
     // Galope constante de 6,5 m/s ate depois da ponte (z=-73)
     const z = Math.max(-73, zInicio - 6.5 * t);
     const x = mistura(xInicio, lane, suave(trecho(t, 0, 1.2)));
@@ -370,8 +375,8 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
         tocar(n, 'death');
       }
     });
-    if (t >= atropelo) umaVez('grito', () => { legenda.textContent = 'Sai da frente!'; });
-    if (t > atropelo + 1.6) legenda.textContent = '';
+    if (t >= atropelo) umaVez('grito', () => { mostrarLegenda('Sai da frente!'); });
+    if (t > atropelo + 1.6) mostrarLegenda('');
     // Camera de lado, perto, acompanhando o galope
     cameraEm(lane + 9.8, 2.9, z + 1.6, lane, 1.5, z - 1.2);
   }
@@ -399,7 +404,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     const { lane, centro, zInicio, xInicio, chegada } = dados;
     const [cx, cz] = centro;
     const luta = chegada + 0.9; // ninjas fecham o cerco
-    legenda.textContent = t < luta ? '' : (t < chegada + 4.4 ? 'Encurralado!' : '');
+    mostrarLegenda(t < luta ? '' : (t < chegada + 4.4 ? 'Encurralado!' : ''));
     if (t < chegada) {
       const v = trecho(t, 0, chegada);
       samuraiEm(mistura(xInicio, cx, v), 1.86, mistura(zInicio, cz, v),
@@ -471,7 +476,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     const { lane, zInicio, xInicio, queda, chegada } = dados;
     const [qx, qz] = queda;
     const pe = [0.9, -161.4]; // onde o samurai cai de pe, ao lado do cavalo
-    legenda.textContent = '';
+    mostrarLegenda('');
     // Portoes abrem girando conforme ele se aproxima (etapa completa)
     abrirPortao(suave(trecho(t, 0, Math.max(1, chegada * 0.45))));
     if (t < chegada) {
@@ -495,7 +500,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       horseMount.mesh.rotation.x = 1.35 * v; // tomba de lado
       samuraiEm(mistura(qx, pe[0], v), mistura(1.86, 0.9, v) + Math.sin(v * Math.PI) * 0.3,
         mistura(qz, pe[1], v), 0, -1, false, v <= 0);
-      if (t >= chegada + 0.6) umaVez('queda', () => { legenda.textContent = 'O cavalo!'; });
+      if (t >= chegada + 0.6) umaVez('queda', () => { mostrarLegenda('O cavalo!'); });
     } else if (t < chegada + 5.6) {
       samuraiEm(pe[0], 0.9, pe[1], 0, -1, false, false);
       const golpes = [0.5, 1.2, 2.2, 2.9];
@@ -506,7 +511,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       // Sozinho a pe, segue em direcao ao segundo portao
       const v = trecho(t, chegada + 5.6, duracao);
       samuraiEm(mistura(pe[0], 3.5, v), 0.9, mistura(pe[1], -168, v), 2.6, -6.6, true, false);
-      legenda.textContent = '';
+      mostrarLegenda('');
     }
     // Ninjas: dois fecham nele a 1,5 m (alcance da katana), o
     // terceiro foge para leste depois de derrubar o cavalo
@@ -593,11 +598,11 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       const v = trecho(t, 0, 3.3);
       samuraiEm(mistura(entrada[0], frente[0], v), 0.9, mistura(entrada[1], frente[1], v),
         frente[0] - entrada[0], frente[1] - entrada[1], true, false);
-      legenda.textContent = '';
+      mostrarLegenda('');
       if (r) pos(r, ronin[0], ronin[1], player.mesh.position.x, player.mesh.position.z);
     } else if (t < 4.0) {
       samuraiEm(frente[0], 0.9, frente[1], ronin[0] - frente[0], ronin[1] - frente[1], false, false);
-      legenda.textContent = 'A luta final!';
+      mostrarLegenda('A luta final!');
       if (r) pos(r, ronin[0], ronin[1], frente[0], frente[1]);
     } else if (t < 6.6) {
       // Ronin ataca, samurai recua e responde com dois cortes
@@ -610,7 +615,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       }
       golpe('golpe1', 4.8);
       golpe('golpe2', 5.5);
-      legenda.textContent = '';
+      mostrarLegenda('');
     } else if (t < 10.2) {
       // Ronin ataca de novo, samurai desvia de lado e faz o combo
       const desvio = suave(trecho(t, 6.6, 7.3));
@@ -636,7 +641,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
         tocar(r, t < 10.9 ? 'impact' : 'death');
       }
       golpe('golpeFinal', 10.6);
-      legenda.textContent = t >= 11.4 ? 'O ronin caiu.' : '';
+      mostrarLegenda(t >= 11.4 ? 'O ronin caiu.' : '');
     }
     // Camera perto (~8 m), de lado, empurrando devagar na luta;
     // castelo e mulher ao fundo, ninguem cortado no retrato
@@ -675,8 +680,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     espera = 0;
     eventos.clear();
     CENAS[nome].preparar(!!opcoes.direta);
-    legenda.style.display = 'block';
-    legenda.textContent = '';
+    mostrarLegenda('');
     btnPular.style.display = 'block';
     for (const sel of ['#hud', '.touch-ui']) {
       const el = document.querySelector(sel);
