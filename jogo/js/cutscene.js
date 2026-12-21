@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z30';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z30';
+import { saidaAudio } from './audio.js?v=20261221z31';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z31';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z30', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z30', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z31', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z31', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z30', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z31', import.meta.url).href;
 const DURACAO = 41.9;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -380,6 +380,40 @@ export function createCutscene(scene, player, camera, onFim) {
       if (guarda.bracosBarco.esq) guarda.bracosBarco.esq.rotateY(-1.15);
       if (guarda.bracosBarco.dir) guarda.bracosBarco.dir.rotateY(1.15);
     }
+    if (mulher && t <= 6.8) {
+      // Em pe no barco: bracos naturais para baixo, ao lado do
+      // corpo (sem abrir para os lados lembrando T-pose), ate
+      // comecar a alcancar a mao do guarda na descida.
+      if (!mulher.ossosBarco) {
+        mulher.ossosBarco = {
+          bracoE: ossoDe(mulher, /leftarm$/i), anteE: ossoDe(mulher, /leftforearm$/i),
+          maoE: ossoDe(mulher, /lefthand$/i),
+          bracoD: ossoDe(mulher, /rightarm$/i), anteD: ossoDe(mulher, /rightforearm$/i),
+          maoD: ossoDe(mulher, /righthand$/i),
+        };
+      }
+      const o = mulher.ossosBarco;
+      const peso = 1 - suave(trecho(t, 6, 6.8));
+      if (peso > 0 && o.bracoE && o.maoE && o.bracoD && o.maoD) {
+        const q = mulher.grupo.quaternion;
+        const direita = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+        const frente = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+        const base = mulher.grupo.position.clone();
+        base.y += 0.68;
+        for (const [braco, ante, mao, lado] of [
+          [o.bracoE, o.anteE, o.maoE, 1], [o.bracoD, o.anteD, o.maoD, -1]]) {
+          mao.updateWorldMatrix(true, false);
+          const atual = mao.getWorldPosition(new THREE.Vector3());
+          const alvo = base.clone().addScaledVector(direita, 0.28 * lado)
+            .addScaledVector(frente, 0.06);
+          alvo.lerpVectors(atual, alvo, peso);
+          for (let k = 0; k < 3; k++) {
+            if (ante) mirarOsso(ante, mao, alvo);
+            mirarOsso(braco, mao, alvo);
+          }
+        }
+      }
+    }
     if (mulher && t > 6) {
       if (!mulher.bracosBarco) {
         mulher.bracosBarco = {};
@@ -403,6 +437,33 @@ export function createCutscene(scene, player, camera, onFim) {
     if (!portas) return;
     if (portas[0]) portas[0].rotation.y = abertura * 1.85;
     if (portas[1]) portas[1].rotation.y = -abertura * 1.85;
+  }
+
+  // Gira um osso no espaco do mundo (converte p/ o espaco local).
+  function girarOssoMundo(osso, q) {
+    const paiQ = new THREE.Quaternion();
+    osso.parent.updateWorldMatrix(true, false);
+    osso.parent.getWorldQuaternion(paiQ);
+    osso.quaternion.premultiply(paiQ.clone().invert().multiply(q).multiply(paiQ));
+  }
+  // CCD simples: gira o osso para o efetor (mao) ir ate o alvo.
+  function mirarOsso(osso, efetor, alvo) {
+    osso.updateWorldMatrix(true, false);
+    efetor.updateWorldMatrix(true, false);
+    const p0 = osso.getWorldPosition(new THREE.Vector3());
+    const e = efetor.getWorldPosition(new THREE.Vector3());
+    const v1 = e.sub(p0);
+    const v2 = alvo.clone().sub(p0);
+    if (v1.lengthSq() < 1e-6 || v2.lengthSq() < 1e-6) return;
+    girarOssoMundo(osso, new THREE.Quaternion().setFromUnitVectors(
+      v1.normalize(), v2.normalize()));
+  }
+  function ossoDe(ator, re) {
+    let achado = null;
+    ator.modelo.traverse((o) => {
+      if (!achado && o.isBone && re.test(o.name.replace(/[:_]/g, ''))) achado = o;
+    });
+    return achado;
   }
 
   // Pose de rapto, aplicada depois do mixer a cada quadro: o ninja
@@ -432,9 +493,30 @@ export function createCutscene(scene, player, camera, onFim) {
     mulher.grupo.rotation.z = Math.sin(t * 6.5) * 0.055 * intensidade;
     const n3 = ninjas[2];
     if (n3) {
-      if (!n3.ossoBraco) n3.modelo.traverse((o) => { if (o.isBone && /leftarm$/i.test(o.name)) n3.ossoBraco = o; });
-      const bracoNinja = n3.ossoBraco;
-      if (bracoNinja) bracoNinja.rotateX(0.95 * intensidade); // braco esticado para tras, segurando ela
+      if (!n3.ossosRapto) {
+        n3.ossosRapto = {
+          braco: ossoDe(n3, /leftarm$/i),
+          antebraco: ossoDe(n3, /leftforearm$/i),
+          mao: ossoDe(n3, /lefthand$/i),
+        };
+      }
+      const { braco, antebraco, mao } = n3.ossosRapto;
+      if (braco) braco.rotateX(0.95 * intensidade); // braco esticado para tras
+      // Contato de verdade: CCD leva a mao dele ate o pulso dela
+      // (medido nos modelos: sem isso a mao ficava ~0,9 m longe;
+      // com ela mais perto e o CCD, media ~0,04 m, max ~0,10 m).
+      const pulso = ossoDe(mulher, /righthand$/i);
+      if (braco && antebraco && mao && pulso) {
+        pulso.updateWorldMatrix(true, false);
+        mao.updateWorldMatrix(true, false);
+        const alvoPulso = pulso.getWorldPosition(new THREE.Vector3());
+        const maoAtual = mao.getWorldPosition(new THREE.Vector3());
+        const alvo = maoAtual.lerp(alvoPulso, intensidade);
+        for (let k = 0; k < 4; k++) {
+          mirarOsso(antebraco, mao, alvo);
+          mirarOsso(braco, mao, alvo);
+        }
+      }
     }
   }
 
@@ -783,7 +865,7 @@ export function createCutscene(scene, player, camera, onFim) {
       // barreira: ele na frente puxando, ela atras resistindo
       const puxao = trecho(t, 22.4, 24.4);
       if (m) {
-        pos(m, mistura(-12, -12.35, puxao), mistura(-16.4, -19.15, puxao), -12.35, -30);
+        pos(m, mistura(-12, -12.0, puxao), mistura(-16.4, -19.65, puxao), -12.0, -30);
         if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
         else tocar(m, 'idle');
         poseRapto(suave(trecho(t, 22.7, 23.5)));
@@ -843,7 +925,7 @@ export function createCutscene(scene, player, camera, onFim) {
           // Arrastada atras dele: passos curtos e rapidos de walk
           // (nao corrida livre ao lado), tropecando contra o puxao
           const arrasto = Math.sin(t * 6.5) * 0.09;
-          pos(m, -12.35, -19.15 - fuga + arrasto, -12.35, -80);
+          pos(m, -12.0, -19.65 - fuga + arrasto, -12.0, -80);
           m.grupo.position.y = m.grupoY + Math.abs(Math.sin(t * 6.5)) * 0.035;
           andar(m, dt, 'walk', VEL_MULHER_WALK);
           poseRapto(1);
