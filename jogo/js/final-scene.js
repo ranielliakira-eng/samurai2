@@ -11,9 +11,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z7', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z7', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z7', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z8', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z8', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z8', import.meta.url).href;
 const DURACAO = 13.4;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -133,6 +133,7 @@ export function createFinalScene(scene, camera, onFim) {
     // Idle/Walk/Run. Antiga estatica: origem no centro, sem clipes;
     // nesse caso ela nao se move (nunca desliza como estatua).
     if (filha) {
+      filha.rotation.order = 'YXZ';
       const a = filha.userData.actions;
       filha.userData.animada = !!(a && (a.Run || a.Walk));
       if (filha.userData.animada) {
@@ -383,15 +384,17 @@ export function createFinalScene(scene, camera, onFim) {
     girarPara(pai, PAI_INI, enc.paiFim, -Math.PI / 2);
     girarPara(guardas[0], G1_INI, enc.g1Fim, -Math.PI / 2);
     girarPara(guardas[1], G2_INI, enc.g2Fim, -Math.PI / 2);
-    // Correndo, tronco inclinado para frente; ao chegar, pai e
-    // segurancas abaixam a cabeca em reverencia e ficam em idle.
-    // A filha tambem abaixa a cabeca ao agradecer.
+    // Correndo, tronco inclinado para frente. No agradecimento,
+    // TODOS abaixam a cabeca/tronco juntos, sincronizados e bem
+    // visivel: uma reverencia na fala do pai e outra na fala da
+    // filha, depois ficam em idle.
     const inclinacao = entrada > 0 && entrada < 1 ? 0.12 : 0;
-    if (pai) pai.rotation.x = inclinacao + reverencia(t, 7.4, 9.4) * 0.3;
+    const rev = Math.max(reverencia(t, 7.4, 9.4), reverencia(t, 9.8, 11.6)) * 0.5;
+    if (pai) pai.rotation.x = inclinacao + rev;
     for (const guarda of guardas) {
-      if (guarda) guarda.rotation.x = inclinacao + reverencia(t, 7.4, 9.4) * 0.26;
+      if (guarda) guarda.rotation.x = inclinacao + rev;
     }
-    if (filha) filha.rotation.x = reverencia(t, 9.8, 11.6) * 0.28;
+    if (filha) filha.rotation.x = rev;
     if (t >= 7.2 && fase === 0) {
       fase = 1;
       legenda.textContent = '— ' + FALA_PAI;

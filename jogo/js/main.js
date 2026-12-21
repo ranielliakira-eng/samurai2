@@ -1,12 +1,12 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221z7';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z7';
-import { createEnemySystem } from './enemies.js?v=20261221z7';
-import { createHorseMount } from './mount.js?v=20261221z7';
-import { createPlayerSystem } from './player.js?v=20261221z7';
-import { createCutscene } from './cutscene.js?v=20261221z7';
-import { createRoninScene } from './ronin-scene.js?v=20261221z7';
-import { createFinalScene } from './final-scene.js?v=20261221z7';
+import { createCombatSystem } from './combat.js?v=20261221z8';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z8';
+import { createEnemySystem } from './enemies.js?v=20261221z8';
+import { createHorseMount } from './mount.js?v=20261221z8';
+import { createPlayerSystem } from './player.js?v=20261221z8';
+import { createCutscene } from './cutscene.js?v=20261221z8';
+import { createRoninScene } from './ronin-scene.js?v=20261221z8';
+import { createFinalScene } from './final-scene.js?v=20261221z8';
 
 const scene = new THREE.Scene();
 
@@ -575,7 +575,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z7`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z8`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
