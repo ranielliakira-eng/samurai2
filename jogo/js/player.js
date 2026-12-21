@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z33';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z33';
+import { WORLD_BOUNDS } from './world.js?v=20261221z34';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z34';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z33', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z34', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -58,6 +58,7 @@ export function createPlayerSystem(scene) {
   let rightHandBone = null;
   let katanaNode = null;
   let katanaFixQ = null; // correcao da lamina aplicada no quadro anterior
+  let armFixQ = null; // abertura do braco aplicada no quadro anterior
   let rightArmBone = null;
   let spineBone = null;
   let hipsBone = null;
@@ -350,6 +351,10 @@ export function createPlayerSystem(scene) {
       rightHandBone.quaternion.premultiply(katanaFixQ.clone().invert());
       katanaFixQ = null;
     }
+    if (armFixQ && rightArmBone) {
+      rightArmBone.quaternion.premultiply(armFixQ.clone().invert());
+      armFixQ = null;
+    }
     // Combo a pe sem root motion: trava o avanco do quadril na base do
     // idle durante o golpe e a janela do combo (inclui o fade de volta,
     // que era quando ele escorregava para a posicao inicial)
@@ -483,8 +488,24 @@ export function createPlayerSystem(scene) {
     if (katanaNode && rightHandBone && state.hp > 0 && !isAttacking) {
       const frente = new THREE.Vector3(state.facingX || 0, 0, state.facingZ || -1).normalize();
       const direita = new THREE.Vector3(-frente.z, 0, frente.x);
-      const desejada = direita.multiplyScalar(0.38)
-        .add(new THREE.Vector3(0, 1.05, 0)).addScaledVector(frente, 0.12).normalize();
+      // Alternativa escolhida (orientacao do Ranielli): braco aberto
+      // para o lado, afastando a mao do corpo; correndo/montado a
+      // lamina aponta para baixo e para tras, como quem corre com a
+      // espada na mao; parado, lamina para cima ao lado do corpo.
+      // Assim ela nao cruza o torso em nenhuma pose fora dos golpes.
+      if (rightArmBone) {
+        const qMundo = new THREE.Quaternion().setFromAxisAngle(frente, -0.42);
+        const paiQ = new THREE.Quaternion();
+        rightArmBone.parent.updateWorldMatrix(true, false);
+        rightArmBone.parent.getWorldQuaternion(paiQ);
+        armFixQ = paiQ.clone().invert().multiply(qMundo).multiply(paiQ);
+        rightArmBone.quaternion.premultiply(armFixQ);
+      }
+      const desejada = (isMoving || isMounted)
+        ? direita.multiplyScalar(0.62).add(new THREE.Vector3(0, -0.52, 0))
+            .addScaledVector(frente, -0.82).normalize()
+        : direita.multiplyScalar(0.38).add(new THREE.Vector3(0, 1.05, 0))
+            .addScaledVector(frente, 0.12).normalize();
       for (let k = 0; k < 3; k++) {
         katanaNode.updateWorldMatrix(true, false);
         const baseK = katanaNode.localToWorld(new THREE.Vector3(0, 0, 0));
