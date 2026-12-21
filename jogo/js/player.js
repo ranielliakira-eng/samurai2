@@ -14,15 +14,15 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221j';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221k';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
 export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo antigo)
-export const MOUNTED_ATTACK_DURATION = 1.2; // clipe mountedAttack (1,60 s) um pouco acelerado
+export const MOUNTED_ATTACK_DURATION = 1.35; // clipe mountedAttack (1,60 s): dois cortes verticais, um de cada lado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221j', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221k', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -57,6 +57,9 @@ export function createPlayerSystem(scene) {
   let rightHandBone = null;
   let rightArmBone = null;
   let spineBone = null;
+  let hipsBone = null;
+  let hipsBaseX = null; // posicao do quadril no idle (sem avanco)
+  let hipsBaseZ = null;
   let modelRef = null;
   const legBones = [];
   const sittingLegPose = new Map();
@@ -95,6 +98,7 @@ export function createPlayerSystem(scene) {
       if (!o.isBone) return;
       if (o.name.includes('RightArm') && !o.name.includes('ForeArm')) rightArmBone = o;
       if (/Spine1?$/.test(o.name) && !spineBone) spineBone = o;
+      if (/Hips$/.test(o.name)) hipsBone = o;
       if (/(UpLeg|Leg|Foot)/.test(o.name)) legBones.push(o);
     });
     if (swordNode) {
@@ -122,11 +126,16 @@ export function createPlayerSystem(scene) {
       }
     }
     if (actions.mountedAttack) {
-      // 1,60 s de clipe em 1,2 s de jogo; o congelamento final do
-      // clipe (~0,35 s) vira ~0,26 s parado na pose final, sem deslize
+      // 1,60 s de clipe em 1,35 s de jogo; o congelamento final do
+      // clipe (~0,40 s) vira ~0,34 s parado na pose final, sem deslize
       actions.mountedAttack.timeScale =
         actions.mountedAttack.getClip().duration / MOUNTED_ATTACK_DURATION;
     }
+    // Base do quadril vem do idle: os clipes de combo avancam ~1,5 m
+    // (root motion) e ao voltar ao idle ele escorregava para tras.
+    // Travando x/z nessa base durante o combo, golpeia no lugar.
+    const idleHips = actions.idle?.getClip().tracks.find(t => /Hips\.position$/.test(t.name));
+    if (idleHips) { hipsBaseX = idleHips.values[0]; hipsBaseZ = idleHips.values[2]; }
     if (actions.walk) actions.walk.timeScale = 1.15;
     if (actions.death) actions.death.timeScale = 1.5;
     loaded = true;
@@ -158,6 +167,8 @@ export function createPlayerSystem(scene) {
     mountedClipAttack: false, // golpe montado tocando o clipe mountedAttack
     mountedAttackDuration: MOUNTED_SPIN_DURATION,
     mountedSpinAngle: 0,
+    mountedChopSide: 0, // -1 corte direito, +1 esquerdo, 0 levantando/parado
+    mountedChopIndex: 0, // 1a ou 2a descida (hitbox por descida)
     spinHitEnemies: new Set(),
     invuln: 0
   };
@@ -216,8 +227,9 @@ export function createPlayerSystem(scene) {
 
   function requestAttack(isMounted = false) {
     if (isMounted) {
-      // Ataque montado: clipe mountedAttack do modelo (giro vertical
-      // cortando dos dois lados, termina congelado na pose final),
+      // Ataque montado: clipe mountedAttack do modelo (dois cortes
+      // verticais de cima para baixo, um de cada lado do cavalo,
+      // termina congelado na pose final),
       // forca do combo 3, sem encadear combo. Se o clipe nao existir
       // (modelo antigo em cache), cai para o giro procedural em codigo.
       if (state.attackTime <= 0) {
@@ -227,6 +239,8 @@ export function createPlayerSystem(scene) {
         state.attackHitApplied = false;
         state.mountedSpin = true;
         state.mountedSpinAngle = 0;
+        state.mountedChopSide = 0;
+        state.mountedChopIndex = 0;
         state.spinHitEnemies = new Set();
         if (loaded && actions.mountedAttack) {
           state.mountedClipAttack = true;
@@ -295,6 +309,14 @@ export function createPlayerSystem(scene) {
   let spinBaseSpineQ = null;
   function updatePose(dt, isMoving, isMounted) {
     if (mixer) mixer.update(dt);
+    // Combo a pe sem root motion: trava o avanco do quadril na base do
+    // idle durante o golpe e a janela do combo (inclui o fade de volta,
+    // que era quando ele escorregava para a posicao inicial)
+    if (hipsBone && hipsBaseX !== null && !state.mountedSpin &&
+        state.comboStep > 0 && state.hp > 0) {
+      hipsBone.position.x = hipsBaseX;
+      hipsBone.position.z = hipsBaseZ;
+    }
     // Respiracao sutil parado: sobe/desce e inclina o tronco de leve
     // (valores absolutos no modelo, nao acumulam de um quadro a outro)
     const idleNow = loaded && !isMoving && !isMounted && state.attackTime <= 0 && state.grounded && state.hp > 0;
@@ -341,11 +363,18 @@ export function createPlayerSystem(scene) {
     // procedural so roda na reserva (modelo sem o clipe)
     const spinning = isMounted && state.mountedSpin && !state.mountedClipAttack && state.attackTime > 0 && state.hp > 0 && rightArmBone;
     if (isMounted && state.mountedClipAttack && state.attackTime > 0) {
-      // Angulo da lamina para a hitbox acompanhar o corte: comeca do
-      // lado direito, passa por cima e termina do lado esquerdo
-      // (o giro acaba em ~78% do clipe; o resto e pose final congelada)
+      // Dois cortes verticais: descida direita em ~21-36% do clipe,
+      // descida esquerda em ~60-75%; fora disso esta levantando a
+      // katana ou parado na pose final, sem hitbox
       const progress = 1 - state.attackTime / MOUNTED_ATTACK_DURATION;
-      state.mountedSpinAngle = Math.min(progress / 0.78, 1) * Math.PI;
+      if (progress >= 0.18 && progress <= 0.42) {
+        state.mountedChopSide = -1; state.mountedChopIndex = 1;
+      } else if (progress >= 0.57 && progress <= 0.81) {
+        state.mountedChopSide = 1; state.mountedChopIndex = 2;
+      } else {
+        state.mountedChopSide = 0;
+      }
+      state.mountedSpinAngle = state.mountedChopSide;
     }
     if (spinning) {
       if (!spinBaseArmQ) {
@@ -429,6 +458,8 @@ export function createPlayerSystem(scene) {
         state.mountedSpin = false;
         state.mountedClipAttack = false;
         state.mountedSpinAngle = 0;
+        state.mountedChopSide = 0;
+        state.mountedChopIndex = 0;
         state.comboStep = 0;
         // Fade da pose final congelada de volta a pose montada
         if (loaded && state.hp > 0) playAction('mounted', 0.18);

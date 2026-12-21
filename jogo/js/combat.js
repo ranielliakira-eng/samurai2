@@ -52,13 +52,31 @@ export function createCombatSystem(scene) {
     playerBoxHelper.visible = showBoxes && playerState.hp > 0;
 
     if (playerState.attackTime > 0 && playerState.hp > 0 && isMounted && playerState.mountedSpin) {
-      // Giro circular: caixa ao redor do cavalo, corta dos dois lados
+      // Dois cortes verticais montados: caixa ao lado do cavalo em que
+      // a lamina esta descendo (sem caixa enquanto levanta a katana)
       const cfg = COMBO_CONFIG[3];
-      const diameter = (cfg.reach + 0.8) * 2;
-      swordHitbox.setFromCenterAndSize(
-        new THREE.Vector3(playerMesh.position.x, playerMesh.position.y + 0.05, playerMesh.position.z),
-        new THREE.Vector3(diameter, cfg.sizeY, diameter)
-      );
+      const side = playerState.mountedClipAttack ? (playerState.mountedChopSide || 0) : 0;
+      if (playerState.mountedClipAttack && side === 0) {
+        swordHitbox.makeEmpty();
+      } else if (playerState.mountedClipAttack) {
+        const fx = playerState.facingX ?? 0, fz = playerState.facingZ ?? 1;
+        const fLen = Math.hypot(fx, fz) || 1;
+        const rightX = -fz / fLen, rightZ = fx / fLen;
+        const off = cfg.reach * 0.75;
+        swordHitbox.setFromCenterAndSize(
+          new THREE.Vector3(
+            playerMesh.position.x + rightX * side * off,
+            playerMesh.position.y + 0.05,
+            playerMesh.position.z + rightZ * side * off),
+          new THREE.Vector3(cfg.reach + 0.8, cfg.sizeY, cfg.reach + 0.8)
+        );
+      } else {
+        const diameter = (cfg.reach + 0.8) * 2;
+        swordHitbox.setFromCenterAndSize(
+          new THREE.Vector3(playerMesh.position.x, playerMesh.position.y + 0.05, playerMesh.position.z),
+          new THREE.Vector3(diameter, cfg.sizeY, diameter)
+        );
+      }
       swordBoxHelper.visible = showBoxes;
     } else if (playerState.attackTime > 0 && playerState.hp > 0) {
       const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
@@ -241,8 +259,10 @@ export function createCombatSystem(scene) {
     const mountKnockBonus = 0;
 
     if (isMounted && playerState.mountedSpin && playerState.attackTime > 0 && playerState.hp > 0) {
-      // Giro circular montado: a lamina varre ao redor do cavalo e acerta
-      // dos dois lados conforme passa; cada inimigo so toma um golpe por giro
+      // Ataque montado: dois cortes verticais, um de cada lado do cavalo.
+      // Com o clipe novo a hitbox so existe durante cada descida, no lado
+      // da descida, e cada inimigo toma no maximo um golpe por descida.
+      // Sem o clipe (modelo antigo), mantem o giro procedural de reserva.
       const spinCfg = COMBO_CONFIG[3];
       const spinReach = spinCfg.reach + 0.8;
       const fx = playerState.facingX ?? 0;
@@ -250,12 +270,26 @@ export function createCombatSystem(scene) {
       const fLen = Math.hypot(fx, fz) || 1;
       const fnx = fx / fLen;
       const fnz = fz / fLen;
-      // Lamina comeca do lado direito e gira em circulo (mesmo angulo do braco)
       const rightX = -fnz;
       const rightZ = fnx;
-      const ang = playerState.mountedSpinAngle || 0;
-      const bladeX = rightX * Math.cos(ang) + rightZ * Math.sin(ang);
-      const bladeZ = -rightX * Math.sin(ang) + rightZ * Math.cos(ang);
+      let bladeX, bladeZ;
+      if (playerState.mountedClipAttack) {
+        const side = playerState.mountedChopSide || 0;
+        if (side === 0) return; // levantando a katana: sem corte
+        if (playerState._lastChopIndex !== playerState.mountedChopIndex) {
+          playerState._lastChopIndex = playerState.mountedChopIndex;
+          playerState.spinHitEnemies = new Set(); // um acerto por descida
+        }
+        // Direcao do corte: para o lado da descida, um pouco a frente
+        bladeX = rightX * side + fnx * 0.3;
+        bladeZ = rightZ * side + fnz * 0.3;
+        const bLen = Math.hypot(bladeX, bladeZ) || 1;
+        bladeX /= bLen; bladeZ /= bLen;
+      } else {
+        const ang = playerState.mountedSpinAngle || 0;
+        bladeX = rightX * Math.cos(ang) + rightZ * Math.sin(ang);
+        bladeZ = -rightX * Math.sin(ang) + rightZ * Math.cos(ang);
+      }
       if (!playerState.spinHitEnemies) playerState.spinHitEnemies = new Set();
 
       for (const enemy of enemies) {
@@ -264,7 +298,7 @@ export function createCombatSystem(scene) {
         const dz = enemy.mesh.position.z - playerMesh.position.z;
         const dist = Math.hypot(dx, dz);
         if (dist > spinReach + 0.55) continue;
-        const inBladeSector = dist < 0.9 || (dx * bladeX + dz * bladeZ) / (dist || 1) >= 0.5;
+        const inBladeSector = dist < 0.9 || (dx * bladeX + dz * bladeZ) / (dist || 1) >= (playerState.mountedClipAttack ? 0.35 : 0.5);
         if (!inBladeSector) continue;
         playerState.spinHitEnemies.add(enemy);
 
