@@ -51,7 +51,16 @@ export function createCombatSystem(scene) {
     );
     playerBoxHelper.visible = showBoxes && playerState.hp > 0;
 
-    if (playerState.attackTime > 0 && playerState.hp > 0) {
+    if (playerState.attackTime > 0 && playerState.hp > 0 && isMounted && playerState.mountedSpin) {
+      // Giro circular: caixa ao redor do cavalo, corta dos dois lados
+      const cfg = COMBO_CONFIG[3];
+      const diameter = (cfg.reach + 0.8) * 2;
+      swordHitbox.setFromCenterAndSize(
+        new THREE.Vector3(playerMesh.position.x, playerMesh.position.y + 0.05, playerMesh.position.z),
+        new THREE.Vector3(diameter, cfg.sizeY, diameter)
+      );
+      swordBoxHelper.visible = showBoxes;
+    } else if (playerState.attackTime > 0 && playerState.hp > 0) {
       const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
       const mountReachBonus = isMounted ? 0.25 : 0;
       const reach = cfg.reach + mountReachBonus;
@@ -231,7 +240,52 @@ export function createCombatSystem(scene) {
     const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
     const mountKnockBonus = 0;
 
-    if (playerState.attackTime > 0 && !playerState.attackHitApplied) {
+    if (isMounted && playerState.mountedSpin && playerState.attackTime > 0 && playerState.hp > 0) {
+      // Giro circular montado: a lamina varre ao redor do cavalo e acerta
+      // dos dois lados conforme passa; cada inimigo so toma um golpe por giro
+      const spinCfg = COMBO_CONFIG[3];
+      const spinReach = spinCfg.reach + 0.8;
+      const fx = playerState.facingX ?? 0;
+      const fz = playerState.facingZ ?? 1;
+      const fLen = Math.hypot(fx, fz) || 1;
+      const fnx = fx / fLen;
+      const fnz = fz / fLen;
+      // Lamina comeca do lado direito e gira em circulo (mesmo angulo do braco)
+      const rightX = -fnz;
+      const rightZ = fnx;
+      const ang = playerState.mountedSpinAngle || 0;
+      const bladeX = rightX * Math.cos(ang) + rightZ * Math.sin(ang);
+      const bladeZ = -rightX * Math.sin(ang) + rightZ * Math.cos(ang);
+      if (!playerState.spinHitEnemies) playerState.spinHitEnemies = new Set();
+
+      for (const enemy of enemies) {
+        if (enemy.hp <= 0 || enemy.ai === 'dead' || playerState.spinHitEnemies.has(enemy)) continue;
+        const dx = enemy.mesh.position.x - playerMesh.position.x;
+        const dz = enemy.mesh.position.z - playerMesh.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > spinReach + 0.55) continue;
+        const inBladeSector = dist < 0.9 || (dx * bladeX + dz * bladeZ) / (dist || 1) >= 0.5;
+        if (!inBladeSector) continue;
+        playerState.spinHitEnemies.add(enemy);
+
+        const isInvuln = enemy.invulnTimer > 0 || (enemy.invulnDuration > 0 && enemy.ai === 'windup');
+        const blockedByCooldownRule = enemy.vulnerableOnlyInCooldown && enemy.ai !== 'cooldown';
+        const outX = dist > 0.01 ? dx / dist : bladeX;
+        const outZ = dist > 0.01 ? dz / dist : bladeZ;
+        if (isInvuln || blockedByCooldownRule) {
+          enemy.hurtFeedbackTimer = 0.14;
+          enemy.mesh.position.x = THREE.MathUtils.clamp(enemy.mesh.position.x + outX * 0.25, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX);
+          enemy.mesh.position.z = THREE.MathUtils.clamp(enemy.mesh.position.z + outZ * 0.25, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ);
+          continue;
+        }
+        enemy.hp = Math.max(0, enemy.hp - spinCfg.damage);
+        enemy.hitFlash = 0.24;
+        // Empurra para fora do cavalo, para o lado em que foi cortado
+        enemy.mesh.position.x = THREE.MathUtils.clamp(enemy.mesh.position.x + outX * spinCfg.knockback, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX);
+        enemy.mesh.position.z = THREE.MathUtils.clamp(enemy.mesh.position.z + outZ * spinCfg.knockback, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ);
+        if (enemy.hp === 0 && typeof onEnemyDefeated === 'function') onEnemyDefeated(enemy);
+      }
+    } else if (playerState.attackTime > 0 && !playerState.attackHitApplied) {
       let hitSomeone = false;
 
       const fx = playerState.facingX ?? 1;

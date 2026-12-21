@@ -14,13 +14,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221g';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221h';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
+export const MOUNTED_SPIN_DURATION = 0.9; // giro circular montado, corta dos dois lados
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221g', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221h', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -54,6 +55,7 @@ export function createPlayerSystem(scene) {
   let slashTrail = null;
   let rightHandBone = null;
   let rightArmBone = null;
+  let spineBone = null;
   let modelRef = null;
   const legBones = [];
   const sittingLegPose = new Map();
@@ -90,7 +92,8 @@ export function createPlayerSystem(scene) {
     rightHandBone = findRightHandBone(model);
     model.traverse((o) => {
       if (!o.isBone) return;
-      if (o.name.includes('RightArm')) rightArmBone = o;
+      if (o.name.includes('RightArm') && !o.name.includes('ForeArm')) rightArmBone = o;
+      if (/Spine1?$/.test(o.name) && !spineBone) spineBone = o;
       if (/(UpLeg|Leg|Foot)/.test(o.name)) legBones.push(o);
     });
     if (swordNode) {
@@ -144,6 +147,9 @@ export function createPlayerSystem(scene) {
     comboWindowTimer: 0,
     comboQueued: false,
     attackHitApplied: false,
+    mountedSpin: false,
+    mountedSpinAngle: 0,
+    spinHitEnemies: new Set(),
     invuln: 0
   };
 
@@ -201,11 +207,19 @@ export function createPlayerSystem(scene) {
 
   function requestAttack(isMounted = false) {
     if (isMounted) {
-      // Ataque montado unico: golpe de cima para baixo, forca do combo 3,
-      // sem encadear combo
+      // Ataque montado: giro circular da katana cortando dos dois lados
+      // do cavalo (pose sitting + braco girando em codigo no updatePose),
+      // forca do combo 3, sem encadear combo
       if (state.attackTime <= 0) {
-        startComboAttack(3, 'attack2', 2); // trecho do golpe de cima para baixo
+        state.comboStep = 3;
+        state.attackTime = MOUNTED_SPIN_DURATION;
         state.comboWindowTimer = 0;
+        state.comboQueued = false;
+        state.attackHitApplied = false;
+        state.mountedSpin = true;
+        state.mountedSpinAngle = 0;
+        state.spinHitEnemies = new Set();
+        if (loaded) playAction('mounted', 0.05);
       }
       return;
     }
@@ -221,7 +235,7 @@ export function createPlayerSystem(scene) {
 
   function updateMovement(dt, dirX, dirZ, moveSpeedX, moveSpeedZ, floorY) {
     // Trava o deslocamento durante o golpe: sem deslizar pelo chao atacando
-    if (state.attackTime > 0 && state.grounded) { dirX = 0; dirZ = 0; }
+    if (state.attackTime > 0 && state.grounded && !state.mountedSpin) { dirX = 0; dirZ = 0; }
     const isMoving = Math.hypot(dirX, dirZ) > 0.12;
     if (isMoving) setFacing(dirX, dirZ, dt);
 
@@ -255,6 +269,8 @@ export function createPlayerSystem(scene) {
   const armRaise = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.35, 0, -0.85));
   const armRaiseInv = armRaise.clone().invert();
   let armRaised = false;
+  let spinBaseArmQ = null;
+  let spinBaseSpineQ = null;
   function updatePose(dt, isMoving, isMounted) {
     if (mixer) mixer.update(dt);
     // Dobra o pulso para a katana apontar para cima andando/parado.
@@ -282,10 +298,46 @@ export function createPlayerSystem(scene) {
       armRaised = isMounted && state.attackTime <= 0 && state.hp > 0;
       if (armRaised) rightArmBone.quaternion.multiply(armRaise);
     }
-
+    // Giro circular montado: braco levantado (armRaise) varrendo em
+    // circulo ao redor do corpo (rotacao no eixo Y do mundo convertida
+    // para o espaco do osso), com leve giro do tronco acompanhando.
+    // Parte sempre da pose sentada guardada no inicio do giro, entao
+    // nao acumula rotacao de um quadro para o outro. Pernas intactas.
+    const spinning = isMounted && state.mountedSpin && state.attackTime > 0 && state.hp > 0 && rightArmBone;
+    if (spinning) {
+      if (!spinBaseArmQ) {
+        spinBaseArmQ = rightArmBone.quaternion.clone();
+        spinBaseSpineQ = spineBone ? spineBone.quaternion.clone() : null;
+      }
+      const progress = 1 - state.attackTime / MOUNTED_SPIN_DURATION;
+      // Acelera no meio do giro e freia no fim, voltando a pose montada
+      const eased = progress < 0.5
+        ? 2 * progress * progress
+        : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+      const angle = eased * Math.PI * 2;
+      state.mountedSpinAngle = angle;
+      rightArmBone.quaternion.copy(spinBaseArmQ).multiply(armRaise);
+      const parentWorldQ = new THREE.Quaternion();
+      rightArmBone.parent.updateWorldMatrix(true, false);
+      rightArmBone.parent.getWorldQuaternion(parentWorldQ);
+      const worldY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), angle);
+      const localDelta = parentWorldQ.clone().invert().multiply(worldY).multiply(parentWorldQ);
+      rightArmBone.quaternion.premultiply(localDelta);
+      if (spineBone && spinBaseSpineQ) {
+        const twist = new THREE.Quaternion().setFromAxisAngle(
+          new THREE.Vector3(0, 1, 0), Math.sin(angle) * 0.45);
+        spineBone.quaternion.copy(spinBaseSpineQ).multiply(twist);
+      }
+    } else if (spinBaseArmQ) {
+      // Fim do giro (ou desmontou no meio): volta a pose sentada
+      rightArmBone.quaternion.copy(spinBaseArmQ);
+      if (spineBone && spinBaseSpineQ) spineBone.quaternion.copy(spinBaseSpineQ);
+      spinBaseArmQ = null;
+      spinBaseSpineQ = null;
+    }
     const isAttacking = state.attackTime > 0;
     if (slashTrailMat) {
-      const progress = isAttacking ? 1 - Math.max(0, state.attackTime / ATTACK_DURATION) : 0;
+      const progress = isAttacking ? 1 - Math.max(0, state.attackTime / (state.mountedSpin ? MOUNTED_SPIN_DURATION : ATTACK_DURATION)) : 0;
       slashTrailMat.opacity = isAttacking
         ? Math.sin(progress * Math.PI) * (state.comboStep === 3 ? 0.72 : 0.48)
         : 0;
@@ -330,6 +382,11 @@ export function createPlayerSystem(scene) {
 
     if (state.attackTime > 0) {
       state.attackTime = Math.max(0, state.attackTime - dt);
+      if (state.attackTime === 0 && state.mountedSpin) {
+        state.mountedSpin = false;
+        state.mountedSpinAngle = 0;
+        state.comboStep = 0;
+      }
       if (state.attackTime === 0 && state.comboQueued && state.comboStep < 3) {
         startComboAttack(state.comboStep + 1);
       }
@@ -341,8 +398,6 @@ export function createPlayerSystem(scene) {
 
   function reset() {
     playerMesh.rotation.set(0, 0, 0); // desfaz a queda da morte
-    wristBent = false;
-    armRaised = false;
     state.hp = 100;
     state.facingX = 0;
     state.facingZ = 1;
@@ -353,6 +408,13 @@ export function createPlayerSystem(scene) {
     state.comboWindowTimer = 0;
     state.comboQueued = false;
     state.attackHitApplied = false;
+    state.mountedSpin = false;
+    state.mountedSpinAngle = 0;
+    state.spinHitEnemies = new Set();
+    spinBaseArmQ = null;
+    spinBaseSpineQ = null;
+    armRaised = false;
+    wristBent = false;
     state.invuln = 0;
 
     playerMesh.position.set(-20, 0.9, 6); // inicio a esquerda, perto da praia
