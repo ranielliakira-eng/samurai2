@@ -275,7 +275,8 @@ if (animFrame) {
     neckGroup.rotation.set(0, 0, -0.58);
     headPivot.rotation.set(0, 0, 0.88);
     tailPivot.rotation.set(0, 0, 0);
-    playerMesh.position.set(-20, 0.9, 6);
+    // Nao mexe na posicao do jogador: quem define o ponto inicial
+    // e player.reset() (ponto da luta da cena, perto dos corpos).
     playerState.vy = 0;
     playerState.grounded = true;
   }
