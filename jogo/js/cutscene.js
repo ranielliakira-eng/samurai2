@@ -8,8 +8,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221s', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221s', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221t', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221t', import.meta.url).href;
 const DURACAO = 30;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -30,7 +30,7 @@ function ator(template, clips, escala, yBase) {
   for (const nome of ['attack', 'impact', 'death', 'jump']) {
     if (actions[nome]) { actions[nome].setLoop(THREE.LoopOnce, 1); actions[nome].clampWhenFinished = true; }
   }
-  return { grupo, modelo, mixer, actions, atual: null, yBase, grupoY: 0.9, posAnt: null };
+  return { grupo, modelo, mixer, actions, atual: null, yBase, grupoY: 0.9, posAnt: null, offsetYaw: 0, orientado: false };
 }
 
 function tocar(a, nome, fade = 0.18) {
@@ -94,6 +94,9 @@ export function createCutscene(scene, player, camera, onFim) {
     for (let i = 0; i < 3; i++) {
       const n = ator(gltf.scene, clips, 1.02, -0.9);
       n.modelo.rotation.y = Math.PI / 2; // mesmo ajuste dos inimigos do jogo
+      // Com o modelo girado, o grupo olha +X com yaw 0 (convencao dos
+      // inimigos); sem este desconto o ninja anda de lado, caranguejo.
+      n.offsetYaw = -Math.PI / 2;
       n.grupo.visible = false;
       scene.add(n.grupo);
       ninjas.push(n);
@@ -116,6 +119,7 @@ export function createCutscene(scene, player, camera, onFim) {
   document.body.append(legenda, btnPular, fade);
 
   let ativa = false;
+  let dtAtual = 0.016;
   let t = 0;
   let espera = 0;
   const eventos = new Set();
@@ -227,9 +231,34 @@ export function createCutscene(scene, player, camera, onFim) {
     if (!eventos.has(chave)) { eventos.add(chave); fn(); }
   }
 
-  function pos(a, x, z, olharX, olharZ) {
+  const normalizarAngulo = (a) => {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  };
+
+  // Posiciona o ator olhando para onde anda: se houve deslocamento
+  // neste quadro, o alvo e a direcao do movimento; parado, o ponto
+  // de olhar. O giro e suave (sem virada brusca), exceto na primeira
+  // posicao/teleporte e nos corpos caidos (snap).
+  function pos(a, x, z, olharX, olharZ, snap = false) {
+    const ant = a.grupo.position;
+    const dx = x - ant.x;
+    const dz = z - ant.z;
+    const dist = Math.hypot(dx, dz);
     a.grupo.position.set(x, a.grupoY, z);
-    if (olharX !== undefined) a.grupo.rotation.y = Math.atan2(olharX - x, olharZ - z);
+    let alvo = null;
+    if (dist > 0.001 && dist < 2) alvo = Math.atan2(dx, dz) + (a.offsetYaw || 0);
+    else if (olharX !== undefined) alvo = Math.atan2(olharX - x, olharZ - z) + (a.offsetYaw || 0);
+    if (alvo === null) return;
+    if (snap || dist >= 2 || !a.orientado) {
+      a.grupo.rotation.y = alvo;
+    } else {
+      const diff = normalizarAngulo(alvo - a.grupo.rotation.y);
+      a.grupo.rotation.y = normalizarAngulo(
+        a.grupo.rotation.y + diff * Math.min(1, dtAtual * 10));
+    }
+    a.orientado = true;
   }
 
   function iniciar() {
@@ -269,7 +298,7 @@ export function createCutscene(scene, player, camera, onFim) {
     const corpos = [[ninjas[0], -13.7, -16.3], [ninjas[1], -11.3, -16.5]];
     for (const [n, x, z] of corpos) {
       if (!n) continue;
-      pos(n, x, z, -12.8, -14.5);
+      pos(n, x, z, -12.8, -14.5, true); // corpo caido: orientacao final direta
       n.grupo.position.y = 0.9;
       n.grupo.visible = true;
       const morte = n.actions.death || n.actions.Death;
@@ -299,6 +328,7 @@ export function createCutscene(scene, player, camera, onFim) {
       return;
     }
     iniciarMusica();
+    dtAtual = dt;
     t += dt;
     if (mulher) mulher.mixer.update(dt);
     for (const n of ninjas) n.mixer.update(dt);
@@ -362,7 +392,9 @@ export function createCutscene(scene, player, camera, onFim) {
         player.setWalkTimeScale(samuraiAndando ? 1.6 : 1.15);
       }
       player.mesh.position.set(sx, 0.9, sz);
-      player.setFacing(-12 - sx, -19 - sz, dt);
+      // correndo, olha para onde anda; ao chegar, vira para a moca
+      if (samuraiAndando) player.setFacing(7.2, -20.5, dt);
+      else player.setFacing(-12 - sx, -19 - sz, dt);
       // O terceiro agarra ela e puxa para tras da barreira, andando
       const puxao = trecho(t, 10, 12);
       if (m) {

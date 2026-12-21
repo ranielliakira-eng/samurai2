@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261221s';
+import { attachKatanaToRightHand } from './katana.js?v=20261221t';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221s', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221s', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221t', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221t', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -179,7 +179,10 @@ export function createRoninScene(scene, camera, onFim) {
     const passos = trecho(t, 0.8, 3.2);
     const rz = mistura(-203, -199.2, passos);
     ronin.position.set(0, 0.9, rz);
-    ronin.rotation.y = 0; // olhando para a camera (+z)
+    // Modelo girado PI/2 por dentro (convencao dos inimigos): para
+    // olhar +z, em direcao a camera, o yaw do grupo e -PI/2. Com 0
+    // ele andava de lado, caranguejo.
+    ronin.rotation.y = -Math.PI / 2;
     ronin.visible = true;
     tocar(passos > 0 && passos < 1 ? 'walk' : 'idle');
     if (t >= 2.2 && !falou) {
