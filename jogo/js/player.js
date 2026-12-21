@@ -14,13 +14,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261222d';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221f';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261222d', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221f', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -84,9 +84,9 @@ export function createPlayerSystem(scene) {
     playerMesh.add(model);
     modelRef = model;
 
-    // Katana no código, presa ao osso da mão direita (rig Mixamo em cm,
-    // por isso scale 100). A bainha já vem fundida no modelo.
-    const swordNode = attachKatanaToRightHand(model, { scale: 100 });
+    // Katana no código, presa ao osso da mão direita. O tamanho é detectado
+    // pelo rig (modelo novo em metros, antigo em cm). A bainha já vem no modelo.
+    const swordNode = attachKatanaToRightHand(model);
     rightHandBone = findRightHandBone(model);
     model.traverse((o) => {
       if (!o.isBone) return;

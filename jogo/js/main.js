@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261222d';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261222d';
-import { createEnemySystem } from './enemies.js?v=20261222d';
-import { createHorseMount } from './mount.js?v=20261222d';
-import { createPlayerSystem } from './player.js?v=20261222d';
+import { createCombatSystem } from './combat.js?v=20261221f';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221f';
+import { createEnemySystem } from './enemies.js?v=20261221f';
+import { createHorseMount } from './mount.js?v=20261221f';
+import { createPlayerSystem } from './player.js?v=20261221f';
 
 const scene = new THREE.Scene();
 
@@ -44,7 +44,7 @@ const endBanner = document.getElementById('end-banner');
 const endTitle = document.getElementById('end-title');
 
 let gameOver = false;
-let paused = true; let jogoIniciado = false; // parado ate clicar em Jogar
+let jogoIniciado = !!window.__jogoIniciado; let paused = !jogoIniciado; // parado ate clicar em Jogar (flag cobre clique antes deste modulo carregar)
 window.addEventListener('jogo-iniciado', () => { jogoIniciado = true; paused = false; syncPauseButtonUI(); });
 
 function syncPauseButtonUI() {
@@ -443,7 +443,7 @@ function loop(now) {
   const castleWarn = (waveInfo.currentWave === 3 && player.mesh.position.x < 38) ? ' | ⚠ Vá para o castelo à direita →' : '';
 
   statusText.textContent =
-    `HP: ${player.state.hp} | Inimigos: ${waveInfo.aliveCount} | ${mountLabel} | Combo: ${comboLabel}${pauseSuffix}`;
+    `HP: ${player.state.hp} | Inimigos: ${waveInfo.aliveCount} | ${mountLabel} | Combo: ${comboLabel}${pauseSuffix} | build 20261221f`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;

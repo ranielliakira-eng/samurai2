@@ -141,16 +141,21 @@ export function findRightHandBone(root) {
 // o ajuste fino do angulo da empunhadura e feito olhando a previa do rig,
 // porque os eixos do osso dependem do export do Mixamo.
 export function attachKatanaToRightHand(root, {
-  position = new THREE.Vector3(0, 14, 0), // cm: desce do pulso para o centro da palma
+  position = null, // padrao: desce do pulso para o centro da palma
   rotation = new THREE.Euler(0, 0, -Math.PI / 2), // lamina no eixo -Z do osso, perpendicular ao antebraco
-  scale = 1,
+  scale = null,
 } = {}) {
   const hand = findRightHandBone(root);
   if (!hand) return null;
+  // Rig antigo do Mixamo vinha em centimetros (antebraco ~24), o modelo novo
+  // vem em metros (~0,24). Detecta pela distancia do osso da mao ao pai para
+  // a katana nao ficar 100x maior nem 100x menor.
+  const emCm = hand.position.length() > 2;
+  const fator = emCm ? 100 : 1;
   const katana = createKatana();
-  katana.position.copy(position);
+  katana.position.copy(position || new THREE.Vector3(0, 0.14 * fator, 0));
   katana.rotation.copy(rotation);
-  katana.scale.setScalar(scale);
+  katana.scale.setScalar(scale ?? fator);
   hand.add(katana);
   return katana;
 }
