@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261221y';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221y', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221y', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -172,16 +172,20 @@ export function createRoninScene(scene, camera, onFim) {
     }
     t += dt;
     mixer.update(dt);
-    // Ronin diante do castelo (mulher ao fundo em x=3, z=-204),
-    // da uns passos na diagonal, em direcao a camera, parando
-    // a uns 6 m dela (nao atravessa a camera).
-    // Velocidade constante casando com o ritmo dos passos do walk
-    // (2,7 m em 2,4 s), sem acelerar/frear deslizando os pes.
+    // Ronin diante do castelo, CENTRALIZADO no quadro, olhando e
+    // avancando para o lado do portao do segundo muro (x=8, z=-182),
+    // de onde o jogador entrou. Camera fica desse mesmo lado,
+    // recebendo o olhar dele. Mulher ao fundo (x=3, z=-204) e
+    // castelo atras (x=0, z=-215).
+    // Direcao dos passos: do castelo para o portao, (0.33, +0.94).
+    // Velocidade constante casando com o ritmo do walk (2,7 m em
+    // 2,4 s), sem deslizar os pes.
     const passos = trecho(t, 0.8, 3.2);
-    ronin.position.set(mistura(0, -1.9, passos), 0.9, mistura(-203, -201.1, passos));
+    ronin.position.set(mistura(0.5, 1.4, passos), 0.9, mistura(-203.5, -200.9, passos));
     // Modelo girado PI/2 por dentro (convencao dos inimigos):
-    // yaw = atan2(-dz, dx) da direcao de andar (-0.71, +0.71).
-    ronin.rotation.y = Math.atan2(-0.71, -0.71);
+    // yaw = atan2(-dz, dx) da direcao de andar (0.33, +0.94),
+    // ou seja, de frente para o portao e para a camera.
+    ronin.rotation.y = Math.atan2(-0.94, 0.33);
     ronin.visible = true;
     tocar(passos > 0 && passos < 1 ? 'walk' : 'idle');
     if (t >= 2.2 && !falou) {
@@ -189,15 +193,15 @@ export function createRoninScene(scene, camera, onFim) {
       legenda.textContent = '— ' + FALA;
       legenda.style.display = 'block';
     }
-    // Camera DENTRO da area do castelo, deslocada para a esquerda:
-    // o torii do modelo do castelo fica em z=-195,4, x=0 e tampava
-    // o ronin quando a camera estava atras dele (z=-193,5). Aqui a
-    // camera ja passou do torii e nada (muro, portao, torii, casa)
-    // fica entre ela e o ronin/mulher; os dois cabem no quadro em
-    // pe do celular, ela ao fundo a direita dele.
+    // Camera do lado do portao, ja depois do torii do castelo
+    // (z=-195,4, x=0), deslocada para x=3,2: nenhum muro, portao
+    // ou torii entre ela e o ronin. O olhar aponta para a linha
+    // que ele percorre, entao ele fica no centro do quadro do
+    // comeco ao fim dos passos, com a mulher ao fundo a direita
+    // e o castelo atras, no quadro em pe do celular.
     const aproxima = suave(trecho(t, 0, DURACAO));
-    camera.position.set(mistura(-5.8, -5.2, aproxima), mistura(2.4, 2.2, aproxima), mistura(-195.9, -196.5, aproxima));
-    camera.lookAt(0.7, 1.35, -202.6);
+    camera.position.set(mistura(3.6, 3.2, aproxima), mistura(2.5, 2.3, aproxima), mistura(-195.6, -196.2, aproxima));
+    camera.lookAt(1.0, 1.3, -201.8);
     if (t >= DURACAO) terminar();
   }
 

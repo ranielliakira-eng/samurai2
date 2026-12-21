@@ -10,8 +10,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221y', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221y', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z', import.meta.url).href;
 const DURACAO = 9.5;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
