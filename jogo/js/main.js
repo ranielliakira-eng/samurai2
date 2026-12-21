@@ -1,13 +1,13 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221z22';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z22';
-import { createEnemySystem } from './enemies.js?v=20261221z22';
-import { createHorseMount } from './mount.js?v=20261221z22';
-import { createPlayerSystem } from './player.js?v=20261221z22';
-import { createCutscene } from './cutscene.js?v=20261221z22';
-import { createRoninScene } from './ronin-scene.js?v=20261221z22';
-import { createFinalScene } from './final-scene.js?v=20261221z22';
-import { saidaAudio } from './audio.js?v=20261221z22';
+import { createCombatSystem } from './combat.js?v=20261221z23';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z23';
+import { createEnemySystem } from './enemies.js?v=20261221z23';
+import { createHorseMount } from './mount.js?v=20261221z23';
+import { createPlayerSystem } from './player.js?v=20261221z23';
+import { createCutscene } from './cutscene.js?v=20261221z23';
+import { createRoninScene } from './ronin-scene.js?v=20261221z23';
+import { createFinalScene } from './final-scene.js?v=20261221z23';
+import { saidaAudio } from './audio.js?v=20261221z23';
 
 const scene = new THREE.Scene();
 
@@ -614,7 +614,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z22`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z23`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;

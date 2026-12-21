@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z22';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z22';
+import { WORLD_BOUNDS } from './world.js?v=20261221z23';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z23';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z22', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z23', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -41,8 +41,9 @@ export function createPlayerSystem(scene) {
   );
   phHead.position.y = 0.68;
   placeholder.add(phBody, phHead);
-  // Luz extra para a armadura nao ficar escura/vermelha demais
-  const fill = new THREE.HemisphereLight(0xfff2e0, 0x8a7a66, 1.35);
+  // Luz extra suave: a forte (1,35) era do modelo realista antigo e
+  // lavava as cores do samurai do kit, deixando ele palido (z23).
+  const fill = new THREE.HemisphereLight(0xfff2e0, 0x8a7a66, 0.55);
   fill.position.set(0, 3, 0);
   playerMesh.add(fill);
   playerMesh.add(placeholder);
@@ -83,8 +84,12 @@ export function createPlayerSystem(scene) {
             // Clareia a textura no cenario claro do jogo. Modelo do
             // kit nao tem textura (cores de vertice): sem emissive,
             // senao um cinza chapado lava as cores do bonequinho.
+            // Cor reforcada no material (multiplica as cores de
+            // vertice): armadura marrom/vermelha e dourados mais
+            // vivos, pele menos palida, sem trocar o arquivo .glb.
+            mat.userData.semTextura = !mat.map;
             if (mat.map) { mat.emissiveMap = mat.map; mat.emissive.setHex(0x888888); }
-            else mat.emissive.setHex(0x000000);
+            else { mat.emissive.setHex(0x000000); mat.color.setRGB(1.22, 0.88, 0.68); }
             mat.roughness = 0.85; mat.metalness = 0.05;
           }
         }
@@ -450,7 +455,10 @@ export function createPlayerSystem(scene) {
   function updateTimersAndVisuals(dt, gameOver) {
     if (state.invuln > 0) state.invuln = Math.max(0, state.invuln - dt);
     for (const mat of armorRedMats) {
-      mat.emissive.setHex(state.invuln > 0 ? 0xff6666 : 0x888888);
+      // Modelo do kit (sem textura): emissivo cinza aqui era o que
+      // deixava o samurai palido; so pisca vermelho ao levar golpe.
+      if (mat.userData.semTextura) mat.emissive.setHex(state.invuln > 0 ? 0x7a1616 : 0x000000);
+      else mat.emissive.setHex(state.invuln > 0 ? 0xff6666 : 0x888888);
     }
 
     if (gameOver) {
