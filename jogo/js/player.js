@@ -14,13 +14,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221f';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221g';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 0.8;
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221f', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221g', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -164,7 +164,18 @@ export function createPlayerSystem(scene) {
     playerMesh.rotation.y = normalizeAngle(playerMesh.rotation.y + diff * turnRate);
   }
 
-  function startComboAttack(step, clipName) {
+  // O modelo novo tem UM clipe de combo (Two Hand Sword Combo, ~3,27 s)
+  // repetido como attack1/2/3. Cada passo toca so o trecho do seu golpe
+  // (fracoes do clipe, medidas na trajetoria da mao): 1o golpe ~0,15-0,85 s,
+  // 2o ~1,05-1,65 s, 3o ~1,96-2,56 s. Antes tocava de 32% a 87% do clipe
+  // inteiro num toque so, entao um toque ja mostrava o combo todo.
+  const COMBO_SLICES = {
+    1: [0.046, 0.260],
+    2: [0.321, 0.505],
+    3: [0.600, 0.784]
+  };
+
+  function startComboAttack(step, clipName, sliceStep = step) {
     state.comboStep = step;
     state.attackTime = ATTACK_DURATION;
     state.comboWindowTimer = COMBO_WINDOW_DURATION;
@@ -174,11 +185,12 @@ export function createPlayerSystem(scene) {
       const name = clipName || `attack${step}`;
       if (actions[name]) {
         const clip = actions[name].getClip();
-        // Clipes do Mixamo são longos (2,3-3,3 s); toca o trecho do golpe
-        // acelerado para caber no tempo de ataque do jogo.
+        // Toca so o trecho deste golpe do combo, acelerado para caber
+        // no tempo de ataque do jogo (0,5 s por golpe).
+        const [sliceStart, sliceEnd] = COMBO_SLICES[sliceStep] || COMBO_SLICES[1];
         actions[name].reset().setEffectiveWeight(1).fadeIn(0.05).play();
-        actions[name].time = clip.duration * 0.32;
-        actions[name].timeScale = (clip.duration * 0.55) / ATTACK_DURATION;
+        actions[name].time = clip.duration * sliceStart;
+        actions[name].timeScale = (clip.duration * (sliceEnd - sliceStart)) / ATTACK_DURATION;
         if (currentAction && currentAction !== actions[name]) {
           currentAction.fadeOut(0.05);
         }
@@ -192,7 +204,7 @@ export function createPlayerSystem(scene) {
       // Ataque montado unico: golpe de cima para baixo, forca do combo 3,
       // sem encadear combo
       if (state.attackTime <= 0) {
-        startComboAttack(3, 'attack2');
+        startComboAttack(3, 'attack2', 2); // trecho do golpe de cima para baixo
         state.comboWindowTimer = 0;
       }
       return;
