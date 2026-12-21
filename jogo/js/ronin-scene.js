@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z2';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z2', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z2', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -193,15 +193,18 @@ export function createRoninScene(scene, camera, onFim) {
       legenda.textContent = '— ' + FALA;
       legenda.style.display = 'block';
     }
-    // Camera do lado do portao, ja depois do torii do castelo
-    // (z=-195,4, x=0), deslocada para x=3,2: nenhum muro, portao
-    // ou torii entre ela e o ronin. O olhar aponta para a linha
-    // que ele percorre, entao ele fica no centro do quadro do
-    // comeco ao fim dos passos, com a mulher ao fundo a direita
-    // e o castelo atras, no quadro em pe do celular.
+    // Camera do lado do portao do segundo muro, recuada e a
+    // direita do santuario do castelo (x=2,8, z=-193): a linha de
+    // visao passa ao lado do torii (z=-195,4) e da lanterna
+    // (x=1,4, z=-197,5), sem nada tampando. Conferido em render
+    // com as posicoes reais: ronin no centro do quadro em pe do
+    // celular do comeco ao fim dos passos, de frente para a
+    // camera/portao, mulher ao fundo a direita e castelo atras.
+    // (A camera anterior, em x=3,4/z=-195,9, deixava a mulher
+    // fora do quadro no celular em pe.)
     const aproxima = suave(trecho(t, 0, DURACAO));
-    camera.position.set(mistura(3.6, 3.2, aproxima), mistura(2.5, 2.3, aproxima), mistura(-195.6, -196.2, aproxima));
-    camera.lookAt(1.0, 1.3, -201.8);
+    camera.position.set(mistura(3.1, 2.8, aproxima), mistura(2.5, 2.4, aproxima), mistura(-192.4, -193.0, aproxima));
+    camera.lookAt(0.9, 1.35, -202.2);
     if (t >= DURACAO) terminar();
   }
 
