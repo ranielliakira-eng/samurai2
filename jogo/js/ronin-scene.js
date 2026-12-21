@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z26';
-import { saidaAudio } from './audio.js?v=20261221z26';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z27';
+import { saidaAudio } from './audio.js?v=20261221z27';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z26', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z27', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -27,10 +27,28 @@ export function createRoninScene(scene, camera, onFim) {
 
   new GLTFLoader().load(RONIN_URL, (gltf) => {
     const modelo = cloneSkeleton(gltf.scene);
-    modelo.scale.setScalar(1.0);
+    modelo.scale.setScalar(1.06); // mesmo tamanho do samurai
     modelo.position.y = -0.9; // mesma base dos inimigos do jogo
     modelo.rotation.y = Math.PI / 2; // mesmo ajuste dos inimigos
-    modelo.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    modelo.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        // Armadura preta de verdade (o kit vem marrom escuro)
+    const cores = o.geometry?.attributes?.color;
+    if (cores && !o.geometry.userData.preto) {
+      o.geometry.userData.preto = true;
+      for (let i = 0; i < cores.count; i++) {
+        const r = cores.getX(i), g = cores.getY(i), b = cores.getZ(i);
+        const pele = r > 0.55 && r > g && g > b;
+        if (!pele) {
+          const lum = (0.3 * r + 0.59 * g + 0.11 * b) * 0.32;
+          cores.setXYZ(i, lum, lum, lum * 1.12);
+        }
+      }
+      cores.needsUpdate = true;
+    }
+      }
+    });
     try {
       // Ronin do kit: katana na mao, lamina no eixo +Y da mao
       attachKatanaToRightHand(modelo, {
