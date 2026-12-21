@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z26';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z26';
+import { saidaAudio } from './audio.js?v=20261221z27';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z27';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z26', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z26', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z27', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z27', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z26', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z27', import.meta.url).href;
 const DURACAO = 41;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -665,7 +665,7 @@ export function createCutscene(scene, player, camera, onFim) {
       }
       camera.position.set(mistura(-4, -5.5, v), 3.2, mistura(2, -9, v));
       camera.lookAt(-12, 1.3, mistura(-8, -18, v));
-    } else if (t < 21.5) {
+    } else if (t < 20.6) {
       // 4. Três ninjas surgem e encurralam os dois; guarda cai, ela grita
       const v = trecho(t, 16.5, 19); // linear: velocidade constante
       if (m) {
@@ -692,8 +692,12 @@ export function createCutscene(scene, player, camera, onFim) {
           i === 0 && t >= 19 ? GUARDA_CAI[1] : -18);
         n.grupo.position.y = 0.9;
         // entram correndo pelo chao, passos casados com o deslocamento;
-        // o primeiro golpeia o guarda ao chegar nele
-        if (i === 0 && t >= 19.8) tocar(n, 'attack');
+        // o primeiro golpeia o guarda ao chegar nele (timeScale 2:
+        // a lamina encosta em ~20,45 s, e so ai o guarda cai)
+        if (i === 0 && t >= 19.8) {
+          if (n.actions.attack) n.actions.attack.timeScale = 2;
+          tocar(n, 'attack');
+        }
         else andar(n, dt, 'walk', VEL_NINJA);
       });
       if (guarda) {
@@ -705,8 +709,8 @@ export function createCutscene(scene, player, camera, onFim) {
             mistura(-18, GUARDA_CAI[1], entra), GUARDA_CAI[0], -30);
           andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
         } else if (guardaNovo) {
-          // Derrubado pelo golpe: tomba para tras e fica caido
-          const queda = suave(trecho(t, 19.85, 20.55));
+          // So tomba depois que a lamina encosta (~20,45 s)
+          const queda = suave(trecho(t, 20.45, 21.15));
           pos(guarda, GUARDA_CAI[0], GUARDA_CAI[1], GUARDA_CAI[0], -30, true);
           guarda.grupo.rotation.x = (-Math.PI / 2 + 0.06) * queda;
           guarda.grupo.position.y = 0.16 * queda;
@@ -717,9 +721,8 @@ export function createCutscene(scene, player, camera, onFim) {
           tocar(guarda, 'death');
         }
       }
-      // Ela grita quando o guarda cai
-      if (t >= 20) umaVez('grito1', () => { legenda.textContent = '— Tasukete!'; somGrito(1, 0.5); });
-      if (t > 21.2) legenda.textContent = '';
+      // Ela grita quando a lamina encosta e o guarda comeca a cair
+      if (t >= 20.45) umaVez('grito1', () => { legenda.textContent = '— Tasukete!'; somGrito(1, 0.5); });
       // Camera de luta mais perto (~8 m), padrao das cenas de luta
       // do filme: mostra a acao do corte sem cortar os atores em
       // retrato e sem atravessar as casas da vila.
@@ -728,27 +731,44 @@ export function createCutscene(scene, player, camera, onFim) {
     } else if (t < 31.5) {
       // 5. O samurai sai de uma das casas e corre para ajudar
       legenda.textContent = '';
-      // Casa da praia em (-22,-8), porta virada para a rua (+z):
-      // sai pela porta, desce para a rua e corre ate a luta.
-      const saida = trecho(t, 21.5, 22.6); // porta -> frente da casa
-      const corrida = trecho(t, 22.6, 25.5); // frente da casa -> luta
+      // Casa da praia em (-22,-8), 7,2 x 5,4 m, girada 0,2 rad, porta
+      // no centro virada para +z. A reta antiga ate a luta cortava a
+      // parede leste da casa. Agora ele contorna pelo caminho livre:
+      // sai pela porta aberta rumo a praia, vira para leste na frente
+      // das casas (z=-2,9, longe das paredes) e desce pela rua
+      // x=-12,8 ate o ponto da luta. Os outros atores ja andam pela
+      // rua/area livre, sem atravessar casas (conferido no mapa).
       let sx, sz, olharX, olharZ;
-      if (corrida <= 0) {
-        sx = mistura(-22, -21.2, saida);
-        sz = mistura(-8.4, -4.6, saida);
-        olharX = 0.8; olharZ = 3.8; // olhando para onde anda
-      } else {
-        sx = mistura(-21.2, -12.8, corrida);
-        sz = mistura(-4.6, -14.5, corrida);
-        olharX = 8.4; olharZ = -9.9;
+      if (t < 21.7) { // porta -> frente da casa, pelo vao da porta
+        const v = trecho(t, 20.6, 21.7);
+        sx = mistura(-22, -20.9, v);
+        sz = mistura(-8.6, -2.9, v);
+        olharX = 1.1; olharZ = 5.7; // olhando para onde anda
+      } else if (t < 23.4) { // leste, na frente das casas
+        const v = trecho(t, 21.7, 23.4);
+        sx = mistura(-20.9, -12.8, v);
+        sz = -2.9;
+        olharX = 8.1; olharZ = 0;
+      } else { // desce pela rua ate a luta
+        const v = trecho(t, 23.4, 25.5);
+        sx = -12.8;
+        sz = mistura(-2.9, -14.5, v);
+        olharX = 0; olharZ = -11.6;
       }
       // A porta da casa abre para ele sair e fecha atras dele
-      portasCasa(suave(trecho(t, 21.35, 22.05)) * (1 - suave(trecho(t, 23.0, 23.8))));
-      player.mesh.visible = t >= 21.55; // aparece na porta aberta
-      samuraiAndando = corrida < 1;
+      portasCasa(suave(trecho(t, 20.45, 21.15)) * (1 - suave(trecho(t, 22.2, 23.0))));
+      player.mesh.visible = t >= 20.65; // aparece na porta aberta
+      samuraiAndando = t < 25.5;
       // ritmo dos passos casado com a velocidade da corrida da cena
       if (player.setWalkTimeScale) {
         player.setWalkTimeScale(samuraiAndando ? 1.6 : 1.15);
+      }
+      if (guarda && guardaNovo && t < 21.3) {
+        const queda = suave(trecho(t, 20.45, 21.15));
+        pos(guarda, GUARDA_CAI[0], GUARDA_CAI[1], GUARDA_CAI[0], -30, true);
+        guarda.grupo.rotation.x = (-Math.PI / 2 + 0.06) * queda;
+        guarda.grupo.position.y = 0.16 * queda;
+        tocar(guarda, 'idle');
       }
       player.mesh.position.set(sx, 0.9, sz);
       // correndo, olha para onde anda; ao chegar, vira para a moca
