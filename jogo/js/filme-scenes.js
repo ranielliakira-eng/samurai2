@@ -1,0 +1,593 @@
+// Cenas 3 a 6 do minifilme "Samurai" (roteiro em
+// workspace/samurai2-prototipo/roteiro-filme-samurai2.md):
+//  cavalo   - corre para o cavalo, ninjas bloqueiam, luta e monta
+//  ponte    - ninjas bloqueiam a ponte, ele passa atropelando
+//  arrozais - encurralado por 4 ninjas, luta montado, foge p/ portoes
+//  muros    - entra montado pelo portao, ninjas atacam e o cavalo cai
+// Usa o samurai e o cavalo do proprio gameplay (sem duplicar atores)
+// e clones do ninja.glb como atores de cena; os corpos derrubados
+// ficam no chao, fora do sistema de inimigos e dos blocos. Todas
+// tem botao Pular: pular aplica o mesmo estado final da cena.
+// Camera perto nas lutas (~8 m), padrao das cenas de luta do filme.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import { saidaAudio } from './audio.js?v=20261221z24';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z24';
+
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z24', import.meta.url).href;
+const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const trecho = (t, a, b) => clamp01((t - a) / (b - a));
+const suave = (v) => v * v * (3 - 2 * v);
+const mistura = (a, b, v) => a + (b - a) * v;
+const dist2 = (x1, z1, x2, z2) => Math.hypot(x2 - x1, z2 - z1);
+
+function ator(template, clips) {
+  const modelo = cloneSkeleton(template);
+  modelo.scale.setScalar(1.02);
+  modelo.position.y = -0.9;
+  modelo.rotation.y = Math.PI / 2; // mesmo ajuste dos inimigos do jogo
+  modelo.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  attachKatanaToRightHand(modelo, {
+    scale: 0.92, position: new THREE.Vector3(-0.08, 0, 0),
+    rotation: new THREE.Euler(0, -Math.PI / 2, 0),
+  });
+  const grupo = new THREE.Group();
+  grupo.add(modelo);
+  grupo.visible = false;
+  const mixer = new THREE.AnimationMixer(modelo);
+  const actions = {};
+  for (const [nome, clip] of Object.entries(clips)) actions[nome] = mixer.clipAction(clip);
+  for (const nome of ['attack', 'impact', 'death', 'jump']) {
+    if (actions[nome]) { actions[nome].setLoop(THREE.LoopOnce, 1); actions[nome].clampWhenFinished = true; }
+  }
+  if (actions.death) actions.death.timeScale = 1.6;
+  if (actions.attack) actions.attack.timeScale = 3.0;
+  // Grupo olha +X com yaw 0 (convencao dos inimigos): desconto p/ nao andar de lado
+  return { grupo, modelo, mixer, actions, atual: null, posAnt: null, offsetYaw: -Math.PI / 2, orientado: false };
+}
+
+function tocar(a, nome, fade = 0.18) {
+  const proxima = a.actions[nome] || a.actions[nome?.toLowerCase()] ||
+    a.actions[nome ? nome[0].toUpperCase() + nome.slice(1) : ''];
+  if (!proxima || proxima === a.atual) return;
+  proxima.reset().fadeIn(fade).play();
+  if (a.atual) a.atual.fadeOut(fade);
+  a.atual = proxima;
+}
+
+// Passos casados com o deslocamento real (sem deslizar), igual a abertura
+function andar(a, dt, clip, velNatural) {
+  if (!a) return;
+  const p = a.grupo.position;
+  let velocidade = 0;
+  if (a.posAnt && dt > 0) velocidade = Math.hypot(p.x - a.posAnt.x, p.z - a.posAnt.z) / dt;
+  a.posAnt = { x: p.x, z: p.z };
+  if (velocidade < 0.12) { tocar(a, 'idle'); return; }
+  tocar(a, clip);
+  if (a.atual) a.atual.timeScale = Math.max(0.45, Math.min(3.2, velocidade / velNatural));
+}
+const VEL_NINJA = 1.35;
+
+export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
+  const pool = [];
+  let poolUsados = 0;
+  let prontos = false;
+  new GLTFLoader().load(NINJA_URL, (gltf) => {
+    const clips = {};
+    for (const clip of gltf.animations) clips[clip.name] = clip;
+    for (let i = 0; i < 12; i++) {
+      const n = ator(gltf.scene, clips);
+      scene.add(n.grupo);
+      pool.push(n);
+    }
+    prontos = true;
+  }, undefined, () => { prontos = true; });
+
+  const legenda = document.createElement('div');
+  legenda.style.cssText = 'position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:95;' +
+    'background:rgba(0,0,0,.55);color:#fff;padding:10px 22px;border-radius:12px;' +
+    'font-family:sans-serif;font-size:20px;text-align:center;display:none;max-width:88vw';
+  const btnPular = document.createElement('button');
+  btnPular.textContent = 'Pular ⏭';
+  btnPular.style.cssText = 'position:fixed;right:16px;top:16px;z-index:96;background:rgba(0,0,0,.55);' +
+    'color:#fff;border:1px solid rgba(255,255,255,.5);padding:10px 18px;border-radius:12px;' +
+    'font-family:sans-serif;font-size:16px;display:none';
+  document.body.append(legenda, btnPular);
+
+  let ativa = false;
+  let cena = null;
+  let t = 0;
+  let espera = 0;
+  let dtAtual = 0.016;
+  let duracao = 10;
+  let atores = [];
+  let dados = {};
+  let samuraiAndando = false;
+  let samuraiMontado = false;
+  const eventos = new Set();
+  const umaVez = (chave, fn) => { if (!eventos.has(chave)) { eventos.add(chave); fn(); } };
+
+  // --- musica de tensao/luta sintetizada (taiko + koto esparso) ---
+  let musicaNos = [];
+  function pararMusica() {
+    for (const no of musicaNos) { try { no.stop(); } catch (e) {} }
+    musicaNos = [];
+  }
+  function iniciarMusica(dur) {
+    pararMusica();
+    try {
+      const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
+      if (AC.state === 'suspended') AC.resume();
+      const mestre = AC.createGain();
+      mestre.gain.value = 0.42;
+      mestre.connect(saidaAudio());
+      musicaNos.push(mestre);
+      const t0 = AC.currentTime + 0.05;
+      const NOTA = { D4: 293.66, F4: 349.23, A4: 440, C5: 523.25, D5: 587.33, E4: 329.63 };
+      const koto = (freq, quando, vol = 0.32) => {
+        const o = AC.createOscillator(); const g = AC.createGain();
+        o.type = 'triangle'; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, quando);
+        g.gain.exponentialRampToValueAtTime(0.0001, quando + 1.2);
+        o.connect(g); g.connect(mestre);
+        o.start(quando); o.stop(quando + 1.3);
+        musicaNos.push(o);
+      };
+      const taiko = (quando, vol = 0.9) => {
+        const o = AC.createOscillator(); const g = AC.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(130, quando);
+        o.frequency.exponentialRampToValueAtTime(48, quando + 0.28);
+        g.gain.setValueAtTime(vol, quando);
+        g.gain.exponentialRampToValueAtTime(0.0001, quando + 0.35);
+        o.connect(g); g.connect(mestre);
+        o.start(quando); o.stop(quando + 0.4);
+        musicaNos.push(o);
+      };
+      const notas = ['D4', 'F4', 'A4', 'C5', 'A4', 'F4', 'E4', 'D4'];
+      for (let s = 0; s < dur; s += 1) {
+        taiko(t0 + s, s % 2 ? 0.5 : 0.9);
+        if (s % 2 === 0) taiko(t0 + s + 0.5, 0.35);
+        koto(NOTA[notas[s % notas.length]], t0 + s + 0.25, 0.28);
+      }
+    } catch (e) {}
+  }
+
+  const normalizarAngulo = (a) => {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  };
+  // Posiciona o ninja olhando para onde anda (parado: ponto de olhar)
+  function pos(a, x, z, olharX, olharZ, snap = false) {
+    const ant = a.grupo.position;
+    const dx = x - ant.x;
+    const dz = z - ant.z;
+    const dist = Math.hypot(dx, dz);
+    a.grupo.position.set(x, 0.9, z);
+    let alvo = null;
+    if (dist > 0.001 && dist < 2) alvo = Math.atan2(dx, dz) + a.offsetYaw;
+    else if (olharX !== undefined) alvo = Math.atan2(olharX - x, olharZ - z) + a.offsetYaw;
+    if (alvo === null) return;
+    if (snap || dist >= 2 || !a.orientado) a.grupo.rotation.y = alvo;
+    else {
+      const diff = normalizarAngulo(alvo - a.grupo.rotation.y);
+      a.grupo.rotation.y = normalizarAngulo(a.grupo.rotation.y + diff * Math.min(1, dtAtual * 10));
+    }
+    a.orientado = true;
+  }
+
+  function alocar(n) {
+    atores = pool.slice(poolUsados, poolUsados + n);
+    poolUsados += atores.length;
+    for (const a of atores) { a.posAnt = null; a.orientado = false; a.grupo.visible = false; }
+    return atores;
+  }
+
+  function deixarCorpo(a, x, z, olharX, olharZ) {
+    if (!a) return;
+    pos(a, x, z, olharX, olharZ, true);
+    a.grupo.visible = true;
+    const morte = a.actions.death || a.actions.Death;
+    if (morte) {
+      if (a.atual && a.atual !== morte) a.atual.stop();
+      morte.reset().setLoop(THREE.LoopOnce, 1);
+      morte.clampWhenFinished = true;
+      morte.play();
+      morte.time = Math.max(0, morte.getClip().duration - 0.01);
+      a.atual = morte;
+      a.mixer.update(0);
+    }
+  }
+
+  function samuraiEm(x, y, z, olharX, olharZ, andando, montado) {
+    player.mesh.visible = true;
+    player.mesh.position.set(x, y, z);
+    if (olharX !== undefined) player.setFacing(olharX, olharZ, dtAtual);
+    samuraiAndando = andando;
+    samuraiMontado = montado;
+    if (player.setWalkTimeScale) player.setWalkTimeScale(andando && !montado ? 1.65 : 1.15);
+  }
+
+  function cameraEm(x, y, z, olharX, olharY, olharZ) {
+    camera.position.set(x, y, z);
+    camera.lookAt(olharX, olharY, olharZ);
+  }
+
+  // ---------------- Cena 3: o cavalo ----------------
+  function prepararCavalo(direta) {
+    const inicio = direta || dist2(player.mesh.position.x, player.mesh.position.z, -12.8, -14.5) > 30
+      ? [-12.8, -14.5]
+      : [player.mesh.position.x, player.mesh.position.z];
+    const luta = [-5.2, -34.6]; // ponto da luta, a caminho do cavalo
+    const dir = [0.685, -0.728]; // de luta para o cavalo, normalizado
+    const perp = [0.728, 0.685];
+    const centro = [luta[0] + dir[0] * 1.5, luta[1] + dir[1] * 1.5];
+    const barreira = [
+      [centro[0] + perp[0] * 0.75, centro[1] + perp[1] * 0.75],
+      [centro[0] - perp[0] * 0.75, centro[1] - perp[1] * 0.75],
+    ];
+    const corrida = Math.max(1.4, Math.min(5, dist2(inicio[0], inicio[1], luta[0], luta[1]) / 4.6));
+    dados = { inicio, luta, dir, barreira, corrida, origens: [[-14, -38], [4, -42]] };
+    duracao = corrida + 7.2;
+    horseMount.state.mounted = false;
+    horseMount.mesh.position.set(CAVALO_POS[0], 0, CAVALO_POS[1]);
+    horseMount.mesh.rotation.set(0, 0, 0);
+    alocar(2);
+  }
+  function updateCavalo() {
+    const { inicio, luta, dir, barreira, corrida, origens } = dados;
+    const [n1, n2] = atores;
+    legenda.textContent = t < corrida ? 'Preciso do cavalo!' : '';
+    if (t < corrida) {
+      const v = trecho(t, 0, corrida);
+      samuraiEm(mistura(inicio[0], luta[0], v), 0.9, mistura(inicio[1], luta[1], v),
+        luta[0] - inicio[0], luta[1] - inicio[1], true, false);
+    } else if (t < corrida + 3.6) {
+      samuraiEm(luta[0], 0.9, luta[1], dir[0], dir[1], false, false);
+      const golpes = [0.3, 1.0, 2.0, 2.7];
+      golpes.forEach((g, i) => { if (t >= corrida + g) umaVez('golpe' + i, () => player.requestAttack(false)); });
+    } else if (t < corrida + 5.2) {
+      const v = trecho(t, corrida + 3.6, corrida + 5.2);
+      const alvo = [CAVALO_POS[0], CAVALO_POS[1] + 1.6]; // ao lado do cavalo
+      samuraiEm(mistura(luta[0], alvo[0], v), 0.9, mistura(luta[1], alvo[1], v),
+        alvo[0] - luta[0], alvo[1] - luta[1], true, false);
+    } else if (t < corrida + 5.9) {
+      // Sobe no cavalo num pulinho, ja virando para o castelo
+      // (sem sync: ele fixaria o y na sela e mataria o pulinho)
+      const v = suave(trecho(t, corrida + 5.2, corrida + 5.9));
+      dados.semSync = true;
+      horseMount.state.mounted = true;
+      samuraiEm(mistura(CAVALO_POS[0], CAVALO_POS[0], v),
+        mistura(0.9, 1.86, v) + Math.sin(v * Math.PI) * 0.35,
+        mistura(CAVALO_POS[1] + 1.6, CAVALO_POS[1], v),
+        mistura(1, 0, v), mistura(0, -1, v), false, true);
+    } else {
+      horseMount.state.mounted = true;
+      samuraiEm(CAVALO_POS[0], 1.86, CAVALO_POS[1], 0, -1, false, true);
+    }
+    // Ninjas: surgem dos lados e fecham a barreira a 1,5 m dele
+    const surgem = trecho(t, Math.max(0, corrida - 1.6), corrida);
+    [[n1, 0], [n2, 1]].forEach(([n, i]) => {
+      if (!n) return;
+      n.grupo.visible = t >= Math.max(0, corrida - 1.6);
+      if (!n.grupo.visible) return;
+      const [bx, bz] = barreira[i];
+      if (t < corrida) {
+        pos(n, mistura(origens[i][0], bx, surgem), mistura(origens[i][1], bz, surgem), luta[0], luta[1]);
+        andar(n, dtAtual, 'walk', VEL_NINJA);
+      } else {
+        pos(n, bx, bz, luta[0], luta[1]);
+        if (i === 0) tocar(n, t < corrida + 1.7 ? 'idle' : 'death');
+        else if (t < corrida + 1.6) tocar(n, 'idle');
+        else tocar(n, t < corrida + 3.3 ? 'attack' : 'death');
+      }
+    });
+    // Camera acompanha a corrida; na luta fica atras do samurai,
+    // olhando ao longo do eixo da luta (ninjas e cavalo ao fundo),
+    // perto (~8 m) sem cortar ninguem no retrato
+    if (t < corrida) {
+      const foco = [player.mesh.position.x, player.mesh.position.z];
+      cameraEm(foco[0] + 5.2, 2.7, foco[1] + 6.2, foco[0], 1.25, foco[1]);
+    } else {
+      cameraEm(luta[0] - dir[0] * 6.4 + 1.5, 2.8, luta[1] - dir[1] * 6.4 + 1.4,
+        luta[0] + dir[0] * 2.2, 1.25, luta[1] + dir[1] * 2.2);
+    }
+  }
+  function fimCavalo() {
+    horseMount.state.mounted = true;
+    player.mesh.position.set(CAVALO_POS[0], 1.86, CAVALO_POS[1]);
+    player.setFacing(0, -1, 1);
+    deixarCorpo(atores[0], dados.barreira[0][0], dados.barreira[0][1], dados.luta[0], dados.luta[1]);
+    deixarCorpo(atores[1], dados.barreira[1][0], dados.barreira[1][1], dados.luta[0], dados.luta[1]);
+  }
+
+  // ---------------- Cena 4: a ponte ----------------
+  function prepararPonte(direta) {
+    const lane = direta ? -12 : (Math.abs(player.mesh.position.x + 12) < Math.abs(player.mesh.position.x - 8) ? -12 : 8);
+    const zInicio = direta ? -52 : Math.min(player.mesh.position.z, -52);
+    dados = { lane, zInicio, xInicio: direta ? lane : player.mesh.position.x };
+    duracao = Math.max(4.5, (zInicio + 73) / -6.5 + 1.2);
+    horseMount.state.mounted = true;
+    alocar(2);
+  }
+  function updatePonte() {
+    const { lane, zInicio, xInicio } = dados;
+    legenda.textContent = '';
+    // Galope constante de 6,5 m/s ate depois da ponte (z=-73)
+    const z = Math.max(-73, zInicio - 6.5 * t);
+    const x = mistura(xInicio, lane, suave(trecho(t, 0, 1.2)));
+    samuraiEm(x, 1.86, z, 0, -1, true, true);
+    const atropelo = (zInicio + 63.4) / 6.5; // quando chega nos ninjas
+    atores.forEach((n, i) => {
+      if (!n) return;
+      const lado = i === 0 ? -1 : 1;
+      n.grupo.visible = true;
+      if (t < atropelo) {
+        const v = trecho(t, 0, Math.max(0.8, atropelo - 0.2));
+        pos(n, mistura(lane + lado * 6, lane + lado * 0.9, v), -64.3, lane, z);
+        andar(n, dtAtual, 'walk', VEL_NINJA);
+        if (v >= 1) tocar(n, 'attack');
+      } else {
+        // Atropelado: voa para o lado da ponte e cai
+        const v = suave(trecho(t, atropelo, atropelo + 0.6));
+        pos(n, mistura(lane + lado * 0.9, lane + lado * 2.7, v),
+          mistura(-64.3, -65.4, v), lane, -73);
+        tocar(n, 'death');
+      }
+    });
+    if (t >= atropelo) umaVez('grito', () => { legenda.textContent = 'Sai da frente!'; });
+    if (t > atropelo + 1.6) legenda.textContent = '';
+    // Camera de lado, perto, acompanhando o galope
+    cameraEm(lane + 9.8, 2.9, z + 1.6, lane, 1.5, z - 1.2);
+  }
+  function fimPonte() {
+    horseMount.state.mounted = true;
+    player.mesh.position.set(dados.lane, 1.86, -73);
+    player.setFacing(0, -1, 1);
+    deixarCorpo(atores[0], dados.lane - 2.7, -65.4, dados.lane, -73);
+    deixarCorpo(atores[1], dados.lane + 2.7, -65.4, dados.lane, -73);
+  }
+
+  // ---------------- Cena 5: os arrozais ----------------
+  function prepararArrozais(direta) {
+    const lane = direta ? -12 : (Math.abs(player.mesh.position.x + 12) < Math.abs(player.mesh.position.x - 8) ? -12 : 8);
+    const cz = direta ? -100 : Math.max(-122, Math.min(-98, player.mesh.position.z - 12));
+    const zInicio = direta ? -86 : player.mesh.position.z;
+    const xInicio = direta ? lane : player.mesh.position.x;
+    const centro = [lane + 3, cz]; // beira do arrozal, ao lado da rua
+    dados = { lane, centro, zInicio, xInicio, chegada: Math.max(1.2, dist2(xInicio, zInicio, centro[0], centro[1]) / 6.5) };
+    duracao = dados.chegada + 6.4;
+    horseMount.state.mounted = true;
+    alocar(4);
+  }
+  function updateArrozais() {
+    const { lane, centro, zInicio, xInicio, chegada } = dados;
+    const [cx, cz] = centro;
+    const luta = chegada + 0.9; // ninjas fecham o cerco
+    legenda.textContent = t < luta ? '' : (t < chegada + 4.4 ? 'Encurralado!' : '');
+    if (t < chegada) {
+      const v = trecho(t, 0, chegada);
+      samuraiEm(mistura(xInicio, cx, v), 1.86, mistura(zInicio, cz, v),
+        cx - xInicio, cz - zInicio, true, true);
+    } else if (t < chegada + 4.4) {
+      samuraiEm(cx, 1.86, cz, 0, -1, false, true);
+      // Um golpe montado = os dois cortes (2/3 e 3/3 do combo sentado)
+      if (t >= luta + 0.5) umaVez('golpeMontado', () => player.requestAttack(true));
+    } else {
+      const v = trecho(t, chegada + 4.4, duracao);
+      samuraiEm(mistura(cx, lane, suave(v)), 1.86, mistura(cz, cz - 24, v), 0, -1, true, true);
+    }
+    // 4 ninjas cercam o cavalo a ~2,2 m (alcance da katana montado)
+    const cercos = [[cx + 1.6, cz - 1.6], [cx + 2.3, cz + 0.2], [cx - 2.3, cz + 0.2], [cx - 1.6, cz - 1.6]];
+    const origens = [[cx + 8, cz - 6], [cx + 9, cz + 3], [cx - 9, cz + 3], [cx - 8, cz - 6]];
+    atores.forEach((n, i) => {
+      if (!n) return;
+      n.grupo.visible = true;
+      const [bx, bz] = cercos[i];
+      if (t < luta) {
+        const v = trecho(t, Math.max(0, chegada - 0.6), luta);
+        pos(n, mistura(origens[i][0], bx, v), mistura(origens[i][1], bz, v), cx, cz);
+        andar(n, dtAtual, 'walk', VEL_NINJA);
+      } else {
+        pos(n, bx, bz, cx, cz);
+        // Primeiro corte derruba o lado direito, segundo o esquerdo
+        const cai = i < 2 ? luta + 1.1 : luta + 2.0;
+        tocar(n, t < cai ? 'attack' : 'death');
+      }
+    });
+    // Camera perto na luta (~8 m), acompanhando nas galopadas
+    const foco = [player.mesh.position.x, player.mesh.position.z];
+    cameraEm(foco[0] + 6.4, 2.9, foco[1] + 5.2, foco[0], 1.5, foco[1] - 0.5);
+  }
+  function fimArrozais() {
+    horseMount.state.mounted = true;
+    player.mesh.position.set(dados.lane, 1.86, dados.centro[1] - 24);
+    player.setFacing(0, -1, 1);
+    const [cx, cz] = dados.centro;
+    const cercos = [[cx + 1.6, cz - 1.6], [cx + 2.3, cz + 0.2], [cx - 2.3, cz + 0.2], [cx - 1.6, cz - 1.6]];
+    atores.forEach((n, i) => deixarCorpo(n, cercos[i][0], cercos[i][1], cx, cz));
+  }
+
+  // ---------------- Cena 6: dentro dos muros, o cavalo cai ----------------
+  function prepararMuros(direta) {
+    const lane = direta ? -12 : (Math.abs(player.mesh.position.x + 12) < Math.abs(player.mesh.position.x - 8) ? -12 : 8);
+    const zInicio = direta ? -136 : Math.min(player.mesh.position.z, -140);
+    const xInicio = direta ? lane : player.mesh.position.x;
+    const queda = [-2, -163]; // onde o cavalo e derrubado, dentro dos muros
+    const chegada = Math.max(2, dist2(xInicio, zInicio, queda[0], queda[1]) / 6.5);
+    dados = { lane, zInicio, xInicio, queda, chegada };
+    duracao = chegada + 8.6;
+    horseMount.state.mounted = true;
+    alocar(3);
+  }
+  function portaoDaCena() {
+    return (window.__portoes || []).find((p) => p.z === -150 && p.x === dados.lane);
+  }
+  function abrirPortao(abertura) {
+    const portao = portaoDaCena();
+    if (!portao) return;
+    portao.abertura = abertura;
+    const folhaL = portao.grupo.getObjectByName('door-l');
+    const folhaR = portao.grupo.getObjectByName('door-r');
+    if (folhaL) folhaL.rotation.y = -1.9 * abertura;
+    if (folhaR) folhaR.rotation.y = 1.9 * abertura;
+  }
+  function updateMuros() {
+    const { lane, zInicio, xInicio, queda, chegada } = dados;
+    const [qx, qz] = queda;
+    const pe = [0.9, -161.4]; // onde o samurai cai de pe, ao lado do cavalo
+    legenda.textContent = '';
+    // Portoes abrem girando conforme ele se aproxima (etapa completa)
+    abrirPortao(suave(trecho(t, 0, Math.max(1, chegada * 0.45))));
+    if (t < chegada) {
+      // Galopa pela rua, passa pelo portao aberto e entra
+      const v = trecho(t, 0, chegada);
+      const via = v < 0.55
+        ? [mistura(xInicio, lane, suave(v / 0.55)), mistura(zInicio, -156, v / 0.55)]
+        : [mistura(lane, qx, (v - 0.55) / 0.45), mistura(-156, qz, (v - 0.55) / 0.45)];
+      samuraiEm(via[0], 1.86, via[1], 0, -1, true, true);
+    } else if (t < chegada + 1.5) {
+      // Ninjas atacam: o cavalo tomba de lado e o samurai salta fora
+      const v = suave(trecho(t, chegada + 0.3, chegada + 1.5));
+      horseMount.state.mounted = false;
+      horseMount.state.caido = true;
+      horseMount.mesh.position.set(qx, 0.1 * v, qz);
+      horseMount.mesh.rotation.order = 'YXZ';
+      horseMount.mesh.rotation.y = Math.PI / 2; // de frente para o castelo
+      horseMount.mesh.rotation.x = 1.35 * v; // tomba de lado
+      samuraiEm(mistura(qx, pe[0], v), mistura(1.86, 0.9, v) + Math.sin(v * Math.PI) * 0.3,
+        mistura(qz, pe[1], v), 0, -1, false, false);
+      if (t >= chegada + 0.4) umaVez('queda', () => { legenda.textContent = 'O cavalo!'; });
+    } else if (t < chegada + 5.4) {
+      samuraiEm(pe[0], 0.9, pe[1], 0, -1, false, false);
+      const golpes = [0.5, 1.2, 2.2, 2.9];
+      golpes.forEach((g, i) => {
+        if (t >= chegada + 1.5 + g) umaVez('golpe' + i, () => player.requestAttack(false));
+      });
+    } else {
+      // Sozinho a pe, segue em direcao ao segundo portao
+      const v = trecho(t, chegada + 5.4, duracao);
+      samuraiEm(mistura(pe[0], 3.5, v), 0.9, mistura(pe[1], -168, v), 2.6, -6.6, true, false);
+      legenda.textContent = '';
+    }
+    // Ninjas: dois fecham nele a 1,5 m (alcance da katana), o
+    // terceiro foge para leste depois de derrubar o cavalo
+    const alvos = [[pe[0] - 0.75, pe[1] - 1.3], [pe[0] + 0.75, pe[1] - 1.3]];
+    const origens = [[-16, -168], [10, -166], [4, -176]];
+    atores.forEach((n, i) => {
+      if (!n) return;
+      n.grupo.visible = true;
+      if (i < 2) {
+        const [bx, bz] = alvos[i];
+        if (t < chegada + 1.5) {
+          const v = trecho(t, Math.max(0, chegada - 1.2), chegada + 1.5);
+          pos(n, mistura(origens[i][0], bx, v), mistura(origens[i][1], bz, v), pe[0], pe[1]);
+          andar(n, dtAtual, 'walk', VEL_NINJA);
+        } else {
+          pos(n, bx, bz, pe[0], pe[1]);
+          if (i === 0) tocar(n, t < chegada + 3.4 ? 'attack' : 'death');
+          else tocar(n, t < chegada + 5.0 ? 'attack' : 'death');
+        }
+      } else if (t < chegada + 0.8) {
+        const v = trecho(t, Math.max(0, chegada - 1.2), chegada + 0.8);
+        pos(n, mistura(origens[2][0], qx + 2.2, v), mistura(origens[2][1], qz - 0.6, v), qx, qz);
+        andar(n, dtAtual, 'walk', VEL_NINJA);
+        if (v >= 1) tocar(n, 'attack'); // golpe que derruba o cavalo
+      } else {
+        const v = trecho(t, chegada + 0.8, duracao);
+        pos(n, mistura(qx + 2.2, 22, v), mistura(qz - 0.6, -172, v), 30, -172);
+        andar(n, dtAtual, 'walk', VEL_NINJA);
+      }
+    });
+    // Camera: acompanha a entrada e fecha a ~8 m na luta a pe
+    if (t < chegada) {
+      const foco = [player.mesh.position.x, player.mesh.position.z];
+      cameraEm(foco[0] + 7.4, 3.0, foco[1] + 4.6, foco[0], 1.5, foco[1] - 2);
+    } else {
+      cameraEm(pe[0] + 5.4, 2.7, pe[1] + 6.0, pe[0] - 0.9, 1.2, pe[1] - 1.2);
+    }
+  }
+  function fimMuros() {
+    abrirPortao(1);
+    horseMount.state.mounted = false;
+    horseMount.state.caido = true;
+    horseMount.mesh.position.set(dados.queda[0], 0.1, dados.queda[1]);
+    horseMount.mesh.rotation.order = 'YXZ';
+    horseMount.mesh.rotation.set(1.35, Math.PI / 2, 0);
+    player.mesh.position.set(3.5, 0.9, -168);
+    player.setFacing(0.37, -0.93, 1);
+    deixarCorpo(atores[0], 0.15, -162.7, 0.9, -161.4);
+    deixarCorpo(atores[1], 1.65, -162.7, 0.9, -161.4);
+    if (atores[2]) atores[2].grupo.visible = false; // fugiu
+  }
+
+  const CENAS = {
+    cavalo: { preparar: prepararCavalo, update: updateCavalo, fim: fimCavalo },
+    ponte: { preparar: prepararPonte, update: updatePonte, fim: fimPonte },
+    arrozais: { preparar: prepararArrozais, update: updateArrozais, fim: fimArrozais },
+    muros: { preparar: prepararMuros, update: updateMuros, fim: fimMuros },
+  };
+
+  function iniciar(nome, opcoes = {}) {
+    if (!CENAS[nome]) return;
+    cena = nome;
+    ativa = true;
+    t = 0;
+    espera = 0;
+    eventos.clear();
+    CENAS[nome].preparar(!!opcoes.direta);
+    legenda.style.display = 'block';
+    legenda.textContent = '';
+    btnPular.style.display = 'block';
+    for (const sel of ['#hud', '.touch-ui']) {
+      const el = document.querySelector(sel);
+      if (el) el.style.visibility = 'hidden';
+    }
+    iniciarMusica(duracao);
+  }
+
+  function terminar() {
+    if (!ativa) return;
+    ativa = false;
+    pararMusica();
+    legenda.style.display = 'none';
+    btnPular.style.display = 'none';
+    for (const sel of ['#hud', '.touch-ui']) {
+      const el = document.querySelector(sel);
+      if (el) el.style.visibility = '';
+    }
+    // Pular ou terminar: mesmo estado final, corpos no chao
+    CENAS[cena].fim();
+    if (player.setWalkTimeScale) player.setWalkTimeScale(1.15);
+    const nome = cena;
+    cena = null;
+    onFim(nome);
+  }
+  btnPular.addEventListener('click', terminar);
+
+  function update(dt) {
+    if (!ativa) return;
+    if (!prontos) {
+      espera += dt;
+      if (espera > 8) terminar();
+      return;
+    }
+    dtAtual = dt;
+    t += dt;
+    for (const a of atores) a.mixer.update(dt);
+    player.updateTimersAndVisuals(dt, false);
+    CENAS[cena].update();
+    player.updatePose(dt, samuraiAndando, samuraiMontado);
+    // Cavalo do gameplay acompanha (galope/idle casados com o passo);
+    // caido, fica congelado tombado onde caiu
+    if (!horseMount.state.caido && !dados.semSync) horseMount.syncHorseTransform(player.mesh, player.state);
+    dados.semSync = false;
+    if (t >= duracao) terminar();
+  }
+
+  return { iniciar, update, get ativa() { return ativa; } };
+}

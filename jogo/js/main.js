@@ -1,13 +1,14 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221z23';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z23';
-import { createEnemySystem } from './enemies.js?v=20261221z23';
-import { createHorseMount } from './mount.js?v=20261221z23';
-import { createPlayerSystem } from './player.js?v=20261221z23';
-import { createCutscene } from './cutscene.js?v=20261221z23';
-import { createRoninScene } from './ronin-scene.js?v=20261221z23';
-import { createFinalScene } from './final-scene.js?v=20261221z23';
-import { saidaAudio } from './audio.js?v=20261221z23';
+import { createCombatSystem } from './combat.js?v=20261221z24';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z24';
+import { createEnemySystem } from './enemies.js?v=20261221z24';
+import { createHorseMount } from './mount.js?v=20261221z24';
+import { createPlayerSystem } from './player.js?v=20261221z24';
+import { createCutscene } from './cutscene.js?v=20261221z24';
+import { createRoninScene } from './ronin-scene.js?v=20261221z24';
+import { createFinalScene } from './final-scene.js?v=20261221z24';
+import { createFilmeScenes } from './filme-scenes.js?v=20261221z24';
+import { saidaAudio } from './audio.js?v=20261221z24';
 
 const scene = new THREE.Scene();
 
@@ -49,10 +50,11 @@ const endBanner = document.getElementById('end-banner');
 const endTitle = document.getElementById('end-title');
 
 let gameOver = false;
-// Link direto para assistir uma cena sem jogar: ?cena=abertura|ronin|final
+// Link direto para assistir uma cena sem jogar:
+// ?cena=abertura|cavalo|ponte|arrozais|muros|ronin|final
 // Toca so a cena (com botao Pular) e volta ao menu, sem partida.
 const cenaDireta = new URLSearchParams(location.search).get('cena');
-const assistirCena = ['abertura','ronin','final'].includes(cenaDireta) ? cenaDireta : null;
+const assistirCena = ['abertura','cavalo','ponte','arrozais','muros','ronin','final'].includes(cenaDireta) ? cenaDireta : null;
 function voltarAoMenu() { location.href = '../'; }
 let jogoIniciado = !!window.__jogoIniciado; let paused = !jogoIniciado; // parado ate clicar em Jogar (flag cobre clique antes deste modulo carregar)
 // Cena de abertura: roda uma vez ao clicar em Jogar; ao terminar ou
@@ -100,6 +102,33 @@ const finalScene = createFinalScene(scene, camera, () => {
   showEnd('Você derrotou o ronin e resgatou a filha do chefe da vila! 🏯', '#fde047');
 });
 let cenaFinalJaViu = false;
+// Cenas 3 a 6 do minifilme (cavalo, ponte, arrozais, muros): uma
+// vez por partida, nos pontos certos do mapa, sem travar quem so
+// quer jogar (botao Pular aplica o mesmo estado final). Durante a
+// cena os inimigos do gameplay somem para nao duplicar atores.
+const cenasFilmeVistas = { cavalo: false, ponte: false, arrozais: false, muros: false };
+let inimigosEscondidos = [];
+function esconderInimigosGameplay() {
+  inimigosEscondidos = enemySystem.enemies.map(e => [e, e.mesh.visible]);
+  for (const e of enemySystem.enemies) e.mesh.visible = false;
+}
+function mostrarInimigosGameplay() {
+  for (const [e, visivel] of inimigosEscondidos) e.mesh.visible = visivel;
+  inimigosEscondidos = [];
+}
+const filmeScenes = createFilmeScenes(scene, player, horseMount, camera, () => {
+  mostrarInimigosGameplay();
+  if (assistirCena) { voltarAoMenu(); return; }
+  paused = false;
+  syncPauseButtonUI();
+});
+function iniciarCenaFilme(nome) {
+  cenasFilmeVistas[nome] = true;
+  paused = true;
+  syncPauseButtonUI();
+  esconderInimigosGameplay();
+  filmeScenes.iniciar(nome, {});
+}
 function comecarJogo() {
   jogoIniciado = true;
   if (assistirCena) {
@@ -107,6 +136,7 @@ function comecarJogo() {
     paused = true;
     cenaJaRodou = true; cenaRoninJaViu = true; cenaFinalJaViu = true;
     if (assistirCena === 'abertura') cutscene.iniciar();
+    else if (['cavalo','ponte','arrozais','muros'].includes(assistirCena)) filmeScenes.iniciar(assistirCena, { direta: true });
     else if (assistirCena === 'ronin') iniciarCenaRonin();
     else { player.mesh.position.set(-12.0, player.mesh.position.y, -190.0); finalScene.iniciar({ samurai: { x: -12.0, z: -190.0 }, ronin: null, player, horseMount }); }
     syncPauseButtonUI();
@@ -381,6 +411,16 @@ function loop(now) {
     return;
   }
 
+  if (filmeScenes.ativa) {
+    filmeScenes.update(dt);
+    world.updateChunks(player.mesh.position.x);
+    world.sun.position.set(player.mesh.position.x + 8, 14, player.mesh.position.z + 9);
+    world.sun.target.position.set(player.mesh.position.x, 0, player.mesh.position.z);
+    world.sun.target.updateMatrixWorld();
+    renderer.render(scene, camera);
+    return;
+  }
+
   if (cutscene.ativa) {
     cutscene.update(dt);
     world.updateChunks(player.mesh.position.x);
@@ -460,6 +500,26 @@ function loop(now) {
       paused = true;
       syncPauseButtonUI();
       iniciarCenaRonin();
+    }
+    // Cenas do minifilme nos pontos do mapa (uma vez por partida).
+    // Respeitam os blocos: ponte so com a vila limpa, muros so com
+    // os portoes liberados, para a cena nao furar a progressao.
+    if (!assistirCena && player.state.hp > 0) {
+      const px = player.mesh.position.x, pz = player.mesh.position.z;
+      const pertoRua = Math.abs(px + 12) < 4.5 || Math.abs(px - 8) < 4.5;
+      if (!cenasFilmeVistas.cavalo && !horseMount.state.mounted && !horseMount.state.caido &&
+          pz < -18 && pz > -40 && Math.hypot(px + 2, pz + 38) < 17) {
+        iniciarCenaFilme('cavalo');
+      } else if (!cenasFilmeVistas.ponte && horseMount.state.mounted && faltamVila === 0 &&
+          pz < -54 && pz > -64 && pertoRua) {
+        iniciarCenaFilme('ponte');
+      } else if (!cenasFilmeVistas.arrozais && horseMount.state.mounted &&
+          pz < -84 && pz > -124) {
+        iniciarCenaFilme('arrozais');
+      } else if (!cenasFilmeVistas.muros && horseMount.state.mounted && ninjasAntes &&
+          pz < -143 && pz > -152 && pertoRua) {
+        iniciarCenaFilme('muros');
+      }
     }
     // rio bloqueia, exceto nas pontes
     if (Math.abs(player.mesh.position.z + 66) < 2.2 && Math.abs(player.mesh.position.x + 12) > 1.9 && Math.abs(player.mesh.position.x - 8) > 1.9) {
@@ -614,7 +674,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z23`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z24`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;

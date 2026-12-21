@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z23';
+import { WORLD_BOUNDS } from './world.js?v=20261221z24';
 
 export function createHorseMount(scene) {
   const horseBodyMat = new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.78 });
@@ -109,7 +109,7 @@ export function createHorseMount(scene) {
   const horseActions = {};
   let horseCurrent = null;
   let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0;
-  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261221z23', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261221z24', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
     model.rotation.y = Math.PI / 2; // modelo olha +Z, grupo anda +X
@@ -130,6 +130,7 @@ export function createHorseMount(scene) {
 
   const state = {
     mounted: false,
+    caido: false, // cavalo derrubado na cena dos muros: nao monta mais
     facingX: 1,
     facingZ: 0,
     gaitPhase: 0,
@@ -145,6 +146,7 @@ export function createHorseMount(scene) {
   }
 
   function canMount(playerMesh) {
+    if (state.caido) return false;
     if (state.mounted) return true;
     return Math.hypot(playerMesh.position.x - horseGroup.position.x, playerMesh.position.z - horseGroup.position.z) <= 2.6;
   }
@@ -217,6 +219,7 @@ export function createHorseMount(scene) {
   }
 
   function syncHorseTransform(playerMesh, playerState) {
+    if (state.caido) return; // tombado na cena: fica caido, sem idle
     const moveDist = Math.hypot(
       playerMesh.position.x - horseGroup.position.x,
       playerMesh.position.z - horseGroup.position.z
@@ -258,6 +261,8 @@ if (animFrame) {
 
   function resetMount(playerMesh, playerState) {
     state.mounted = false;
+    state.caido = false; // restart: cavalo de volta em pe na vila
+    horseGroup.rotation.order = 'XYZ';
     state.facingX = 1;
     state.facingZ = 0;
     state.gaitPhase = 0;

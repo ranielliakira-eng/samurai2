@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z23';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z23';
+import { WORLD_BOUNDS } from './world.js?v=20261221z24';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z24';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z23', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z24', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -76,6 +76,23 @@ export function createPlayerSystem(scene) {
     model.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
+        // Samurai VERMELHO, como a armadura do Ranielli: o kit vem
+        // marrom, entao remapeia as cores de vertice quentes da
+        // armadura para vermelho vivo no carregamento (sem trocar
+        // o arquivo). Dourados alaranjados ficam dourados e a pele
+        // (quente clara) nao muda.
+        const cores = obj.geometry?.attributes?.color;
+        if (cores && !obj.geometry.userData.vermelho) {
+          obj.geometry.userData.vermelho = true;
+          for (let i = 0; i < cores.count; i++) {
+            const r = cores.getX(i), g = cores.getY(i), b = cores.getZ(i);
+            if (r > 0.12 && r > g && g > b && g / r > 0.3 && g / r < 0.68 && b / r < 0.45) {
+              if (b / r < 0.12) cores.setXYZ(i, Math.min(1, r * 1.35), g * 0.75, b * 0.6); // dourado
+              else cores.setXYZ(i, Math.min(1, r * 1.5), g * 0.38, b * 0.35); // armadura vermelha
+            }
+          }
+          cores.needsUpdate = true;
+        }
         obj.receiveShadow = false;
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const mat of mats) {
@@ -89,7 +106,7 @@ export function createPlayerSystem(scene) {
             // vivos, pele menos palida, sem trocar o arquivo .glb.
             mat.userData.semTextura = !mat.map;
             if (mat.map) { mat.emissiveMap = mat.map; mat.emissive.setHex(0x888888); }
-            else { mat.emissive.setHex(0x000000); mat.color.setRGB(1.22, 0.88, 0.68); }
+            else { mat.emissive.setHex(0x000000); mat.color.setRGB(1.1, 0.95, 0.9); }
             mat.roughness = 0.85; mat.metalness = 0.05;
           }
         }
