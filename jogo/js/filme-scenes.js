@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z39';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z39';
+import { saidaAudio } from './audio.js?v=20261221z40';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z40';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z39', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z39', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z40', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z40', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -32,8 +32,11 @@ function ator(template, clips) {
   modelo.position.y = -0.9;
   modelo.rotation.y = Math.PI / 2; // mesmo ajuste dos inimigos do jogo
   modelo.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  // Cabo atravessando a palma e guarda um pouco alem da mao
+  // (mao do kit vai ate x=-0,144 no osso; em -0,16 a guarda ficava
+  // rente/colada na mao, como o Ranielli apontou no ronin).
   attachKatanaToRightHand(modelo, {
-    scale: 0.92, position: new THREE.Vector3(-0.16, 0, 0),
+    scale: 0.92, position: new THREE.Vector3(-0.23, 0, 0),
     rotation: new THREE.Euler(0, 0, Math.PI / 2),
   });
   const grupo = new THREE.Group();
@@ -143,6 +146,11 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
   let dados = {};
   let samuraiAndando = false;
   let samuraiMontado = false;
+  let samuraiPosAnt = null;
+  // Contato da lamina nos cortes a pe/montado avulso: medido na
+  // trajetoria da ponta (descida cruza a frente ~55% do golpe de
+  // 0,5 s). Ninja so cai nesse instante, nunca antes/sem golpe.
+  const CONTATO = 0.28;
   const eventos = new Set();
   const umaVez = (chave, fn) => { if (!eventos.has(chave)) { eventos.add(chave); fn(); } };
 
@@ -241,11 +249,23 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
 
   function samuraiEm(x, y, z, olharX, olharZ, andando, montado) {
     player.mesh.visible = true;
+    // Ritmo dos pes casado com o deslocamento real (walk do kit anda
+    // ~1,45 m/s em timeScale 1): sem isso ele desliza, como na luta
+    // final, onde recuo/desvio/avanco eram com andando=false.
+    let velocidade = 0;
+    if (samuraiPosAnt && dtAtual > 0) {
+      const d = Math.hypot(x - samuraiPosAnt.x, z - samuraiPosAnt.z);
+      if (d < 2) velocidade = d / dtAtual;
+    }
+    samuraiPosAnt = { x, z };
     player.mesh.position.set(x, y, z);
     if (olharX !== undefined) player.setFacing(olharX, olharZ, dtAtual);
     samuraiAndando = andando;
     samuraiMontado = montado;
-    if (player.setWalkTimeScale) player.setWalkTimeScale(andando && !montado ? 1.65 : 1.15);
+    if (player.setWalkTimeScale) {
+      player.setWalkTimeScale(andando && !montado
+        ? Math.max(0.45, Math.min(3.2, velocidade / 1.45)) : 1.15);
+    }
   }
 
   function cameraEm(x, y, z, olharX, olharY, olharZ) {
@@ -284,7 +304,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
         luta[0] - inicio[0], luta[1] - inicio[1], true, false);
     } else if (t < corrida + 3.6) {
       samuraiEm(luta[0], 0.9, luta[1], dir[0], dir[1], false, false);
-      const golpes = [0.3, 1.0, 2.0, 2.7];
+      const golpes = [0.3, 0.9, 1.7, 2.4];
       golpes.forEach((g, i) => { if (t >= corrida + g) umaVez('golpe' + i, () => player.requestAttack(false)); });
     } else if (t < corrida + 5.2) {
       const v = trecho(t, corrida + 3.6, corrida + 5.2);
@@ -317,9 +337,10 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
         andar(n, dtAtual, 'walk', VEL_NINJA);
       } else {
         pos(n, bx, bz, luta[0], luta[1]);
-        if (i === 0) tocar(n, t < corrida + 1.7 ? 'idle' : 'death');
-        else if (t < corrida + 1.6) tocar(n, 'idle');
-        else tocar(n, t < corrida + 3.3 ? 'attack' : 'death');
+        // Cai so quando a lamina encosta: n1 no 2o golpe, n2 no 4o
+        if (i === 0) tocar(n, t < corrida + 0.9 + CONTATO ? 'idle' : 'death');
+        else if (t < corrida + 1.4) tocar(n, 'idle');
+        else tocar(n, t < corrida + 2.4 + CONTATO ? 'attack' : 'death');
       }
     });
     // Camera acompanha a corrida; na luta fica atras do samurai,
@@ -425,10 +446,16 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       samuraiEm(mistura(xInicio, cx, v), 1.86, mistura(zInicio, cz, v),
         cx - xInicio, cz - zInicio, true, true);
     } else if (t < chegada + 4.4) {
-      samuraiEm(cx, 1.86, cz, 0, -1, false, true);
-      // Um golpe montado = os dois cortes (2/3 e 3/3 do combo sentado)
-      if (t >= luta + 0.5) umaVez('golpeMontado', () => player.requestAttack(true));
+      // Dois cortes de verdade, um para cada lado: vira o tronco
+      // sentado para o lado do corte (o cavalo fica virado p/ frente)
+      // e desfere o corte 2/3, depois vira e desfere o 3/3.
+      dados.manterCavalo = true;
+      const lado = t < luta + 1.35 ? [0.85, -0.53] : [-0.85, -0.53];
+      samuraiEm(cx, 1.86, cz, lado[0], lado[1], false, true);
+      if (t >= luta + 0.5) umaVez('corteDireita', () => player.requestMountedCut(2));
+      if (t >= luta + 1.6) umaVez('corteEsquerda', () => player.requestMountedCut(3));
     } else {
+      dados.manterCavalo = false;
       const v = trecho(t, chegada + 4.4, duracao);
       // Orientacao na direcao real da saida (sem deslizar diagonal)
       samuraiEm(mistura(cx, lane, suave(v)), 1.86, mistura(cz, cz - 24, v),
@@ -436,20 +463,22 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     }
     // 4 ninjas cercam o cavalo a ~2,2 m (alcance da katana montado)
     const cercos = [[cx + 1.6, cz - 1.6], [cx + 2.3, cz + 0.2], [cx - 2.3, cz + 0.2], [cx - 1.6, cz - 1.6]];
-    const origens = [[cx + 8, cz - 6], [cx + 9, cz + 3], [cx - 9, cz + 3], [cx - 8, cz - 6]];
+    const origens = [[cx + 6, cz - 4.5], [cx + 6.5, cz + 2.5], [cx - 6.5, cz + 2.5], [cx - 6, cz - 4.5]];
     atores.forEach((n, i) => {
       if (!n) return;
       n.grupo.visible = true;
       const [bx, bz] = cercos[i];
       if (t < luta) {
-        const v = trecho(t, Math.max(0, chegada - 0.6), luta);
+        // So se aproximam/cercam, sem atacar (quem golpeia e ele)
+        const v = trecho(t, 0, luta);
         pos(n, mistura(origens[i][0], bx, v), mistura(origens[i][1], bz, v), cx, cz);
         andar(n, dtAtual, 'walk', VEL_NINJA);
       } else {
         pos(n, bx, bz, cx, cz);
-        // Primeiro corte derruba o lado direito, segundo o esquerdo
-        const cai = i < 2 ? luta + 1.1 : luta + 2.0;
-        tocar(n, t < cai ? 'attack' : 'death');
+        // Cercando parados; caem so no contato de cada corte:
+        // lado de ca (i<2) no 1o corte, outro lado no 2o corte
+        const cai = i < 2 ? luta + 0.5 + CONTATO : luta + 1.6 + CONTATO;
+        tocar(n, t < cai ? 'idle' : 'death');
       }
     });
     // Camera perto na luta (~8 m), acompanhando nas galopadas
@@ -473,9 +502,9 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     const queda = [-2, -163]; // onde o cavalo e derrubado, dentro dos muros
     const chegada = Math.max(2, dist2(xInicio, zInicio, queda[0], queda[1]) / 6.5);
     dados = { lane, zInicio, xInicio, queda, chegada };
-    duracao = chegada + 8.8;
+    duracao = chegada + 9.4;
     horseMount.state.mounted = true;
-    alocar(4); // 4 ninjas: 3 caem na luta a pe, 1 derruba o cavalo e foge
+    alocar(4); // 4 ninjas: todos enfrentam e caem, nenhum foge
   }
   function portaoDaCena() {
     return (window.__portoes || []).find((p) => p.z === -150 && p.x === dados.lane);
@@ -532,7 +561,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       samuraiEm(mistura(qx, pe[0], v), mistura(1.86, 0.9, v) + Math.sin(v * Math.PI) * 0.3,
         mistura(qz, pe[1], v), 0, -1, false, v <= 0);
       if (t >= chegada + 0.6) umaVez('queda', () => { mostrarLegenda('O cavalo!'); });
-    } else if (t < chegada + 5.6) {
+    } else if (t < chegada + 6.2) {
       samuraiEm(pe[0], 0.9, pe[1], 0, -1, false, false);
       const golpes = [0.6, 1.5, 2.4, 3.3];
       golpes.forEach((g, i) => {
@@ -540,18 +569,21 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       });
     } else {
       // Sozinho a pe, segue em direcao ao segundo portao
-      const v = trecho(t, chegada + 5.6, duracao);
+      const v = trecho(t, chegada + 6.2, duracao);
       samuraiEm(mistura(pe[0], 3.5, v), 0.9, mistura(pe[1], -168, v), 2.6, -6.6, true, false);
       mostrarLegenda('');
     }
-    // Ninjas (4, conta fechada na tela): tres fecham nele a ~1,5 m
-    // (alcance da katana) e caem um a um nos golpes; o quarto e o
-    // que derruba o cavalo e foge correndo para o fundo, em direcao
-    // ao segundo portao, visivel ate sair longe no quadro.
+    // Ninjas (4, conta fechada na tela, nenhum foge): os quatro
+    // fecham nele a ~1,5 m (alcance da katana) e caem um a um nos
+    // quatro golpes, inclusive o que derrubou o cavalo, que depois
+    // do golpe no cavalo entra no cerco e e o ultimo a cair.
     const alvos = [[pe[0] - 0.75, pe[1] - 1.3], [pe[0] + 0.75, pe[1] - 1.3],
-      null, [pe[0] - 1.45, pe[1] - 0.35]];
+      [pe[0] + 1.45, pe[1] - 0.35], [pe[0] - 1.45, pe[1] - 0.35]];
     const origens = [[-16, -168], [10, -166], [4, -176], [-14, -156]];
-    const caiEm = [chegada + 3.7, chegada + 5.5, null, chegada + 4.6];
+    // Golpes em chegada+2,3/3,2/4,1/5,0: cada ninja cai no contato
+    // do golpe dele, nunca antes nem do nada.
+    const caiEm = [chegada + 2.3 + CONTATO, chegada + 3.2 + CONTATO,
+      chegada + 5.0 + CONTATO, chegada + 4.1 + CONTATO];
     atores.forEach((n, i) => {
       if (!n) return;
       n.grupo.visible = true;
@@ -570,12 +602,14 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
         pos(n, mistura(origens[2][0], qx + 2.2, v), mistura(origens[2][1], qz - 0.6, v), qx, qz);
         andar(n, dtAtual, 'walk', VEL_NINJA);
         if (v >= 1) tocar(n, 'attack'); // golpe: lamina encosta em ~chegada+0,55
+      } else if (t < chegada + 2.2) {
+        // Depois de derrubar o cavalo, entra no cerco a pe (sem fugir)
+        const v = trecho(t, chegada + 1.0, chegada + 2.2);
+        pos(n, mistura(qx + 2.2, alvos[2][0], v), mistura(qz - 0.6, alvos[2][1], v), pe[0], pe[1]);
+        andar(n, dtAtual, 'walk', VEL_NINJA);
       } else {
-        // Fuga visivel: corre para o fundo (segundo portao), sem sumir
-        const v = trecho(t, chegada + 1.0, duracao);
-        const fx = mistura(qx + 2.2, 7, v), fz = mistura(qz - 0.6, -179, v);
-        pos(n, fx, fz, 7, -185);
-        andar(n, dtAtual, 'run', 2.6);
+        pos(n, alvos[2][0], alvos[2][1], pe[0], pe[1]);
+        tocar(n, t < caiEm[2] ? 'attack' : 'death');
       }
     });
     // Camera: acompanha a entrada e fecha a ~8 m na luta a pe
@@ -595,10 +629,11 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     horseMount.mesh.rotation.set(1.35, Math.PI / 2, 0);
     player.mesh.position.set(3.5, 0.9, -168);
     player.setFacing(0.37, -0.93, 1);
+    // Os quatro corpos ficam no chao, nenhum fugitivo
     deixarCorpo(atores[0], 0.15, -162.7, 0.9, -161.4);
     deixarCorpo(atores[1], 1.65, -162.7, 0.9, -161.4);
+    deixarCorpo(atores[2], 2.35, -161.75, 0.9, -161.4);
     deixarCorpo(atores[3], -0.55, -161.75, 0.9, -161.4);
-    if (atores[2]) atores[2].grupo.visible = false; // fugiu para o segundo portao
   }
 
 
@@ -642,40 +677,46 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       mostrarLegenda('A luta final!');
       if (r) pos(r, ronin[0], ronin[1], frente[0], frente[1]);
     } else if (t < 6.6) {
-      // Ronin ataca, samurai recua e responde com dois cortes
+      // Ronin ataca, samurai recua pisando (corpo virado p/ onde
+      // recua, pes acompanhando) e responde com dois cortes
       const recuo = suave(trecho(t, 4.0, 4.7));
+      const recuando = t < 4.7;
       samuraiEm(frente[0] - 0.2 * recuo, 0.9, frente[1] + 0.6 * recuo,
-        ronin[0] - frente[0], ronin[1] - frente[1], false, false);
+        recuando ? -0.2 : ronin[0] - frente[0],
+        recuando ? 0.6 : ronin[1] - frente[1], recuando, false);
       if (r) {
         pos(r, ronin[0], ronin[1], frente[0], frente[1]);
-        tocar(r, t < 5.1 ? 'attack' : (t < 5.9 ? 'impact' : 'idle'));
+        // Impacto so quando a lamina encosta (golpes 4,8 e 5,5)
+        tocar(r, t < 4.8 + CONTATO ? 'attack' : (t < 6.2 ? 'impact' : 'idle'));
       }
       golpe('golpe1', 4.8);
       golpe('golpe2', 5.5);
       mostrarLegenda('');
     } else if (t < 10.2) {
-      // Ronin ataca de novo, samurai desvia de lado e faz o combo
+      // Ronin ataca de novo, samurai desvia de lado pisando e faz o combo
       const desvio = suave(trecho(t, 6.6, 7.3));
+      const desviando = t < 7.3;
       samuraiEm(mistura(frente[0] - 0.2, frente[0] - 0.9, desvio), 0.9,
         mistura(frente[1] + 0.6, frente[1] + 0.1, desvio),
-        ronin[0] - frente[0], ronin[1] - frente[1], false, false);
+        desviando ? -0.7 : ronin[0] - frente[0],
+        desviando ? -0.5 : ronin[1] - frente[1], desviando, false);
       if (r) {
-        const cambaleia = suave(trecho(t, 9.0, 9.8));
-        pos(r, ronin[0], mistura(ronin[1], ronin[1] - 0.5, cambaleia), frente[0], frente[1]);
-        tocar(r, t < 8.0 ? 'attack' : (t < 9.0 ? 'impact' : 'idle'));
+        // Sem cambalear deslizando: fica no lugar reagindo aos golpes
+        pos(r, ronin[0], ronin[1], frente[0], frente[1]);
+        tocar(r, t < 7.6 + CONTATO ? 'attack' : (t < 9.0 + CONTATO ? 'impact' : 'idle'));
       }
       golpe('golpe3', 7.6);
       golpe('golpe4', 8.3);
       golpe('golpe5', 9.0);
     } else {
-      // Avanco e golpe final: o ronin cai
+      // Avanco pisando e golpe final: o ronin cai no contato
       const avanco = suave(trecho(t, 10.2, 10.6));
       samuraiEm(mistura(frente[0] - 0.9, frente[0] - 0.15, avanco), 0.9,
         mistura(frente[1] + 0.1, frente[1] - 0.15, avanco),
-        ronin[0] - frente[0], ronin[1] - frente[1], false, false);
+        ronin[0] - frente[0], ronin[1] - frente[1], t < 10.6, false);
       if (r) {
-        pos(r, ronin[0], ronin[1] - 0.5, frente[0], frente[1]);
-        tocar(r, t < 10.9 ? 'impact' : 'death');
+        pos(r, ronin[0], ronin[1], frente[0], frente[1]);
+        tocar(r, t < 10.6 + CONTATO ? 'idle' : 'death');
       }
       golpe('golpeFinal', 10.6);
       mostrarLegenda(t >= 11.4 ? 'O ronin caiu.' : '');
@@ -695,7 +736,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     horseMount.state.mounted = false;
     player.mesh.position.set(dados.frente[0] - 0.15, 0.9, dados.frente[1] - 0.15);
     player.setFacing(0.5, -1.4, 1);
-    deixarCorpo(roninAtor, dados.ronin[0], dados.ronin[1] - 0.5, dados.frente[0], dados.frente[1]);
+    deixarCorpo(roninAtor, dados.ronin[0], dados.ronin[1], dados.frente[0], dados.frente[1]);
   }
   function esconderRoninLuta() {
     if (roninAtor) roninAtor.grupo.visible = false;
@@ -716,6 +757,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     t = 0;
     espera = 0;
     eventos.clear();
+    samuraiPosAnt = null;
     CENAS[nome].preparar(!!opcoes.direta);
     mostrarLegenda('');
     btnPular.style.display = 'block';
@@ -760,7 +802,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     player.updatePose(dt, samuraiAndando, samuraiMontado);
     // Cavalo do gameplay acompanha (galope/idle casados com o passo);
     // caido, fica congelado tombado onde caiu
-    if (!horseMount.state.caido && !dados.semSync) horseMount.syncHorseTransform(player.mesh, player.state);
+    if (!horseMount.state.caido && !dados.semSync) horseMount.syncHorseTransform(player.mesh, player.state, !!dados.manterCavalo);
     dados.semSync = false;
     if (t >= duracao) terminar();
   }
