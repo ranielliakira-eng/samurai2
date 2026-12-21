@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z38';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z38';
+import { saidaAudio } from './audio.js?v=20261221z39';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z39';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z38', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z38', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z39', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z39', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -368,7 +368,10 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     // Galope constante de 6,5 m/s ate depois da ponte (z=-73)
     const z = Math.max(-73, zInicio - 6.5 * t);
     const x = mistura(xInicio, lane, suave(trecho(t, 0, 1.2)));
-    samuraiEm(x, 1.86, z, 0, -1, true, true);
+    // Orientacao acompanha o deslocamento (sem escorregar de lado
+    // enquanto alinha na faixa da ponte)
+    const vx = t < 1.2 ? (lane - xInicio) / 1.2 : 0;
+    samuraiEm(x, 1.86, z, vx, z > -73 ? -6.5 : -1, true, true);
     const atropelo = (zInicio + 63.4) / 6.5; // quando chega nos ninjas
     atores.forEach((n, i) => {
       if (!n) return;
@@ -427,7 +430,9 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       if (t >= luta + 0.5) umaVez('golpeMontado', () => player.requestAttack(true));
     } else {
       const v = trecho(t, chegada + 4.4, duracao);
-      samuraiEm(mistura(cx, lane, suave(v)), 1.86, mistura(cz, cz - 24, v), 0, -1, true, true);
+      // Orientacao na direcao real da saida (sem deslizar diagonal)
+      samuraiEm(mistura(cx, lane, suave(v)), 1.86, mistura(cz, cz - 24, v),
+        (lane - cx) * 1.5, -24, true, true);
     }
     // 4 ninjas cercam o cavalo a ~2,2 m (alcance da katana montado)
     const cercos = [[cx + 1.6, cz - 1.6], [cx + 2.3, cz + 0.2], [cx - 2.3, cz + 0.2], [cx - 1.6, cz - 1.6]];
@@ -492,12 +497,26 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     // Portoes abrem girando conforme ele se aproxima (etapa completa)
     abrirPortao(suave(trecho(t, 0, Math.max(1, chegada * 0.45))));
     if (t < chegada) {
-      // Galopa pela rua, passa pelo portao aberto e entra
+      // Galopa pela rua, passa pelo portao aberto e entra.
+      // Alinha na faixa do portao bem antes dele e cruza reto
+      // (x = lane) ate passar o muro; so depois curva para o
+      // ponto da queda. A orientacao segue a direcao real do
+      // deslocamento (derivada do caminho), para o cavalo nao
+      // escorregar de lado/diagonal com o corpo virado p/ frente.
+      const caminho = (v) => {
+        if (v < 0.4) return [mistura(xInicio, lane, suave(v / 0.4)), mistura(zInicio, -144, v / 0.4)];
+        if (v < 0.62) return [lane, mistura(-144, -157, (v - 0.4) / 0.22)];
+        const u = (v - 0.62) / 0.38;
+        return [mistura(lane, qx, suave(u)), mistura(-157, qz, u)];
+      };
       const v = trecho(t, 0, chegada);
-      const via = v < 0.55
-        ? [mistura(xInicio, lane, suave(v / 0.55)), mistura(zInicio, -156, v / 0.55)]
-        : [mistura(lane, qx, (v - 0.55) / 0.45), mistura(-156, qz, (v - 0.55) / 0.45)];
-      samuraiEm(via[0], 1.86, via[1], 0, -1, true, true);
+      const via = caminho(v);
+      const adiante = caminho(Math.min(1, v + 0.01));
+      const dirX = adiante[0] - via[0];
+      const dirZ = adiante[1] - via[1];
+      samuraiEm(via[0], 1.86, via[1],
+        Math.hypot(dirX, dirZ) > 0.0001 ? dirX : 0,
+        Math.hypot(dirX, dirZ) > 0.0001 ? dirZ : -1, true, true);
     } else if (t < chegada + 1.7) {
       // O ninja golpeia (chegada+0,1) e a lamina encosta em
       // ~chegada+0,55: so entao o cavalo tomba e o samurai salta
