@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z28';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z28';
+import { saidaAudio } from './audio.js?v=20261221z29';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z29';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z28', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z28', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z29', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z29', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z28', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z29', import.meta.url).href;
 const DURACAO = 41.9;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -182,6 +182,11 @@ export function createCutscene(scene, player, camera, onFim) {
   legenda.style.cssText = 'position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:95;' +
     'background:rgba(0,0,0,.55);color:#fff;padding:10px 22px;border-radius:12px;' +
     'font-family:sans-serif;font-size:20px;text-align:center;display:none;max-width:88vw';
+  // Caixa de dialogo so aparece com texto: sem fala, sem caixa.
+  const mostrarLegenda = (texto) => {
+    legenda.textContent = texto || '';
+    legenda.style.display = legenda.textContent.trim() ? 'block' : 'none';
+  };
   const btnPular = document.createElement('button');
   btnPular.textContent = 'Pular ⏭';
   btnPular.style.cssText = 'position:fixed;right:16px;top:16px;z-index:96;background:rgba(0,0,0,.55);' +
@@ -444,7 +449,7 @@ export function createCutscene(scene, player, camera, onFim) {
     }
     t = 0; espera = 0;
     eventos.clear();
-    legenda.style.display = 'block';
+    mostrarLegenda('');
     btnPular.style.display = 'block';
     fade.style.display = 'block';
     fade.style.opacity = '0';
@@ -524,7 +529,7 @@ export function createCutscene(scene, player, camera, onFim) {
     if (!prontos) {
       // Espera os modelos da cena; se demorar demais, pula a cena
       espera += dt;
-      legenda.textContent = 'Vila do chefe... entardecer.';
+      mostrarLegenda('Vila do chefe... entardecer.');
       if (espera > 8) terminar();
       return;
     }
@@ -546,7 +551,7 @@ export function createCutscene(scene, player, camera, onFim) {
       // descer por cima da proa. Posicoes nas coordenadas locais do
       // barco (pontoBarco): proa em lz=-3, borda a 0,92 m do chao,
       // piso interno a 0,37 m. Ninguem atravessa o casco.
-      legenda.textContent = 'Vila do chefe... entardecer.';
+      mostrarLegenda('Vila do chefe... entardecer.');
       const puxada = trecho(t, 0, 4.2); // linear: barco e guarda juntos
       const barcoZ = mistura(13.4, 10.4, puxada);
       if (barco) barco.position.set(-14, 0.28, barcoZ);
@@ -626,7 +631,7 @@ export function createCutscene(scene, player, camera, onFim) {
     } else if (t < 12.5) {
       // 2. Os dois avancam juntos da praia para a vila, ja alem da
       // proa do barco encalhado (sem cruzar o casco).
-      legenda.textContent = '';
+      mostrarLegenda('');
       const v = trecho(t, 8, 12.5); // linear: passos casados
       if (m) {
         m.grupo.visible = true;
@@ -645,7 +650,7 @@ export function createCutscene(scene, player, camera, onFim) {
       camera.lookAt(-11.5, 1.2, mistura(6, -4, cv));
     } else if (t < 16.5) {
       // 3. Rua da vila: ela caminha entre as casas, guarda ao lado
-      legenda.textContent = '';
+      mostrarLegenda('');
       const v = suave(trecho(t, 12.5, 16.5));
       if (m) {
         m.grupo.visible = true;
@@ -722,7 +727,7 @@ export function createCutscene(scene, player, camera, onFim) {
         }
       }
       // Ela grita quando a lamina encosta e o guarda comeca a cair
-      if (t >= 20.45) umaVez('grito1', () => { legenda.textContent = '— Tasukete!'; somGrito(1, 0.5); });
+      if (t >= 20.45) umaVez('grito1', () => { mostrarLegenda('— Tasukete!'); somGrito(1, 0.5); });
       // Camera de luta mais perto (~8 m), padrao das cenas de luta
       // do filme: mostra a acao do corte sem cortar os atores em
       // retrato e sem atravessar as casas da vila.
@@ -730,7 +735,7 @@ export function createCutscene(scene, player, camera, onFim) {
       camera.lookAt(-12, 1.2, -19.8);
     } else if (t < 32.4) {
       // 5. O samurai sai de uma das casas e corre para ajudar
-      legenda.textContent = '';
+      mostrarLegenda('');
       // Casa da praia em (-22,-8), 7,2 x 5,4 m, girada 0,2 rad, porta
       // no centro virada para +z. A reta antiga ate a luta cortava a
       // parede leste da casa. Agora ele contorna pelo caminho livre:
@@ -850,14 +855,14 @@ export function createCutscene(scene, player, camera, onFim) {
       if (n2) tocar(n2, 'death');
       player.mesh.position.set(-12.8, 0.9, -14.5);
       player.setFacing(0, -1, dt);
-      umaVez('grito2', () => { legenda.textContent = '— Tasukete...!'; somGrito(1.15, 0.28); });
-      if (t > 34.9) legenda.textContent = '';
+      umaVez('grito2', () => { mostrarLegenda('— Tasukete...!'); somGrito(1.15, 0.28); });
+      if (t > 34.9) mostrarLegenda('');
       const cv = suave(trecho(t, 32.4, 38.4));
       camera.position.set(mistura(-10, -6, cv), mistura(2.5, 6, cv), mistura(-9, -12, cv));
       camera.lookAt(-11, 1.3, mistura(-20, -55, cv));
     } else {
       // 7. A promessa: câmera sobe, castelo ao fundo, escurece
-      legenda.textContent = 'Resgate a filha do chefe da vila.';
+      mostrarLegenda('Resgate a filha do chefe da vila.');
       if (m) m.grupo.visible = false;
       if (n3) n3.grupo.visible = false;
       player.mesh.position.set(-12.8, 0.9, -14.5);
