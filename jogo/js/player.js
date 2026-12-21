@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221r';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221s';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221r', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221s', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -504,14 +504,22 @@ export function createPlayerSystem(scene) {
     playerMesh.scale.set(1, 1, 1);
     if (slashTrailMat) slashTrailMat.opacity = 0;
     currentAction = null;
+    if (actions.walk) actions.walk.timeScale = 1.15;
     if (mixer) mixer.stopAllAction(); // limpa a pose de morte
     if (loaded) playAction('idle', 0);
+  }
+
+  // Cena de abertura: casa o ritmo dos passos com a velocidade
+  // do deslocamento na cena (restaurado ao terminar a cena/reset)
+  function setWalkTimeScale(v) {
+    if (actions.walk) actions.walk.timeScale = v;
   }
 
   return {
     mesh: playerMesh,
     state,
     setFacing,
+    setWalkTimeScale,
     requestAttack,
     updateMovement,
     updatePose,

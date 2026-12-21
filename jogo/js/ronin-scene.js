@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261221r';
+import { attachKatanaToRightHand } from './katana.js?v=20261221s';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221r', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221r', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221s', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221s', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -41,14 +41,15 @@ export function createRoninScene(scene, camera, onFim) {
     mixer = new THREE.AnimationMixer(modelo);
     for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
     // Passos com o walk dos ninjas (mesmo esqueleto Mixamo, ossos com
-    // os mesmos nomes): troca o clipe walk do ronin pelo do ninja,
-    // na mesma velocidade usada nos ninjas do jogo (timeScale 1.4).
+    // os mesmos nomes): troca o clipe walk do ronin pelo do ninja.
+    // timeScale 1.17 casa o ritmo dos passos com o deslocamento da
+    // cena (3,8 m em 2,4 s = 1,58 m/s); com 1.4 os pes deslizavam.
     new GLTFLoader().load(NINJA_URL, (ninjaGltf) => {
       const walkNinja = ninjaGltf.animations.find((c) => c.name === 'walk');
       if (walkNinja) {
         actions.walk = mixer.clipAction(walkNinja);
         actions.walk.setLoop(THREE.LoopRepeat, Infinity);
-        actions.walk.timeScale = 1.4;
+        actions.walk.timeScale = 1.17;
       }
       pronto = true;
     }, undefined, () => { pronto = true; });

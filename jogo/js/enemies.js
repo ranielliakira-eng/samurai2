@@ -65,7 +65,10 @@ function attachNinjaModel(enemy, template = ninjaTemplate, clips = ninjaClips, m
       enemy.actions[name].clampWhenFinished = true;
     }
   }
-  if (enemy.actions.walk) enemy.actions.walk.timeScale = 1.4;
+  // Ritmo dos passos casado com velocidade e tamanho: o ronin e
+  // maior (passada maior) e anda mais devagar que o ninja, entao o
+  // walk dele roda mais lento (0.95), senao os pes deslizam.
+  if (enemy.actions.walk) enemy.actions.walk.timeScale = enemy.kind === 'ronin' ? 0.95 : 1.4;
   if (enemy.actions.attack) enemy.actions.attack.timeScale = enemy.kind === 'ronin' ? 5.5 : 3.0;
   if (enemy.actions.death) enemy.actions.death.timeScale = 1.6;
   enemy.currentAction = null;

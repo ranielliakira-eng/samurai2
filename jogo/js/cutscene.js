@@ -8,8 +8,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221r', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221r', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221s', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221s', import.meta.url).href;
 const DURACAO = 30;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -30,7 +30,7 @@ function ator(template, clips, escala, yBase) {
   for (const nome of ['attack', 'impact', 'death', 'jump']) {
     if (actions[nome]) { actions[nome].setLoop(THREE.LoopOnce, 1); actions[nome].clampWhenFinished = true; }
   }
-  return { grupo, modelo, mixer, actions, atual: null, yBase, grupoY: 0.9 };
+  return { grupo, modelo, mixer, actions, atual: null, yBase, grupoY: 0.9, posAnt: null };
 }
 
 function tocar(a, nome, fade = 0.18) {
@@ -41,6 +41,28 @@ function tocar(a, nome, fade = 0.18) {
   if (a.atual) a.atual.fadeOut(fade);
   a.atual = proxima;
 }
+
+// Locomocao sem deslize: mede a velocidade real do deslocamento
+// neste quadro e ajusta o ritmo do clipe (walk/run) a ela, em vez
+// de tocar o clipe numa velocidade fixa enquanto o corpo desliza
+// em outra. velNatural = velocidade (m/s) em que o clipe foi
+// gravado (timeScale 1). Parado, volta para idle.
+function andar(a, dt, clip, velNatural) {
+  if (!a) return;
+  const p = a.grupo.position;
+  let velocidade = 0;
+  if (a.posAnt && dt > 0) {
+    velocidade = Math.hypot(p.x - a.posAnt.x, p.z - a.posAnt.z) / dt;
+  }
+  a.posAnt = { x: p.x, z: p.z };
+  if (velocidade < 0.12) { tocar(a, 'idle'); return; }
+  tocar(a, clip);
+  const acao = a.atual;
+  if (acao) acao.timeScale = Math.max(0.45, Math.min(3.2, velocidade / velNatural));
+}
+const VEL_NINJA = 1.35; // walk do ninja em timeScale 1 (jogo: 1.4 p/ ~1.9 m/s)
+const VEL_MULHER_WALK = 1.0;
+const VEL_MULHER_RUN = 2.4;
 
 export function createCutscene(scene, player, camera, onFim) {
   // --- atores (carregam em paralelo; a cena espera ficarem prontos) ---
@@ -261,6 +283,7 @@ export function createCutscene(scene, player, camera, onFim) {
         n.mixer.update(0);
       }
     }
+    if (player.setWalkTimeScale) player.setWalkTimeScale(1.15);
     onFim(); // jogo comeca onde a luta terminou, olhando para o castelo
   }
   btnPular.addEventListener('click', terminar);
@@ -292,8 +315,9 @@ export function createCutscene(scene, player, camera, onFim) {
       if (m) {
         m.grupo.visible = true;
         if (mulherAnimada) {
-          pos(m, -12, mistura(-6, -18, v), -12, -30);
-          tocar(m, 'walk');
+          // velocidade constante casada com o walk (sem acelerar/frear)
+          pos(m, -12, mistura(-10, -18, trecho(t, 0, 5)), -12, -30);
+          andar(m, dt, 'walk', VEL_MULHER_WALK);
         } else {
           pos(m, -12, -18, -12, -30); // estática: já na posição, sem deslizar
         }
@@ -302,11 +326,14 @@ export function createCutscene(scene, player, camera, onFim) {
       camera.lookAt(-12, 1.3, mistura(-8, -18, v));
     } else if (t < 10) {
       // 2. Três ninjas surgem e cercam ela; ela recua e grita
-      const v = suave(trecho(t, 5, 7.5));
+      const v = trecho(t, 5, 7.5); // linear: velocidade constante
       if (m) {
-        const recuo = suave(trecho(t, 7.5, 9)) * 1.6;
-        pos(m, -12, -18 + recuo, -12, -30);
-        tocar(m, 'idle');
+        // recua andando de costas para os ninjas, virada para a vila
+        const recuo = trecho(t, 7.5, 9) * 1.6;
+        if (recuo > 0) pos(m, -12, -18 + recuo, -12, 0);
+        else pos(m, -12, -18, -12, -30);
+        if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
+        else tocar(m, 'idle');
       }
       const cercos = [[-14.2, -20.5], [-9.8, -20.5], [-12, -22.5]];
       const origens = [[-19, -26], [-5, -26], [-12, -30]];
@@ -314,10 +341,10 @@ export function createCutscene(scene, player, camera, onFim) {
         n.grupo.visible = true;
         const x = mistura(origens[i][0], cercos[i][0], v);
         const z = mistura(origens[i][1], cercos[i][1], v);
-        const salto = Math.sin(v * Math.PI) * 1.6; // descem dos telhados
         pos(n, x, z, -12, -18);
-        n.grupo.position.y = 0.9 + salto;
-        tocar(n, v < 1 ? 'jump' : 'idle');
+        n.grupo.position.y = 0.9;
+        // entram correndo pelo chao, passos casados com o deslocamento
+        andar(n, dt, 'walk', VEL_NINJA);
       });
       umaVez('grito1', () => { legenda.textContent = '— Tasukete!'; somGrito(1, 0.5); });
       if (t > 8.6) legenda.textContent = '';
@@ -326,26 +353,44 @@ export function createCutscene(scene, player, camera, onFim) {
     } else if (t < 20) {
       // 3. Samurai corre da praia e luta com dois ninjas
       legenda.textContent = '';
-      const corrida = suave(trecho(t, 10, 14));
+      const corrida = trecho(t, 10, 14); // linear: sem acelerar/frear deslizando
       const sx = mistura(-20, -12.8, corrida);
       const sz = mistura(6, -14.5, corrida);
       samuraiAndando = corrida < 1;
+      // ritmo dos passos casado com a velocidade da corrida da cena
+      if (player.setWalkTimeScale) {
+        player.setWalkTimeScale(samuraiAndando ? 1.6 : 1.15);
+      }
       player.mesh.position.set(sx, 0.9, sz);
       player.setFacing(-12 - sx, -19 - sz, dt);
-      // Ela recua para tras dos ninjas; o terceiro fica colado nela
-      if (m) { pos(m, -12.4, -19.2, sx, sz); tocar(m, 'idle'); }
+      // O terceiro agarra ela e puxa para tras da barreira, andando
+      const puxao = trecho(t, 10, 12);
+      if (m) {
+        pos(m, mistura(-12, -12.4, puxao), mistura(-16.4, -19.2, puxao), -12.4, -30); // virada p/ onde anda
+        if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
+        else tocar(m, 'idle');
+      }
       // Os dois ninjas entram no meio, entre o samurai e ela, para
       // impedir o resgate: barreira perto dele, e ali recebem os golpes
-      const barreira = suave(trecho(t, 10.5, 13.5));
+      const barreira = trecho(t, 10.5, 13.5); // linear: passos casados
       if (n1) {
         pos(n1, mistura(-14.2, -13.7, barreira), mistura(-20.5, -16.3, barreira), sx, sz);
-        tocar(n1, t < 15.2 ? 'idle' : 'death');
+        // entra andando na frente do samurai; parado so depois de chegar
+        if (t < 13.5) andar(n1, dt, 'walk', VEL_NINJA);
+        else tocar(n1, t < 15.2 ? 'idle' : 'death');
       }
       if (n2) {
         pos(n2, mistura(-9.8, -11.3, barreira), mistura(-20.5, -16.5, barreira), sx, sz);
-        tocar(n2, t < 17.4 ? 'attack' : 'death');
+        if (t < 13.5) andar(n2, dt, 'walk', VEL_NINJA);
+        else if (t < 14.8) tocar(n2, 'idle');
+        else tocar(n2, t < 17.4 ? 'attack' : 'death');
       }
-      if (n3) { pos(n3, -11.4, -18.9, sx, sz); tocar(n3, 'idle'); }
+      if (n3) {
+        // vem andando do cerco, agarra ela e fica colado atras da barreira
+        pos(n3, mistura(-12, -11.4, puxao), mistura(-22.5, -18.9, puxao), sx, sz);
+        if (t < 12) andar(n3, dt, 'walk', VEL_NINJA);
+        else tocar(n3, 'idle');
+      }
       if (t >= 14.6) umaVez('golpe1', () => player.requestAttack(false));
       if (t >= 15.3) umaVez('golpe2', () => player.requestAttack(false));
       if (t >= 16.6) umaVez('golpe3', () => player.requestAttack(false));
@@ -355,13 +400,13 @@ export function createCutscene(scene, player, camera, onFim) {
     } else if (t < 26) {
       // 4. O terceiro ninja foge com ela para o castelo
       const v = trecho(t, 20, 26);
-      const fuga = v * v * 46; // acelera rua abaixo
-      if (n3) { pos(n3, -11.4, -18.9 - fuga, -11.4, -80); tocar(n3, 'walk'); }
+      const fuga = v * 20; // velocidade constante: passos nao deslizam
+      if (n3) { pos(n3, -11.4, -18.9 - fuga, -11.4, -80); andar(n3, dt, 'walk', VEL_NINJA); }
       if (m) {
         if (mulherAnimada) {
           // Sem clipe de carregar: ela corre ao lado, agarrada pelo braço
           pos(m, -12.4, -19.4 - fuga, -12.4, -80);
-          tocar(m, 'run');
+          andar(m, dt, 'run', VEL_MULHER_RUN);
         } else {
           m.grupo.visible = t < 21; // estática: some com o ninja, sem deslizar
         }
