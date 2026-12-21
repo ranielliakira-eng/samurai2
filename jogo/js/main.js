@@ -1,12 +1,13 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221z16';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z16';
-import { createEnemySystem } from './enemies.js?v=20261221z16';
-import { createHorseMount } from './mount.js?v=20261221z16';
-import { createPlayerSystem } from './player.js?v=20261221z16';
-import { createCutscene } from './cutscene.js?v=20261221z16';
-import { createRoninScene } from './ronin-scene.js?v=20261221z16';
-import { createFinalScene } from './final-scene.js?v=20261221z16';
+import { createCombatSystem } from './combat.js?v=20261221z17';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z17';
+import { createEnemySystem } from './enemies.js?v=20261221z17';
+import { createHorseMount } from './mount.js?v=20261221z17';
+import { createPlayerSystem } from './player.js?v=20261221z17';
+import { createCutscene } from './cutscene.js?v=20261221z17';
+import { createRoninScene } from './ronin-scene.js?v=20261221z17';
+import { createFinalScene } from './final-scene.js?v=20261221z17';
+import { saidaAudio } from './audio.js?v=20261221z17';
 
 const scene = new THREE.Scene();
 
@@ -186,7 +187,7 @@ function triggerMountToggle() {
 function triggerAttack() {
   if (gameOver || paused) return;
   player.requestAttack(horseMount.state.mounted);
-  try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()); const t0 = AC.currentTime; const o = AC.createOscillator(); const g = AC.createGain(); const f = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(150 * 0.55, t0 + 0.28); f.type = 'bandpass'; f.frequency.value = 150 * 3.2; f.Q.value = 1.1; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.85, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32); o.connect(f); f.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.35); } catch (e) {}
+  try { const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()); const t0 = AC.currentTime; const o = AC.createOscillator(); const g = AC.createGain(); const f = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(150 * 0.55, t0 + 0.28); f.type = 'bandpass'; f.frequency.value = 150 * 3.2; f.Q.value = 1.1; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.85, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32); o.connect(f); f.connect(g); g.connect(saidaAudio()); o.start(t0); o.stop(t0 + 0.35); } catch (e) {}
 }
 
 function updateMountButtonUI() {
@@ -475,7 +476,7 @@ function loop(now) {
             const o = AC.createOscillator(); const g = AC.createGain();
             o.type = 'sine'; o.frequency.setValueAtTime(120, t0); o.frequency.exponentialRampToValueAtTime(55, t0 + 0.09);
             g.gain.setValueAtTime(0.6, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
-            o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.12);
+            o.connect(g); g.connect(saidaAudio()); o.start(t0); o.stop(t0 + 0.12);
           }
         } catch (e) {}
       }
@@ -495,7 +496,7 @@ function loop(now) {
           f.frequency.value = noCascalho ? 1800 + Math.random() * 900 : naAreia ? 500 + Math.random() * 200 : 350 + Math.random() * 150;
           f.Q.value = 0.8;
           const g = AC.createGain(); g.gain.value = noCascalho ? 0.16 : 0.20;
-          src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+          src.connect(f); f.connect(g); g.connect(saidaAudio()); src.start();
         } catch (e) {}
       }
     }
@@ -529,7 +530,7 @@ function loop(now) {
           const src = AC.createBufferSource(); src.buffer = buf;
           const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = enemy.kind === 'ronin' ? 700 : 1500; f.Q.value = 0.9;
           const g = AC.createGain(); g.gain.value = 0.24 * (1 - dist / 7);
-          src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+          src.connect(f); f.connect(g); g.connect(saidaAudio()); src.start();
         } catch (e) {}
       }
     }
@@ -592,7 +593,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z16`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z17`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
