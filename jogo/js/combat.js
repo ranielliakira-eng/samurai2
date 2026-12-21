@@ -346,7 +346,7 @@ export function createCombatSystem(scene) {
         if (enemy.ai === 'attack' && !enemy.hitApplied && enemy.hitbox.intersectsBox(playerHurtbox)) {
           enemy.hitApplied = true;
           playerState.hp = Math.max(0, playerState.hp - enemy.damage);
-          playerState.invuln = 0.55;
+          playerState.invuln = 0.8; // respiro entre golpes, principalmente em dupla
 
           const edx = enemy.dirX ?? (enemy.facing || 1);
           const edz = enemy.dirZ ?? 0;

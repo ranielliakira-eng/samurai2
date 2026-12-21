@@ -14,14 +14,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221h';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221i';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
-export const COMBO_WINDOW_DURATION = 0.8;
+export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
 export const MOUNTED_SPIN_DURATION = 0.9; // giro circular montado, corta dos dois lados
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221h', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221i', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -145,7 +145,7 @@ export function createPlayerSystem(scene) {
     attackTime: 0,
     comboStep: 0,
     comboWindowTimer: 0,
-    comboQueued: false,
+    comboQueued: 0, // toques guardados durante o golpe (buffer de combo)
     attackHitApplied: false,
     mountedSpin: false,
     mountedSpinAngle: 0,
@@ -181,11 +181,11 @@ export function createPlayerSystem(scene) {
     3: [0.600, 0.784]
   };
 
-  function startComboAttack(step, clipName, sliceStep = step) {
+  function startComboAttack(step, clipName, sliceStep = step, keepQueue = false) {
     state.comboStep = step;
     state.attackTime = ATTACK_DURATION;
     state.comboWindowTimer = COMBO_WINDOW_DURATION;
-    state.comboQueued = false;
+    if (!keepQueue) state.comboQueued = 0;
     state.attackHitApplied = false;
     if (loaded) {
       const name = clipName || `attack${step}`;
@@ -214,7 +214,7 @@ export function createPlayerSystem(scene) {
         state.comboStep = 3;
         state.attackTime = MOUNTED_SPIN_DURATION;
         state.comboWindowTimer = 0;
-        state.comboQueued = false;
+        state.comboQueued = 0;
         state.attackHitApplied = false;
         state.mountedSpin = true;
         state.mountedSpinAngle = 0;
@@ -228,8 +228,10 @@ export function createPlayerSystem(scene) {
         ? state.comboStep + 1
         : 1;
       startComboAttack(nextStep);
-    } else if (state.comboStep < 3) {
-      state.comboQueued = true;
+    } else if (state.comboStep + state.comboQueued < 3) {
+      // Buffer: toque durante o golpe fica guardado (conta os toques,
+      // entao 3 toques rapidos encadeiam 1->2->3 sem perder nenhum)
+      state.comboQueued += 1;
     }
   }
 
@@ -269,10 +271,23 @@ export function createPlayerSystem(scene) {
   const armRaise = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.35, 0, -0.85));
   const armRaiseInv = armRaise.clone().invert();
   let armRaised = false;
+  let idleTime = 0;
   let spinBaseArmQ = null;
   let spinBaseSpineQ = null;
   function updatePose(dt, isMoving, isMounted) {
     if (mixer) mixer.update(dt);
+    // Respiracao sutil parado: sobe/desce e inclina o tronco de leve
+    // (valores absolutos no modelo, nao acumulam de um quadro a outro)
+    const idleNow = loaded && !isMoving && !isMounted && state.attackTime <= 0 && state.grounded && state.hp > 0;
+    if (idleNow && modelRef) {
+      idleTime += dt;
+      const breath = Math.sin(idleTime * 1.7);
+      modelRef.position.y = -0.86 + breath * 0.014;
+      modelRef.rotation.x = breath * 0.022;
+    } else {
+      idleTime = 0;
+      if (modelRef && state.hp > 0) modelRef.rotation.x = 0;
+    }
     // Dobra o pulso para a katana apontar para cima andando/parado.
     // Desfaz a dobra do frame anterior antes: na pose montada (clipe
     // parado) a animacao nao reescreve o osso e a dobra acumulava,
@@ -358,7 +373,7 @@ export function createPlayerSystem(scene) {
       }
       return;
     }
-    if (modelRef && modelRef.position.y !== -0.86) { modelRef.position.y = -0.86; modelRef.rotation.set(0, 0, 0); }
+    if (modelRef && !idleNow && modelRef.position.y !== -0.86) { modelRef.position.y = -0.86; modelRef.rotation.set(0, 0, 0); }
     if (!loaded || isAttacking) return;
     if (isMounted) playAction('mounted');
     else if (!state.grounded) playAction('jump');
@@ -387,8 +402,11 @@ export function createPlayerSystem(scene) {
         state.mountedSpinAngle = 0;
         state.comboStep = 0;
       }
-      if (state.attackTime === 0 && state.comboQueued && state.comboStep < 3) {
-        startComboAttack(state.comboStep + 1);
+      // Encadeia um pouquinho antes do fim do golpe para responder
+      // ao toque guardado sem sensacao de atraso
+      if (state.attackTime <= 0.08 && state.comboQueued > 0 && state.comboStep < 3 && !state.mountedSpin) {
+        state.comboQueued -= 1;
+        startComboAttack(state.comboStep + 1, undefined, state.comboStep + 1, true);
       }
     } else if (state.comboWindowTimer > 0) {
       state.comboWindowTimer = Math.max(0, state.comboWindowTimer - dt);
@@ -406,7 +424,7 @@ export function createPlayerSystem(scene) {
     state.attackTime = 0;
     state.comboStep = 0;
     state.comboWindowTimer = 0;
-    state.comboQueued = false;
+    state.comboQueued = 0;
     state.attackHitApplied = false;
     state.mountedSpin = false;
     state.mountedSpinAngle = 0;

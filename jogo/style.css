@@ -14,6 +14,13 @@ body {
   touch-action: none;
 }
 
+#status-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
 #hud {
   position: fixed;
   top: 12px;
@@ -187,7 +194,7 @@ body {
 }
 
 @media (max-width: 600px) {
-  #hud { font-size: 11px; top: 8px; left: 8px; right: 8px; }
+  #hud { font-size: 10.5px; top: 8px; left: 8px; right: 8px; }
   .top-btn { padding: 6px 10px; font-size: 12px; white-space: nowrap; }
   .touch-ui { bottom: 12px; padding: 0 12px; }
   .joystick-base { width: 110px; height: 110px; flex: none; }

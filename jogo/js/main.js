@@ -1,9 +1,9 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221h';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221h';
-import { createEnemySystem } from './enemies.js?v=20261221h';
-import { createHorseMount } from './mount.js?v=20261221h';
-import { createPlayerSystem } from './player.js?v=20261221h';
+import { createCombatSystem } from './combat.js?v=20261221i';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221i';
+import { createEnemySystem } from './enemies.js?v=20261221i';
+import { createHorseMount } from './mount.js?v=20261221i';
+import { createPlayerSystem } from './player.js?v=20261221i';
 
 const scene = new THREE.Scene();
 
@@ -248,6 +248,33 @@ window.addEventListener('resize', () => {
 });
 
 let smoothCamZ = camera.position.z;
+let smoothCamY = camera.position.y;
+
+// Quanto da distancia da camera esta livre ate a primeira estrutura
+// (casa, casarao, muro) entre o samurai e a camera. Retorna 1 quando
+// livre; menor quando ha parede no caminho, para a camera recuar
+// antes de entrar na casa e esconder o samurai. Estruturas distantes
+// nao sao escondidas: so a posicao da camera muda.
+function cameraFreeFraction(px, targetZ, distZ) {
+  let free = 1;
+  for (const [cx, cz, cr] of window.__colisores || []) {
+    if (cr < 2.0) continue; // so estruturas grandes (casas), nao arvores/caixotes
+    const r = cr + 0.7;
+    const dx = px - cx;
+    if (Math.abs(dx) >= r) continue;
+    const dz = Math.sqrt(r * r - dx * dx);
+    const entryZ = cz - dz; // borda da estrutura virada para o samurai
+    if (entryZ > targetZ && entryZ < targetZ + distZ) {
+      free = Math.min(free, (entryZ - targetZ) / distZ);
+    }
+  }
+  for (const [wz, gates] of [[-150, [-12, 8]], [-182, [8]]]) {
+    if (targetZ < wz && wz < targetZ + distZ && !gates.some(g => Math.abs(px - g) < 2.6)) {
+      free = Math.min(free, (wz - 0.7 - targetZ) / distZ);
+    }
+  }
+  return Math.max(0.28, Math.min(1, free));
+}
 
 let last = performance.now();
 function loop(now) {
@@ -442,8 +469,9 @@ function loop(now) {
   const pauseSuffix = paused ? ' | PAUSADO' : '';
   const castleWarn = (waveInfo.currentWave === 3 && player.mesh.position.x < 38) ? ' | ⚠ Vá para o castelo à direita →' : '';
 
+  const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP: ${player.state.hp} | Inimigos: ${waveInfo.aliveCount} | ${mountLabel} | Combo: ${comboLabel}${pauseSuffix} | build 20261221h`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221i`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
@@ -451,11 +479,17 @@ function loop(now) {
   const distZ = isMobilePortrait ? 10.6 : 8.4;
   const distY = distZ * 0.577;
 
-  const desiredCamZ = camTargetZ + distZ;
-  const alpha = 1 - Math.exp(-8 * dt);
-  smoothCamZ += (desiredCamZ - smoothCamZ) * alpha;
+  const free = cameraFreeFraction(player.mesh.position.x, camTargetZ, distZ);
+  const desiredCamZ = camTargetZ + distZ * free;
+  // Recuando, sobe um pouco mais para olhar por cima da beirada do telhado
+  const desiredCamY = camTargetY + distY * free + (1 - free) * 1.6;
+  // Recua rapido para nao entrar na parede; volta devagar ao sair
+  const alphaZ = 1 - Math.exp(-(desiredCamZ < smoothCamZ ? 18 : 5) * dt);
+  const alphaY = 1 - Math.exp(-8 * dt);
+  smoothCamZ += (desiredCamZ - smoothCamZ) * alphaZ;
+  smoothCamY += (desiredCamY - smoothCamY) * alphaY;
 
-  camera.position.set(player.mesh.position.x, camTargetY + distY, smoothCamZ);
+  camera.position.set(player.mesh.position.x, smoothCamY, smoothCamZ);
   camera.lookAt(player.mesh.position.x, camTargetY, camTargetZ);
 
   world.updateChunks(player.mesh.position.x);

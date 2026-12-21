@@ -105,8 +105,8 @@ const KIND_STATS = {
     color: 0x262129,
     markerColor: 0xef4444,
     trimColor: 0x4c1d95,
-    damage: 18,
-    cooldown: 0.72,
+    damage: 12, // era 18: em dupla derretia o HP rapido demais
+    cooldown: 0.95,
     windup: 0.56,
     invulnDuration: 0,
     vulnerableOnlyInCooldown: false,
@@ -514,7 +514,9 @@ export function createEnemySystem(scene) {
     enemy.timer = 0;
     enemy.invulnTimer = 0;
     enemy.hurtFeedbackTimer = 0;
-    enemy.deathDuration = enemy.mixer ? 1.7 : DEATH_ANIM_DURATION;
+    enemy.deathDuration = enemy.actions && enemy.actions.death
+      ? enemy.actions.death.getClip().duration / 1.6 + 0.5 // clipe inteiro + corpo no chao
+      : DEATH_ANIM_DURATION;
     enemy.deathTimer = enemy.deathDuration;
     if (enemy.mixer) playNinja(enemy, 'death', 0.08);
     enemy.deathFinished = false;
@@ -568,7 +570,7 @@ export function createEnemySystem(scene) {
       }
       enemy.hurtbox.makeEmpty();
       enemy.hurtboxHelper.visible = false;
-      enemy.mesh.visible = false;
+      // corpo fica caido no chao (antes sumia de repente)
     }
   }
 
