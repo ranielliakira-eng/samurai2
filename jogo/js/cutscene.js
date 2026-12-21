@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z39';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z39';
+import { saidaAudio } from './audio.js?v=20261221z40';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z40';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z39', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z39', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z40', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z40', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z39', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z40', import.meta.url).href;
 const DURACAO = 41.9;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -111,7 +111,7 @@ export function createCutscene(scene, player, camera, onFim) {
       n.modelo.rotation.y = Math.PI / 2; // mesmo ajuste dos inimigos do jogo
       // Ninja do kit sem espada no modelo: katana de codigo na mao
       attachKatanaToRightHand(n.modelo, {
-        scale: 0.92, position: new THREE.Vector3(-0.16, 0, 0),
+        scale: 0.92, position: new THREE.Vector3(-0.23, 0, 0),
         rotation: new THREE.Euler(0, 0, Math.PI / 2),
       });
       // Com o modelo girado, o grupo olha +X com yaw 0 (convencao dos
@@ -891,13 +891,13 @@ export function createCutscene(scene, player, camera, onFim) {
         pos(n1, mistura(GUARDA_CAI[0] - 0.55, -13.11, barreira), mistura(GUARDA_CAI[1] - 0.95, -15.93, barreira), sx, sz);
         // entra andando na frente do samurai; parado so depois de chegar
         if (t < 25.9) andar(n1, dt, 'walk', VEL_NINJA);
-        else tocar(n1, t < 27.6 ? 'idle' : 'death');
+        else tocar(n1, t < 27.98 ? 'idle' : 'death'); // cai no contato do 2o golpe (27,7+0,28)
       }
       if (n2) {
         pos(n2, mistura(-9.8, -11.96, barreira), mistura(-20.5, -15.82, barreira), sx, sz);
         if (t < 25.9) andar(n2, dt, 'walk', VEL_NINJA);
         else if (t < 27.2) tocar(n2, 'idle');
-        else tocar(n2, t < 29.8 ? 'attack' : 'death');
+        else tocar(n2, t < 29.98 ? 'attack' : 'death'); // cai no contato do 4o golpe (29,7+0,28)
       }
       if (n3) {
         // vem do cerco, agarra o braco dela e fica NA FRENTE dela
