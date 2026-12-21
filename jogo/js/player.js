@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z38';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z38';
+import { WORLD_BOUNDS } from './world.js?v=20261221z39';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z39';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z38', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z39', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -304,12 +304,21 @@ export function createPlayerSystem(scene) {
     const isMoving = Math.hypot(dirX, dirZ) > 0.12;
     if (isMoving) setFacing(dirX, dirZ, dt);
 
+    // Velocidade igual nos dois eixos, na direcao do comando:
+    // com velocidades diferentes em x e z, o deslocamento saia
+    // em diagonal diferente da orientacao do corpo e o cavalo
+    // parecia escorregar de lado (bem visivel entrando no portao).
+    const dirLen = Math.hypot(dirX, dirZ);
+    const speed = Math.sqrt(moveSpeedX * moveSpeedZ);
+    const mag = Math.min(dirLen, 1);
+    const velX = dirLen > 0.0001 ? (dirX / dirLen) * mag * speed : 0;
+    const velZ = dirLen > 0.0001 ? (dirZ / dirLen) * mag * speed : 0;
     playerMesh.position.x = THREE.MathUtils.clamp(
-      playerMesh.position.x + dirX * moveSpeedX * dt,
+      playerMesh.position.x + velX * dt,
       WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX
     );
     playerMesh.position.z = THREE.MathUtils.clamp(
-      playerMesh.position.z + dirZ * moveSpeedZ * dt,
+      playerMesh.position.z + velZ * dt,
       WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ
     );
 
@@ -504,14 +513,20 @@ export function createPlayerSystem(scene) {
         rightArmBone.quaternion.premultiply(armFixQ);
       }
       // Andando (walk em ritmo normal, timeScale <= 1,3) a katana
-      // fica na mesma posicao do parado (idle), que esta boa;
+      // foi para a posicao do parado (idle) e melhorou; ele pediu
+      // mover mais um pouco na mesma direcao, entao andando ela
+      // vai um empurraozinho alem do idle: mais para cima e para
+      // frente, menos para o lado. Parado fica como estava;
       // correndo nas cenas o walk acelera (1,6+) e mantem a guarda
       // diagonal para tras e para cima.
       const andando = isMoving && (!actions.walk || actions.walk.timeScale <= 1.3);
       const desejada = isMounted
         ? direita.multiplyScalar(0.65).add(new THREE.Vector3(0, 0.65, 0))
             .addScaledVector(frente, 0.45).normalize()
-        : isMoving && !andando
+        : andando
+        ? direita.multiplyScalar(0.30).add(new THREE.Vector3(0, 1.18, 0))
+            .addScaledVector(frente, 0.28).normalize()
+        : isMoving
         ? direita.multiplyScalar(0.55).add(new THREE.Vector3(0, 0.62, 0))
             .addScaledVector(frente, -0.55).normalize()
         : direita.multiplyScalar(0.38).add(new THREE.Vector3(0, 1.05, 0))
