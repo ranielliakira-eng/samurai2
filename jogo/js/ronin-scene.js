@@ -6,10 +6,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z15';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z17';
+import { saidaAudio } from './audio.js?v=20261221z17';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z15', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z15', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z17', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z17', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -91,8 +92,8 @@ export function createRoninScene(scene, camera, onFim) {
       const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
       if (AC.state === 'suspended') AC.resume();
       const mestre = AC.createGain();
-      mestre.gain.value = 0.18;
-      mestre.connect(AC.destination);
+      mestre.gain.value = 0.45; // tensao do ronin bem audivel
+      mestre.connect(saidaAudio());
       musicaNos.push(mestre);
       const t0 = AC.currentTime + 0.05;
       const drone = AC.createOscillator(); const dg = AC.createGain();
