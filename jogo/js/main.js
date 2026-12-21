@@ -1,9 +1,10 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221l';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221l';
-import { createEnemySystem } from './enemies.js?v=20261221l';
-import { createHorseMount } from './mount.js?v=20261221l';
-import { createPlayerSystem } from './player.js?v=20261221l';
+import { createCombatSystem } from './combat.js?v=20261221m';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221m';
+import { createEnemySystem } from './enemies.js?v=20261221m';
+import { createHorseMount } from './mount.js?v=20261221m';
+import { createPlayerSystem } from './player.js?v=20261221m';
+import { createCutscene } from './cutscene.js?v=20261221m';
 
 const scene = new THREE.Scene();
 
@@ -45,7 +46,27 @@ const endTitle = document.getElementById('end-title');
 
 let gameOver = false;
 let jogoIniciado = !!window.__jogoIniciado; let paused = !jogoIniciado; // parado ate clicar em Jogar (flag cobre clique antes deste modulo carregar)
-window.addEventListener('jogo-iniciado', () => { jogoIniciado = true; paused = false; syncPauseButtonUI(); });
+// Cena de abertura: roda uma vez ao clicar em Jogar; ao terminar ou
+// pular, resetGame() deixa o estado limpo e o jogo comeca na praia.
+const cutscene = createCutscene(scene, player, camera, () => {
+  resetGame();
+  paused = false;
+  syncPauseButtonUI();
+});
+let cenaJaRodou = false;
+function comecarJogo() {
+  jogoIniciado = true;
+  if (!cenaJaRodou) {
+    cenaJaRodou = true;
+    paused = true; // gameplay parado durante a cena
+    cutscene.iniciar();
+  } else {
+    paused = false;
+  }
+  syncPauseButtonUI();
+}
+window.addEventListener('jogo-iniciado', comecarJogo);
+if (jogoIniciado) comecarJogo();
 
 function syncPauseButtonUI() {
   if (!btnPauseTop) return;
@@ -282,6 +303,16 @@ function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
 
+  if (cutscene.ativa) {
+    cutscene.update(dt);
+    world.updateChunks(player.mesh.position.x);
+    world.sun.position.set(player.mesh.position.x + 8, 14, player.mesh.position.z + 9);
+    world.sun.target.position.set(player.mesh.position.x, 0, player.mesh.position.z);
+    world.sun.target.updateMatrixWorld();
+    renderer.render(scene, camera);
+    return;
+  }
+
   let isMoving = false;
 
   if (!gameOver && !paused) {
@@ -471,7 +502,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221l`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221m`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
