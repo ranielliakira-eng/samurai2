@@ -10,8 +10,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221v', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221v', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221w', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221w', import.meta.url).href;
 const DURACAO = 11;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -30,6 +30,8 @@ export function createFinalScene(scene, camera, onFim) {
   const mixers = [];
   let filha = null;
   let pai = null;
+  let guardas = [];
+  let chegou = false;
   let pronto = false;
 
   function ator(url, clipNome, pos, escala, rotY, cor) {
@@ -48,12 +50,13 @@ export function createFinalScene(scene, camera, onFim) {
         caixa.position.set(pos[0], pos[1], pos[2]);
         caixa.add(modelo);
         grupo.add(caixa);
-        const clip = gltf.animations.find((c) => c.name === clipNome);
-        if (clip) {
-          const mixer = new THREE.AnimationMixer(modelo);
-          mixer.clipAction(clip).play();
-          mixers.push(mixer);
-        }
+        const mixer = new THREE.AnimationMixer(modelo);
+        mixers.push(mixer);
+        const actions = {};
+        for (const c of gltf.animations) actions[c.name] = mixer.clipAction(c);
+        if (actions.walk) actions.walk.timeScale = 0.89; // 1,45 m/s, pes sem deslizar
+        if (actions[clipNome]) actions[clipNome].play();
+        caixa.userData.actions = actions;
         resolve(caixa);
       }, undefined, () => resolve(null));
     });
@@ -64,11 +67,11 @@ export function createFinalScene(scene, camera, onFim) {
   // segurancas atras dos dois lados.
   Promise.all([
     ator(MULHER_URL, 'Idle', [1.2, 0.95, -203], 0.9, 0, null),
-    ator(NINJA_URL, 'idle', [-1.0, 0.9, -203.2], 1.08, Math.PI / 2, 0xb08954),
-    ator(NINJA_URL, 'idle', [-2.5, 0.9, -204.6], 1.02, Math.PI / 2, 0x44557a),
-    ator(NINJA_URL, 'idle', [2.6, 0.9, -204.6], 1.02, Math.PI / 2, 0x44557a),
-  ]).then(([f, p]) => {
-    filha = f; pai = p;
+    ator(NINJA_URL, 'walk', [-1.0, 0.9, -209.0], 1.08, Math.PI / 2, 0xb08954),
+    ator(NINJA_URL, 'walk', [-2.5, 0.9, -210.4], 1.02, Math.PI / 2, 0x44557a),
+    ator(NINJA_URL, 'walk', [0.6, 0.9, -210.4], 1.02, Math.PI / 2, 0x44557a),
+  ]).then(([f, p, g1, g2]) => {
+    filha = f; pai = p; guardas = [g1, g2];
     // Ninja: modelo olha +Z com rotacao interna; o grupo gira para
     // ele ficar de frente para a camera (+z). A caixa do ninja fica
     // em y=0.9 e o modelo desce 0.9, como nos inimigos do jogo.
@@ -130,7 +133,7 @@ export function createFinalScene(scene, camera, onFim) {
 
   function iniciar() {
     ativa = true;
-    t = 0; espera = 0; fase = 0;
+    t = 0; espera = 0; fase = 0; chegou = false;
     legenda.style.display = 'none';
     btnPular.style.display = 'block';
     for (const sel of ['#hud', '.touch-ui']) {
@@ -165,17 +168,33 @@ export function createFinalScene(scene, camera, onFim) {
     t += dt;
     for (const mixer of mixers) mixer.update(dt);
     grupo.visible = true;
-    // Reverencias de agradecimento, cada um na sua fala
-    if (filha) filha.rotation.x = reverencia(t, 1.2, 3.2) * 0.28;
-    if (pai) pai.rotation.x = reverencia(t, 5.4, 7.6) * 0.3;
-    if (t >= 1 && fase === 0) {
+    // O pai entra pelo portao do castelo com os segurancas atras,
+    // caminhando de frente para a camera (walk de verdade, velocidade
+    // constante casada com os passos) ate perto dela.
+    const entrada = trecho(t, 0.4, 4.4);
+    if (pai) pai.position.z = mistura(-209.0, -203.2, entrada);
+    if (guardas[0]) guardas[0].position.set(-2.5, 0.9, mistura(-210.4, -204.6, entrada));
+    if (guardas[1]) guardas[1].position.set(mistura(0.6, 2.6, entrada), 0.9, mistura(-210.4, -204.6, entrada));
+    if (guardas[1]) guardas[1].rotation.y = Math.atan2(-0.94, 0.33);
+    if (entrada >= 1 && !chegou) {
+      chegou = true;
+      for (const caixa of [pai, ...guardas]) {
+        const a = caixa && caixa.userData.actions;
+        if (a && a.idle) { a.idle.reset().fadeIn(0.25).play(); if (a.walk) a.walk.fadeOut(0.25); }
+      }
+      if (guardas[1]) guardas[1].rotation.y = -Math.PI / 2;
+    }
+    // Chegaram: agradecem, com reverencia, cada um na sua fala
+    if (pai) pai.rotation.x = reverencia(t, 5.0, 7.0) * 0.3;
+    if (filha) filha.rotation.x = reverencia(t, 7.8, 9.6) * 0.28;
+    if (t >= 4.8 && fase === 0) {
       fase = 1;
-      legenda.textContent = '— ' + FALA_FILHA;
-      legenda.style.display = 'block';
-    } else if (t >= 5 && fase === 1) {
-      fase = 2;
       legenda.textContent = '— ' + FALA_PAI;
-    } else if (t >= 9.6 && fase === 2) {
+      legenda.style.display = 'block';
+    } else if (t >= 7.6 && fase === 1) {
+      fase = 2;
+      legenda.textContent = '— ' + FALA_FILHA;
+    } else if (t >= 10.2 && fase === 2) {
       fase = 3;
       legenda.style.display = 'none';
     }
