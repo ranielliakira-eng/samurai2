@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z31';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z31';
+import { saidaAudio } from './audio.js?v=20261221z32';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z32';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z31', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z31', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z32', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z32', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -470,7 +470,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     dados = { lane, zInicio, xInicio, queda, chegada };
     duracao = chegada + 8.8;
     horseMount.state.mounted = true;
-    alocar(3);
+    alocar(4); // 4 ninjas: 3 caem na luta a pe, 1 derruba o cavalo e foge
   }
   function portaoDaCena() {
     return (window.__portoes || []).find((p) => p.z === -150 && p.x === dados.lane);
@@ -515,7 +515,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       if (t >= chegada + 0.6) umaVez('queda', () => { mostrarLegenda('O cavalo!'); });
     } else if (t < chegada + 5.6) {
       samuraiEm(pe[0], 0.9, pe[1], 0, -1, false, false);
-      const golpes = [0.5, 1.2, 2.2, 2.9];
+      const golpes = [0.6, 1.5, 2.4, 3.3];
       golpes.forEach((g, i) => {
         if (t >= chegada + 1.7 + g) umaVez('golpe' + i, () => player.requestAttack(false));
       });
@@ -525,14 +525,18 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       samuraiEm(mistura(pe[0], 3.5, v), 0.9, mistura(pe[1], -168, v), 2.6, -6.6, true, false);
       mostrarLegenda('');
     }
-    // Ninjas: dois fecham nele a 1,5 m (alcance da katana), o
-    // terceiro foge para leste depois de derrubar o cavalo
-    const alvos = [[pe[0] - 0.75, pe[1] - 1.3], [pe[0] + 0.75, pe[1] - 1.3]];
-    const origens = [[-16, -168], [10, -166], [4, -176]];
+    // Ninjas (4, conta fechada na tela): tres fecham nele a ~1,5 m
+    // (alcance da katana) e caem um a um nos golpes; o quarto e o
+    // que derruba o cavalo e foge correndo para o fundo, em direcao
+    // ao segundo portao, visivel ate sair longe no quadro.
+    const alvos = [[pe[0] - 0.75, pe[1] - 1.3], [pe[0] + 0.75, pe[1] - 1.3],
+      null, [pe[0] - 1.45, pe[1] - 0.35]];
+    const origens = [[-16, -168], [10, -166], [4, -176], [-14, -156]];
+    const caiEm = [chegada + 3.7, chegada + 5.5, null, chegada + 4.6];
     atores.forEach((n, i) => {
       if (!n) return;
       n.grupo.visible = true;
-      if (i < 2) {
+      if (i !== 2) {
         const [bx, bz] = alvos[i];
         if (t < chegada + 1.7) {
           const v = trecho(t, Math.max(0, chegada - 1.2), chegada + 1.7);
@@ -540,8 +544,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
           andar(n, dtAtual, 'walk', VEL_NINJA);
         } else {
           pos(n, bx, bz, pe[0], pe[1]);
-          if (i === 0) tocar(n, t < chegada + 3.6 ? 'attack' : 'death');
-          else tocar(n, t < chegada + 5.2 ? 'attack' : 'death');
+          tocar(n, t < caiEm[i] ? 'attack' : 'death');
         }
       } else if (t < chegada + 1.0) {
         const v = trecho(t, Math.max(0, chegada - 1.2), chegada + 0.1);
@@ -549,9 +552,11 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
         andar(n, dtAtual, 'walk', VEL_NINJA);
         if (v >= 1) tocar(n, 'attack'); // golpe: lamina encosta em ~chegada+0,55
       } else {
+        // Fuga visivel: corre para o fundo (segundo portao), sem sumir
         const v = trecho(t, chegada + 1.0, duracao);
-        pos(n, mistura(qx + 2.2, 22, v), mistura(qz - 0.6, -172, v), 30, -172);
-        andar(n, dtAtual, 'walk', VEL_NINJA);
+        const fx = mistura(qx + 2.2, 7, v), fz = mistura(qz - 0.6, -179, v);
+        pos(n, fx, fz, 7, -185);
+        andar(n, dtAtual, 'run', 2.6);
       }
     });
     // Camera: acompanha a entrada e fecha a ~8 m na luta a pe
@@ -573,7 +578,8 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     player.setFacing(0.37, -0.93, 1);
     deixarCorpo(atores[0], 0.15, -162.7, 0.9, -161.4);
     deixarCorpo(atores[1], 1.65, -162.7, 0.9, -161.4);
-    if (atores[2]) atores[2].grupo.visible = false; // fugiu
+    deixarCorpo(atores[3], -0.55, -161.75, 0.9, -161.4);
+    if (atores[2]) atores[2].grupo.visible = false; // fugiu para o segundo portao
   }
 
 
