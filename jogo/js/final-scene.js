@@ -1,4 +1,4 @@
-// Cena final de agradecimento (~11 s, botao Pular).
+// Cena final de agradecimento (~9,5 s, botao Pular).
 // Depois de derrotar o ronin: a filha do chefe agradece, e o pai
 // (chefe da vila) com dois segurancas agradece tambem. Eles falam
 // para a camera, como na cena do ronin, entao nao importa se o
@@ -10,9 +10,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221w', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221w', import.meta.url).href;
-const DURACAO = 11;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221x', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221x', import.meta.url).href;
+const DURACAO = 9.5;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
 
@@ -54,7 +54,10 @@ export function createFinalScene(scene, camera, onFim) {
         mixers.push(mixer);
         const actions = {};
         for (const c of gltf.animations) actions[c.name] = mixer.clipAction(c);
-        if (actions.walk) actions.walk.timeScale = 0.89; // 1,45 m/s, pes sem deslizar
+        // O modelo do ninja nao tem clipe run: a corrida e o walk
+        // acelerado, com o ritmo casado a velocidade do deslocamento
+        // (dobro da caminhada anterior: ~2,9 m/s), pes sem deslizar.
+        if (actions.walk) actions.walk.timeScale = 1.78;
         if (actions[clipNome]) actions[clipNome].play();
         caixa.userData.actions = actions;
         resolve(caixa);
@@ -132,6 +135,19 @@ export function createFinalScene(scene, camera, onFim) {
   }
 
   function iniciar() {
+    // Volta todo mundo para o ponto de partida da cena
+    if (pronto) {
+      const partida = [[pai, -1.0, -209.0], [guardas[0], -2.5, -210.4], [guardas[1], 0.6, -210.4]];
+      for (const [caixa, x, z] of partida) {
+        if (!caixa) continue;
+        caixa.position.set(x, 0.9, z);
+        caixa.rotation.x = 0;
+        caixa.rotation.y = -Math.PI / 2;
+        const a = caixa.userData.actions;
+        if (a && a.walk) { a.walk.reset().fadeIn(0.1).play(); if (a.idle) a.idle.fadeOut(0.1); }
+      }
+      if (filha) filha.rotation.x = 0;
+    }
     ativa = true;
     t = 0; espera = 0; fase = 0; chegou = false;
     legenda.style.display = 'none';
@@ -169,9 +185,10 @@ export function createFinalScene(scene, camera, onFim) {
     for (const mixer of mixers) mixer.update(dt);
     grupo.visible = true;
     // O pai entra pelo portao do castelo com os segurancas atras,
-    // caminhando de frente para a camera (walk de verdade, velocidade
-    // constante casada com os passos) ate perto dela.
-    const entrada = trecho(t, 0.4, 4.4);
+    // CORRENDO de frente para a camera (velocidade constante casada
+    // com os passos) ate perto dela. Tres movimentos: correr,
+    // abaixar a cabeca em reverencia e idle.
+    const entrada = trecho(t, 0.4, 2.4);
     if (pai) pai.position.z = mistura(-209.0, -203.2, entrada);
     if (guardas[0]) guardas[0].position.set(-2.5, 0.9, mistura(-210.4, -204.6, entrada));
     if (guardas[1]) guardas[1].position.set(mistura(0.6, 2.6, entrada), 0.9, mistura(-210.4, -204.6, entrada));
@@ -184,17 +201,23 @@ export function createFinalScene(scene, camera, onFim) {
       }
       if (guardas[1]) guardas[1].rotation.y = -Math.PI / 2;
     }
-    // Chegaram: agradecem, com reverencia, cada um na sua fala
-    if (pai) pai.rotation.x = reverencia(t, 5.0, 7.0) * 0.3;
-    if (filha) filha.rotation.x = reverencia(t, 7.8, 9.6) * 0.28;
-    if (t >= 4.8 && fase === 0) {
+    // Correndo, tronco inclinado para frente; ao chegar, pai e
+    // segurancas abaixam a cabeca em reverencia e ficam em idle.
+    // A filha tambem abaixa a cabeca ao agradecer.
+    const inclinacao = entrada > 0 && entrada < 1 ? 0.12 : 0;
+    if (pai) pai.rotation.x = inclinacao + reverencia(t, 3.0, 5.0) * 0.3;
+    for (const guarda of guardas) {
+      if (guarda) guarda.rotation.x = inclinacao + reverencia(t, 3.0, 5.0) * 0.26;
+    }
+    if (filha) filha.rotation.x = reverencia(t, 5.8, 7.6) * 0.28;
+    if (t >= 2.8 && fase === 0) {
       fase = 1;
       legenda.textContent = '— ' + FALA_PAI;
       legenda.style.display = 'block';
-    } else if (t >= 7.6 && fase === 1) {
+    } else if (t >= 5.6 && fase === 1) {
       fase = 2;
       legenda.textContent = '— ' + FALA_FILHA;
-    } else if (t >= 10.2 && fase === 2) {
+    } else if (t >= 8.2 && fase === 2) {
       fase = 3;
       legenda.style.display = 'none';
     }
