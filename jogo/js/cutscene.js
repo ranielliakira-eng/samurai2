@@ -7,8 +7,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221m', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221m', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221n', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221n', import.meta.url).href;
 const DURACAO = 30;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -116,6 +116,90 @@ export function createCutscene(scene, player, camera, onFim) {
     } catch (e) {}
   }
 
+
+  // --- musiquinha sintetizada da cena (sem arquivo externo) ---
+  let musicaNos = [];
+  let musicaTocando = false;
+  function pararMusica() {
+    for (const no of musicaNos) { try { no.stop(); } catch (e) {} }
+    musicaNos = [];
+    musicaTocando = false;
+  }
+  function iniciarMusica() {
+    if (musicaTocando) return;
+    try {
+      const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
+      if (AC.state === 'suspended') AC.resume();
+      const mestre = AC.createGain();
+      mestre.gain.value = 0.16; // volume baixo, fundo da cena
+      mestre.connect(AC.destination);
+      musicaNos.push(mestre);
+      const t0 = AC.currentTime + 0.05;
+      // Escala japonesa (in): D E F A C
+      const NOTA = { D4: 293.66, E4: 329.63, F4: 349.23, A4: 440, C5: 523.25, D5: 587.33, A3: 220, D3: 146.83, F3: 174.61 };
+      function koto(freq, quando, vol = 0.5) {
+        const o = AC.createOscillator(); const o2 = AC.createOscillator(); const g = AC.createGain();
+        o.type = 'triangle'; o.frequency.value = freq;
+        o2.type = 'sine'; o2.frequency.value = freq * 2;
+        const g2 = AC.createGain(); g2.gain.value = 0.25;
+        g.gain.setValueAtTime(vol, quando);
+        g.gain.exponentialRampToValueAtTime(0.0001, quando + 1.4);
+        o.connect(g); o2.connect(g2); g2.connect(g); g.connect(mestre);
+        o.start(quando); o.stop(quando + 1.5); o2.start(quando); o2.stop(quando + 1.5);
+        musicaNos.push(o, o2);
+      }
+      function flauta(freq, quando, dur, vol = 0.22) {
+        const o = AC.createOscillator(); const g = AC.createGain();
+        const vib = AC.createOscillator(); const vibG = AC.createGain();
+        o.type = 'sine'; o.frequency.value = freq;
+        vib.frequency.value = 5; vibG.gain.value = freq * 0.006;
+        vib.connect(vibG); vibG.connect(o.frequency);
+        g.gain.setValueAtTime(0.0001, quando);
+        g.gain.exponentialRampToValueAtTime(vol, quando + 0.25);
+        g.gain.setValueAtTime(vol, quando + dur - 0.3);
+        g.gain.exponentialRampToValueAtTime(0.0001, quando + dur);
+        o.connect(g); g.connect(mestre);
+        o.start(quando); o.stop(quando + dur + 0.1);
+        vib.start(quando); vib.stop(quando + dur + 0.1);
+        musicaNos.push(o, vib);
+      }
+      function taiko(quando, vol = 0.9) {
+        const o = AC.createOscillator(); const g = AC.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(130, quando);
+        o.frequency.exponentialRampToValueAtTime(48, quando + 0.28);
+        g.gain.setValueAtTime(vol, quando);
+        g.gain.exponentialRampToValueAtTime(0.0001, quando + 0.35);
+        o.connect(g); g.connect(mestre);
+        o.start(quando); o.stop(quando + 0.4);
+        musicaNos.push(o);
+      }
+      // 1. Vila em paz (0-5s): tema calmo de koto e flauta
+      const temaCalmo = ['A4', 'C5', 'D5', 'C5', 'A4', 'F4', 'E4', 'D4'];
+      temaCalmo.forEach((n, i) => koto(NOTA[n], t0 + i * 0.62, 0.4));
+      flauta(NOTA.A4, t0 + 0.3, 2.2, 0.16);
+      flauta(NOTA.F4, t0 + 2.8, 2.0, 0.14);
+      // 2. Ninjas cercam (5-10s): tensão, drone grave e notas esparsas
+      flauta(NOTA.D3, t0 + 5, 4.8, 0.3);
+      koto(NOTA.F4, t0 + 5.4, 0.3); koto(NOTA.E4, t0 + 6.6, 0.3);
+      koto(NOTA.F4, t0 + 7.8, 0.35); taiko(t0 + 9.4, 0.5);
+      // 3. Luta (10-20s): taiko marcando e koto agitado
+      for (let i = 0; i < 10; i++) {
+        taiko(t0 + 10 + i, i % 2 ? 0.55 : 0.95);
+        if (i % 2 === 0) taiko(t0 + 10.5 + i, 0.4);
+      }
+      ['D4', 'F4', 'A4', 'C5', 'D5', 'C5', 'A4', 'F4', 'A4', 'D5'].forEach((n, i) =>
+        koto(NOTA[n], t0 + 10.25 + i * 0.95, 0.35));
+      // 4-5. Fuga e olhar para o castelo (20-30s): tema calmo triste, mais lento
+      const temaTriste = ['D5', 'C5', 'A4', 'F4', 'E4', 'D4', 'A3', 'D4'];
+      temaTriste.forEach((n, i) => koto(NOTA[n], t0 + 20 + i * 1.15, 0.38));
+      flauta(NOTA.D5, t0 + 20.4, 3.0, 0.15);
+      flauta(NOTA.A4, t0 + 24.2, 3.4, 0.14);
+      flauta(NOTA.D4, t0 + 27.8, 2.2, 0.16);
+      musicaTocando = true;
+    } catch (e) {}
+  }
+
   function umaVez(chave, fn) {
     if (!eventos.has(chave)) { eventos.add(chave); fn(); }
   }
@@ -145,6 +229,7 @@ export function createCutscene(scene, player, camera, onFim) {
   function terminar() {
     if (!ativa) return;
     ativa = false;
+    pararMusica();
     legenda.style.display = 'none';
     btnPular.style.display = 'none';
     fade.style.display = 'none';
@@ -168,6 +253,7 @@ export function createCutscene(scene, player, camera, onFim) {
       if (espera > 8) terminar();
       return;
     }
+    iniciarMusica();
     t += dt;
     if (mulher) mulher.mixer.update(dt);
     for (const n of ninjas) n.mixer.update(dt);
@@ -224,11 +310,20 @@ export function createCutscene(scene, player, camera, onFim) {
       samuraiAndando = corrida < 1;
       player.mesh.position.set(sx, 0.9, sz);
       player.setFacing(-12 - sx, -19 - sz, dt);
-      if (m) { pos(m, -10.4, -16.4, -12, -22); tocar(m, 'idle'); }
-      // Dois ninjas encaram o samurai; o terceiro fica com ela
-      if (n1) { pos(n1, -14.0, -17.5, sx, sz); tocar(n1, t < 15.2 ? 'idle' : 'death'); }
-      if (n2) { pos(n2, -10.2, -18.6, sx, sz); tocar(n2, t < 17.4 ? 'attack' : 'death'); }
-      if (n3) { pos(n3, -11.2, -17.6, -10.4, -16.4); tocar(n3, 'idle'); }
+      // Ela recua para tras dos ninjas; o terceiro fica colado nela
+      if (m) { pos(m, -12.4, -19.2, sx, sz); tocar(m, 'idle'); }
+      // Os dois ninjas entram no meio, entre o samurai e ela, para
+      // impedir o resgate: barreira perto dele, e ali recebem os golpes
+      const barreira = suave(trecho(t, 10.5, 13.5));
+      if (n1) {
+        pos(n1, mistura(-14.2, -13.7, barreira), mistura(-20.5, -16.3, barreira), sx, sz);
+        tocar(n1, t < 15.2 ? 'idle' : 'death');
+      }
+      if (n2) {
+        pos(n2, mistura(-9.8, -11.3, barreira), mistura(-20.5, -16.5, barreira), sx, sz);
+        tocar(n2, t < 17.4 ? 'attack' : 'death');
+      }
+      if (n3) { pos(n3, -11.4, -18.9, sx, sz); tocar(n3, 'idle'); }
       if (t >= 14.6) umaVez('golpe1', () => player.requestAttack(false));
       if (t >= 15.3) umaVez('golpe2', () => player.requestAttack(false));
       if (t >= 16.6) umaVez('golpe3', () => player.requestAttack(false));
@@ -239,11 +334,11 @@ export function createCutscene(scene, player, camera, onFim) {
       // 4. O terceiro ninja foge com ela para o castelo
       const v = trecho(t, 20, 26);
       const fuga = v * v * 46; // acelera rua abaixo
-      if (n3) { pos(n3, -11.2, -17.6 - fuga, -11.2, -80); tocar(n3, 'walk'); }
+      if (n3) { pos(n3, -11.4, -18.9 - fuga, -11.4, -80); tocar(n3, 'walk'); }
       if (m) {
         if (mulherAnimada) {
           // Sem clipe de carregar: ela corre ao lado, agarrada pelo braço
-          pos(m, -10.4, -17.2 - fuga, -10.4, -80);
+          pos(m, -12.4, -19.4 - fuga, -12.4, -80);
           tocar(m, 'run');
         } else {
           m.grupo.visible = t < 21; // estática: some com o ninja, sem deslizar
