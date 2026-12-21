@@ -9,12 +9,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import { saidaAudio } from './audio.js?v=20261221z17';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z16', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z16', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z17', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z17', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z16', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z17', import.meta.url).href;
 const DURACAO = 30;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -202,7 +203,7 @@ export function createCutscene(scene, player, camera, onFim) {
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(volume, t0 + 0.06);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
-      o.connect(f); f.connect(g); g.connect(AC.destination);
+      o.connect(f); f.connect(g); g.connect(saidaAudio());
       o.start(t0); o.stop(t0 + 0.55);
     } catch (e) {}
   }
@@ -222,8 +223,8 @@ export function createCutscene(scene, player, camera, onFim) {
       const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
       if (AC.state === 'suspended') AC.resume();
       const mestre = AC.createGain();
-      mestre.gain.value = 0.16; // volume baixo, fundo da cena
-      mestre.connect(AC.destination);
+      mestre.gain.value = 0.42; // musica da abertura bem audivel
+      mestre.connect(saidaAudio());
       musicaNos.push(mestre);
       const t0 = AC.currentTime + 0.05;
       // Escala japonesa (in): D E F A C
