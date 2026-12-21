@@ -4,6 +4,7 @@
 //  ponte    - ninjas bloqueiam a ponte, ele passa atropelando
 //  arrozais - encurralado por 4 ninjas, luta montado, foge p/ portoes
 //  muros    - entra montado pelo portao, ninjas atacam e o cavalo cai
+//  luta     - luta final coreografada contra o ronin (so no filme)
 // Usa o samurai e o cavalo do proprio gameplay (sem duplicar atores)
 // e clones do ninja.glb como atores de cena; os corpos derrubados
 // ficam no chao, fora do sistema de inimigos e dos blocos. Todas
@@ -12,10 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z24';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z24';
+import { saidaAudio } from './audio.js?v=20261221z25';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z25';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z24', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z25', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z25', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -74,7 +76,9 @@ const VEL_NINJA = 1.35;
 export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
   const pool = [];
   let poolUsados = 0;
-  let prontos = false;
+  let ninjaPronto = false;
+  let roninPronto = false;
+  let roninAtor = null;
   new GLTFLoader().load(NINJA_URL, (gltf) => {
     const clips = {};
     for (const clip of gltf.animations) clips[clip.name] = clip;
@@ -83,8 +87,17 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       scene.add(n.grupo);
       pool.push(n);
     }
-    prontos = true;
-  }, undefined, () => { prontos = true; });
+    ninjaPronto = true;
+  }, undefined, () => { ninjaPronto = true; });
+  // Ronin ator da luta final do filme (mesmo modelo do jogo)
+  new GLTFLoader().load(RONIN_URL, (gltf) => {
+    const clips = {};
+    for (const clip of gltf.animations) clips[clip.name] = clip;
+    roninAtor = ator(gltf.scene, clips);
+    roninAtor.modelo.scale.setScalar(1.0);
+    scene.add(roninAtor.grupo);
+    roninPronto = true;
+  }, undefined, () => { roninPronto = true; });
 
   const legenda = document.createElement('div');
   legenda.style.cssText = 'position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:95;' +
@@ -525,11 +538,112 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     if (atores[2]) atores[2].grupo.visible = false; // fugiu
   }
 
+
+  // ---------------- Cena 7b: a luta final contra o ronin ----------------
+  // Coreografada para o minifilme (no jogo, quem luta e o jogador):
+  // o samurai entra pelo lado do segundo portao, troca golpes com o
+  // ronin a ~1,5 m (alcance da katana, camera perto ~8 m) e o ronin
+  // cai. A mulher fica ao fundo, perto do castelo. O corpo dele
+  // fica no chao; a cena final troca pelo corpo de cena dela.
+  function prepararLuta() {
+    dados = {
+      entrada: [7.6, -185.5], // lado do portao do segundo muro
+      frente: [0.4, -199.0], // ponto da luta, diante do ronin
+      ronin: [0.9, -200.6],
+    };
+    duracao = 15.5;
+    horseMount.state.mounted = false;
+    atores = [];
+    if (roninAtor) {
+      roninAtor.posAnt = null;
+      roninAtor.orientado = false;
+      roninAtor.grupo.visible = true;
+      pos(roninAtor, dados.ronin[0], dados.ronin[1], dados.entrada[0], dados.entrada[1], true);
+      tocar(roninAtor, 'idle');
+    }
+  }
+  function updateLuta() {
+    const { entrada, frente, ronin } = dados;
+    const r = roninAtor;
+    if (r) r.mixer.update(dtAtual);
+    const golpe = (chave, quando) => { if (t >= quando) umaVez(chave, () => player.requestAttack(false)); };
+    if (t < 3.3) {
+      // Corre do portao ate diante do ronin
+      const v = trecho(t, 0, 3.3);
+      samuraiEm(mistura(entrada[0], frente[0], v), 0.9, mistura(entrada[1], frente[1], v),
+        frente[0] - entrada[0], frente[1] - entrada[1], true, false);
+      legenda.textContent = '';
+      if (r) pos(r, ronin[0], ronin[1], player.mesh.position.x, player.mesh.position.z);
+    } else if (t < 4.0) {
+      samuraiEm(frente[0], 0.9, frente[1], ronin[0] - frente[0], ronin[1] - frente[1], false, false);
+      legenda.textContent = 'A luta final!';
+      if (r) pos(r, ronin[0], ronin[1], frente[0], frente[1]);
+    } else if (t < 6.6) {
+      // Ronin ataca, samurai recua e responde com dois cortes
+      const recuo = suave(trecho(t, 4.0, 4.7));
+      samuraiEm(frente[0] - 0.2 * recuo, 0.9, frente[1] + 0.6 * recuo,
+        ronin[0] - frente[0], ronin[1] - frente[1], false, false);
+      if (r) {
+        pos(r, ronin[0], ronin[1], frente[0], frente[1]);
+        tocar(r, t < 5.1 ? 'attack' : (t < 5.9 ? 'impact' : 'idle'));
+      }
+      golpe('golpe1', 4.8);
+      golpe('golpe2', 5.5);
+      legenda.textContent = '';
+    } else if (t < 10.2) {
+      // Ronin ataca de novo, samurai desvia de lado e faz o combo
+      const desvio = suave(trecho(t, 6.6, 7.3));
+      samuraiEm(mistura(frente[0] - 0.2, frente[0] - 0.9, desvio), 0.9,
+        mistura(frente[1] + 0.6, frente[1] + 0.1, desvio),
+        ronin[0] - frente[0], ronin[1] - frente[1], false, false);
+      if (r) {
+        const cambaleia = suave(trecho(t, 9.0, 9.8));
+        pos(r, ronin[0], mistura(ronin[1], ronin[1] - 0.5, cambaleia), frente[0], frente[1]);
+        tocar(r, t < 8.0 ? 'attack' : (t < 9.0 ? 'impact' : 'idle'));
+      }
+      golpe('golpe3', 7.6);
+      golpe('golpe4', 8.3);
+      golpe('golpe5', 9.0);
+    } else {
+      // Avanco e golpe final: o ronin cai
+      const avanco = suave(trecho(t, 10.2, 10.6));
+      samuraiEm(mistura(frente[0] - 0.9, frente[0] + 0.05, avanco), 0.9,
+        mistura(frente[1] + 0.1, frente[1] - 0.7, avanco),
+        ronin[0] - frente[0], ronin[1] - frente[1], false, false);
+      if (r) {
+        pos(r, ronin[0], ronin[1] - 0.5, frente[0], frente[1]);
+        tocar(r, t < 10.9 ? 'impact' : 'death');
+      }
+      golpe('golpeFinal', 10.6);
+      legenda.textContent = t >= 11.4 ? 'O ronin caiu.' : '';
+    }
+    // Camera perto (~8 m), de lado, empurrando devagar na luta;
+    // castelo e mulher ao fundo, ninguem cortado no retrato
+    if (t < 3.3) {
+      const foco = [player.mesh.position.x, player.mesh.position.z];
+      cameraEm(foco[0] + 6.8, 2.8, foco[1] + 4.4, foco[0], 1.3, foco[1] - 1.5);
+    } else {
+      const empurra = suave(trecho(t, 3.3, duracao));
+      cameraEm(mistura(7.2, 6.4, empurra), mistura(2.8, 2.6, empurra),
+        mistura(-195.2, -195.8, empurra), 0.6, 1.25, -200.0);
+    }
+  }
+  function fimLuta() {
+    horseMount.state.mounted = false;
+    player.mesh.position.set(dados.frente[0] + 0.05, 0.9, dados.frente[1] - 0.7);
+    player.setFacing(0.5, -1.4, 1);
+    deixarCorpo(roninAtor, dados.ronin[0], dados.ronin[1] - 0.5, dados.frente[0], dados.frente[1]);
+  }
+  function esconderRoninLuta() {
+    if (roninAtor) roninAtor.grupo.visible = false;
+  }
+
   const CENAS = {
     cavalo: { preparar: prepararCavalo, update: updateCavalo, fim: fimCavalo },
     ponte: { preparar: prepararPonte, update: updatePonte, fim: fimPonte },
     arrozais: { preparar: prepararArrozais, update: updateArrozais, fim: fimArrozais },
     muros: { preparar: prepararMuros, update: updateMuros, fim: fimMuros },
+    luta: { preparar: prepararLuta, update: updateLuta, fim: fimLuta },
   };
 
   function iniciar(nome, opcoes = {}) {
@@ -571,7 +685,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
 
   function update(dt) {
     if (!ativa) return;
-    if (!prontos) {
+    if (!ninjaPronto || (cena === 'luta' && !roninPronto)) {
       espera += dt;
       if (espera > 8) terminar();
       return;
@@ -589,5 +703,5 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     if (t >= duracao) terminar();
   }
 
-  return { iniciar, update, get ativa() { return ativa; } };
+  return { iniciar, update, esconderRoninLuta, get ativa() { return ativa; } };
 }
