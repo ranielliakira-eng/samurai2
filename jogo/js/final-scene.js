@@ -11,10 +11,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z11', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z11', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z11', import.meta.url).href;
-const DURACAO = 13.8;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z12', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z12', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z12', import.meta.url).href;
+const DURACAO = 14.8;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
 // Encenacao (posicoes reais do mapa): portao do segundo muro em
@@ -24,12 +24,13 @@ const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca es
 // filha diante do castelo. Chegadas: calculadas ao iniciar, em
 // linha diante do samurai (no meio da area, ronin caido ao lado).
 const FILHA_INI = [0.0, -213.0]; // dentro do castelo, sai pelo vao do portao (0,-210.8)
-const PAI_INI = [8.0, -178.6];
-const G1_INI = [7.2, -177.8];
-const G2_INI = [8.8, -177.8];
+const PAI_INI = [8.0, -175.4];
+const G1_INI = [7.2, -174.6];
+const G2_INI = [8.8, -174.6];
 const PORTAO = [8.0, -182.0];
-const CORRIDA_A = 0.3, CORRIDA_B = 7.0; // pai entra pelo portao; filha sai do castelo, passa pelo samurai e encontra o pai
-const FILHA_A = 1.4; // filha comeca depois, para a camera mostrar a saida do castelo
+const CORRIDA_A = 0.2, CORRIDA_B = 7.6; // pai entra pelo portao; filha sai do castelo, passa pelo samurai e encontra o pai
+const FILHA_A = 4.6; // filha comeca no plano aberto, para a camera mostrar a saida do castelo
+const CORTE_PORTAO = 4.2; // plano 1 mostra pai e guardas atravessando o vao do portao
 const FILHA_MEIO = [1.9, -201.0]; // passa ao lado do samurai, no centro da praca
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -132,6 +133,10 @@ export function createFinalScene(scene, camera, onFim) {
         if (actions.Walk) actions.Walk.timeScale = 2.4;
         if (actions[clipNome]) actions[clipNome].play();
         caixa.userData.actions = actions;
+        caixa.userData.ossosRev = [];
+        modelo.traverse((o) => {
+          if (o.isBone && /spine1|spine2|neck|head$/i.test(o.name)) caixa.userData.ossosRev.push(o);
+        });
         resolve(caixa);
       }, undefined, () => resolve(null));
     });
@@ -366,12 +371,13 @@ export function createFinalScene(scene, camera, onFim) {
     // ninja: mesmo desconto de -PI/2 dos inimigos, sem andar de lado).
     abrirPortao(1); // portoes ja abertos desde o inicio da cena
     const entrada = trecho(t, CORRIDA_A, CORRIDA_B);
+    const entradaPai = entrada;
     // Pai e guardas entram SO pelo vao do portao do segundo muro
     // (x=8, z=-182, abertura x 6,95..9,05): alinhados com o vao,
     // atravessam retos e so depois viram para a praca.
     const correrCaminho = (caixa, pontos, y, descontoYaw) => {
       if (!caixa) return;
-      const p = pontoNoCaminho(pontos, entrada);
+      const p = pontoNoCaminho(pontos, entradaPai);
       caixa.position.set(p.x, y, p.z);
       caixa.rotation.y = p.yaw + descontoYaw;
     };
@@ -427,21 +433,44 @@ export function createFinalScene(scene, camera, onFim) {
     // TODOS abaixam a cabeca/tronco juntos, sincronizados e bem
     // visivel: uma reverencia na fala do pai e outra na fala da
     // filha, depois ficam em idle.
-    const inclinacao = entrada > 0 && entrada < 1 ? 0.12 : 0;
-    const rev = 0.55 * suave(trecho(t, 7.9, 8.5)) * (1 - suave(trecho(t, 12.0, 12.6)));
-    if (pai) pai.rotation.x = inclinacao + rev;
-    for (const guarda of guardas) {
-      if (guarda) guarda.rotation.x = inclinacao + rev;
-    }
-    if (filha) filha.rotation.x = rev;
-    if (t >= 7.8 && fase === 0) {
+    const inclinacao = entradaPai > 0 && entradaPai < 1 ? 0.12 : 0;
+    const rev = suave(trecho(t, 8.4, 9.1)) * (1 - suave(trecho(t, 12.9, 13.6)));
+    // Reverencia aplicada DEPOIS do mixer (que ja rodou neste
+    // frame): inclina a caixa inteira E dobra coluna/pescoco/
+    // cabeca nos ossos, girando em torno do eixo horizontal
+    // perpendicular a direcao para onde o ator olha (para o
+    // samurai). So a caixa nao se lia em todos: a animacao idle
+    // mantinha o tronco ereto e, vistos de costas, pai e filha
+    // pareciam nao abaixar. Com os ossos, todos abaixam juntos.
+    const aplicarReverencia = (caixa, incl, descontoYaw) => {
+      if (!caixa) return;
+      caixa.rotation.x = incl + 0.38 * rev;
+      if (rev <= 0) return;
+      const yaw = caixa.rotation.y - descontoYaw; // direcao real do olhar
+      // Eixo de dobra no mundo: horizontal, perpendicular ao olhar
+      const eixo = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const qMundo = new THREE.Quaternion().setFromAxisAngle(eixo, 0.16 * rev);
+      for (const osso of caixa.userData.ossosRev || []) {
+        osso.updateWorldMatrix(true, false);
+        const qPai = new THREE.Quaternion();
+        osso.parent.getWorldQuaternion(qPai);
+        const qOssoMundo = new THREE.Quaternion();
+        osso.getWorldQuaternion(qOssoMundo);
+        const qNovo = qPai.clone().invert().multiply(qMundo).multiply(qOssoMundo);
+        osso.quaternion.copy(qNovo);
+      }
+    };
+    aplicarReverencia(pai, inclinacao, -Math.PI / 2);
+    for (const guarda of guardas) aplicarReverencia(guarda, inclinacao, -Math.PI / 2);
+    aplicarReverencia(filha, 0, 0);
+    if (t >= 8.3 && fase === 0) {
       fase = 1;
       legenda.textContent = '— ' + FALA_PAI;
       legenda.style.display = 'block';
-    } else if (t >= 10.2 && fase === 1) {
+    } else if (t >= 10.8 && fase === 1) {
       fase = 2;
       legenda.textContent = '— ' + FALA_FILHA;
-    } else if (t >= 12.6 && fase === 2) {
+    } else if (t >= 13.6 && fase === 2) {
       fase = 3;
       legenda.style.display = 'none';
     }
@@ -456,10 +485,15 @@ export function createFinalScene(scene, camera, onFim) {
     // da reverencia diante dele.
     const mistura3 = (a, b, v) => [mistura(a[0], b[0], v), mistura(a[1], b[1], v), mistura(a[2], b[2], v)];
     let cam, alvo;
-    if (t < 3.4) {
-      // Plano 1: pai e guardas entrando pelo portao aberto do
-      // segundo muro, vistos de dentro da area.
-      cam = [1.0, 5.0, -188.0]; alvo = [8.0, 1.0, -180.0];
+    if (t < CORTE_PORTAO) {
+      // Plano 1: camera dentro da area, alinhada com o vao do
+      // portao aberto do segundo muro (8,-182), vendo pai e
+      // guardas virem de fora e atravessarem o vao entre as
+      // folhas abertas, sem passar por dentro do muro. O plano
+      // dura ate eles ja estarem dentro e perto da camera.
+      const avanco = suave(trecho(t, 0, CORTE_PORTAO));
+      cam = mistura3([5.4, 3.4, -194.5], [4.6, 3.0, -193.0], avanco);
+      alvo = mistura3([8.0, 1.3, -180.5], [7.6, 1.2, -184.0], avanco);
     } else {
       // Plano 2/3 espelhado para o outro lado da praca: castelo
       // perto a ESQUERDA, samurai e ronin caido no centro da praca
