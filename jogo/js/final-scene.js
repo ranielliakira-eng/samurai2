@@ -10,18 +10,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z26';
+import { saidaAudio } from './audio.js?v=20261221z27';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z26', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z26', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z26', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z27', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z27', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z27', import.meta.url).href;
 // Pai: campones japones medieval aprovado (assets/pai.glb, rig
 // Mixamo, Idle/Walk/Run). Se o arquivo ainda nao estiver no repo,
 // cai para o modelo atual (ninja recolorido) sem quebrar a cena.
-const PAI_URL = new URL('../../assets/pai.glb?v=20261221z26', import.meta.url).href;
+const PAI_URL = new URL('../../assets/pai.glb?v=20261221z27', import.meta.url).href;
 // Guardas: ashigaru aprovado (assets/guarda.glb, rig Mixamo,
 // Idle/Walk/Run), com fallback para os ninjas azuis atuais.
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z26', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z27', import.meta.url).href;
 const DURACAO = 14.8;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -91,15 +91,31 @@ export function createFinalScene(scene, camera, onFim) {
     const modelo = cloneSkeleton(gltf.scene);
     modelo.rotation.y = Math.PI / 2;
     modelo.position.y = -0.9;
-    // Mesmo tamanho do ronin do jogo (grupo em escala 1,22) e sem
+    // Mesmo tamanho do ronin do jogo (grupo em escala 1,06) e sem
     // corte de frustum: o clipe death desloca o quadril ~1,45 m da
     // origem, entao a esfera de corte do bind pose escondia o corpo.
     modelo.traverse((o) => {
-      if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
+      if (o.isMesh) {
+        o.castShadow = true; o.frustumCulled = false;
+        // Armadura preta de verdade (o kit vem marrom escuro)
+    const cores = o.geometry?.attributes?.color;
+    if (cores && !o.geometry.userData.preto) {
+      o.geometry.userData.preto = true;
+      for (let i = 0; i < cores.count; i++) {
+        const r = cores.getX(i), g = cores.getY(i), b = cores.getZ(i);
+        const pele = r > 0.55 && r > g && g > b;
+        if (!pele) {
+          const lum = (0.3 * r + 0.59 * g + 0.11 * b) * 0.32;
+          cores.setXYZ(i, lum, lum, lum * 1.12);
+        }
+      }
+      cores.needsUpdate = true;
+    }
+      }
       if (o.name === 'attach-belt-mesh') o.visible = false; // sem espadas da cintura duplicadas
     });
     roninProp = new THREE.Group();
-    roninProp.scale.setScalar(1.22);
+    roninProp.scale.setScalar(1.06); // mesmo tamanho do samurai
     roninProp.add(modelo);
     const mixer = new THREE.AnimationMixer(modelo);
     roninProp.userData.mixer = mixer;
@@ -306,18 +322,18 @@ export function createFinalScene(scene, camera, onFim) {
 
   function mostrarRoninCaido() {
     // O fim do clipe death deixa o quadril em (20,7; 11,6; 144,5)
-    // cm no espaco do modelo; com rotY=PI/2 e escala 1,22 o corpo
-    // fica ~1,76 m a frente da origem do prop. Compensamos para o
+    // cm no espaco do modelo; com rotY=PI/2 e escala 1,06 o corpo
+    // fica ~1,53 m a frente da origem do prop. Compensamos para o
     // CENTRO do corpo cair no ponto encenado, ao lado do samurai.
     // Tambem roda no update: se o modelo carregar depois do inicio
     // da cena, o corpo aparece mesmo assim (antes sumia no link
     // direto porque iniciar() rodava antes do load terminar).
     if (!roninProp || !enc) return;
     const yaw = 0.6;
-    const off = [1.50 * 1.22, -0.14 * 1.22]; // centro do corpo no fim do death do kit
+    const off = [1.50 * 1.06, -0.14 * 1.06]; // centro do corpo no fim do death do kit
     const rx = off[0] * Math.cos(yaw) + off[1] * Math.sin(yaw);
     const rz = -off[0] * Math.sin(yaw) + off[1] * Math.cos(yaw);
-    roninProp.position.set(enc.ronin[0] - rx, 0.9 * 1.22, enc.ronin[1] - rz);
+    roninProp.position.set(enc.ronin[0] - rx, 0.9 * 1.06, enc.ronin[1] - rz);
     roninProp.rotation.y = yaw;
     roninProp.visible = true;
     if (roninProp.userData.mixer) roninProp.userData.mixer.update(0);
