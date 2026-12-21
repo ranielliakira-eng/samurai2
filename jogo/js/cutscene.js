@@ -9,13 +9,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z17';
+import { saidaAudio } from './audio.js?v=20261221z18';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z17', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z17', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z18', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z18', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z17', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z18', import.meta.url).href;
 const DURACAO = 30;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));

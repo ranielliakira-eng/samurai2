@@ -1,13 +1,13 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221z17';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z17';
-import { createEnemySystem } from './enemies.js?v=20261221z17';
-import { createHorseMount } from './mount.js?v=20261221z17';
-import { createPlayerSystem } from './player.js?v=20261221z17';
-import { createCutscene } from './cutscene.js?v=20261221z17';
-import { createRoninScene } from './ronin-scene.js?v=20261221z17';
-import { createFinalScene } from './final-scene.js?v=20261221z17';
-import { saidaAudio } from './audio.js?v=20261221z17';
+import { createCombatSystem } from './combat.js?v=20261221z18';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z18';
+import { createEnemySystem } from './enemies.js?v=20261221z18';
+import { createHorseMount } from './mount.js?v=20261221z18';
+import { createPlayerSystem } from './player.js?v=20261221z18';
+import { createCutscene } from './cutscene.js?v=20261221z18';
+import { createRoninScene } from './ronin-scene.js?v=20261221z18';
+import { createFinalScene } from './final-scene.js?v=20261221z18';
+import { saidaAudio } from './audio.js?v=20261221z18';
 
 const scene = new THREE.Scene();
 
@@ -67,11 +67,31 @@ const cutscene = createCutscene(scene, player, camera, () => {
 let cenaJaRodou = false;
 // Cena do ronin: uma vez por partida ao passar o portao do segundo
 // muro. Nao reseta no restart apos morte (ja viu, nao repete).
+// O ronin do gameplay (nasce em 0,-204 ao passar z=-120) fica
+// escondido durante a cena: quem aparece e so o ator da cena, para
+// nao ficarem dois ronin em quadro. No fim ele volta visivel, na
+// mesma posicao, pronto para a luta.
+function roninGameplay() {
+  return enemySystem.enemies.find(e => e.kind === 'ronin');
+}
+function esconderRoninGameplay() {
+  const r = roninGameplay();
+  if (r) r.mesh.visible = false;
+}
+function mostrarRoninGameplay() {
+  const r = roninGameplay();
+  if (r) r.mesh.visible = true;
+}
 const roninScene = createRoninScene(scene, camera, () => {
+  mostrarRoninGameplay();
   if (assistirCena) { voltarAoMenu(); return; }
   paused = false;
   syncPauseButtonUI();
 });
+function iniciarCenaRonin() {
+  esconderRoninGameplay();
+  roninScene.iniciar();
+}
 let cenaRoninJaViu = false;
 // Cena final de agradecimento ao derrotar o ronin; depois dela,
 // a tela de vitoria atual.
@@ -87,7 +107,7 @@ function comecarJogo() {
     paused = true;
     cenaJaRodou = true; cenaRoninJaViu = true; cenaFinalJaViu = true;
     if (assistirCena === 'abertura') cutscene.iniciar();
-    else if (assistirCena === 'ronin') roninScene.iniciar();
+    else if (assistirCena === 'ronin') iniciarCenaRonin();
     else { player.mesh.position.set(-12.0, player.mesh.position.y, -190.0); finalScene.iniciar({ samurai: { x: -12.0, z: -190.0 }, ronin: null, player, horseMount }); }
     syncPauseButtonUI();
     return;
@@ -351,6 +371,7 @@ function loop(now) {
   }
 
   if (roninScene.ativa) {
+    esconderRoninGameplay(); // um ronin so: o ator da cena
     roninScene.update(dt);
     world.updateChunks(player.mesh.position.x);
     world.sun.position.set(8, 14, -195);
@@ -438,7 +459,7 @@ function loop(now) {
       cenaRoninJaViu = true;
       paused = true;
       syncPauseButtonUI();
-      roninScene.iniciar();
+      iniciarCenaRonin();
     }
     // rio bloqueia, exceto nas pontes
     if (Math.abs(player.mesh.position.z + 66) < 2.2 && Math.abs(player.mesh.position.x + 12) > 1.9 && Math.abs(player.mesh.position.x - 8) > 1.9) {
@@ -593,7 +614,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z17`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z18`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
