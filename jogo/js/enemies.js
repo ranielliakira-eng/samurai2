@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js?v=20261221z37';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z37';
-import { saidaAudio } from './audio.js?v=20261221z37';
+import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js?v=20261221z38';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z38';
+import { saidaAudio } from './audio.js?v=20261221z38';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z37', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z38', import.meta.url).href;
 let ninjaTemplate = null;
 let ninjaClips = {};
 const ninjaWaiters = [];
@@ -16,7 +16,7 @@ new GLTFLoader().load(NINJA_URL, (gltf) => { window.dispatchEvent(new Event('mod
   for (const fn of ninjaWaiters.splice(0)) fn();
 }, undefined, (e) => console.error('Falha ao carregar ninja:', e));
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z37', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z38', import.meta.url).href;
 let roninTemplate = null;
 let roninClips = {};
 const roninWaiters = [];
