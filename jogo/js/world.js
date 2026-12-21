@@ -295,9 +295,22 @@ export function mapaUnico(scene) {
   });
 }
 export function mulherNoCastelo(scene) {
-  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261222d', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261221v', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     const mulher = gltf.scene; mulher.scale.setScalar(0.9); mulher.position.set(3, 0.95, -204); mulher.rotation.y = 0;
     scene.add(mulher);
+    // Pose natural parada (Idle, bracos abaixados) em vez de T-pose,
+    // no gameplay e ao fundo da cena do ronin.
+    const idle = gltf.animations.find((c) => c.name === 'Idle' || c.name === 'idle');
+    if (idle) {
+      const mixer = new THREE.AnimationMixer(mulher);
+      mixer.clipAction(idle).play();
+      let ultimo = performance.now();
+      setInterval(() => {
+        const agora = performance.now();
+        mixer.update(Math.min(0.05, (agora - ultimo) / 1000));
+        ultimo = agora;
+      }, 33);
+    }
   });
 }
 export function cenarioPraia(scene) {

@@ -1,11 +1,12 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221u';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221u';
-import { createEnemySystem } from './enemies.js?v=20261221u';
-import { createHorseMount } from './mount.js?v=20261221u';
-import { createPlayerSystem } from './player.js?v=20261221u';
-import { createCutscene } from './cutscene.js?v=20261221u';
-import { createRoninScene } from './ronin-scene.js?v=20261221u';
+import { createCombatSystem } from './combat.js?v=20261221v';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221v';
+import { createEnemySystem } from './enemies.js?v=20261221v';
+import { createHorseMount } from './mount.js?v=20261221v';
+import { createPlayerSystem } from './player.js?v=20261221v';
+import { createCutscene } from './cutscene.js?v=20261221v';
+import { createRoninScene } from './ronin-scene.js?v=20261221v';
+import { createFinalScene } from './final-scene.js?v=20261221v';
 
 const scene = new THREE.Scene();
 
@@ -64,6 +65,12 @@ const roninScene = createRoninScene(scene, camera, () => {
   syncPauseButtonUI();
 });
 let cenaRoninJaViu = false;
+// Cena final de agradecimento ao derrotar o ronin; depois dela,
+// a tela de vitoria atual.
+const finalScene = createFinalScene(scene, camera, () => {
+  showEnd('Você derrotou o ronin e resgatou a filha do chefe da vila! 🏯', '#fde047');
+});
+let cenaFinalJaViu = false;
 function comecarJogo() {
   jogoIniciado = true;
   if (!cenaJaRodou) {
@@ -123,6 +130,7 @@ function resetGame() {
   enemySystem.resetWaves();
   for (const ponto of pontosNinja) ponto.feito = false;
   roninFinal = false;
+  cenaFinalJaViu = false;
   for (const caixa of caixasVida) caixa.visible = true;
   endBanner.classList.remove('show');
   const bn = document.getElementById('btn-next'); if (bn) bn.style.display = 'none';
@@ -312,6 +320,16 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+
+  if (finalScene.ativa) {
+    finalScene.update(dt);
+    world.updateChunks(player.mesh.position.x);
+    world.sun.position.set(8, 14, -195);
+    world.sun.target.position.set(0, 0, -202);
+    world.sun.target.updateMatrixWorld();
+    renderer.render(scene, camera);
+    return;
+  }
 
   if (roninScene.ativa) {
     roninScene.update(dt);
@@ -511,7 +529,14 @@ function loop(now) {
       });
 
       if (!gameOver && roninFinal && !enemySystem.enemies.some(e => e.kind === 'ronin' && e.hp > 0)) {
-        showEnd('Você derrotou o ronin e resgatou a filha do chefe da vila! 🏯', '#fde047');
+        if (!cenaFinalJaViu) {
+          cenaFinalJaViu = true;
+          paused = true;
+          syncPauseButtonUI();
+          finalScene.iniciar();
+        } else {
+          showEnd('Você derrotou o ronin e resgatou a filha do chefe da vila! 🏯', '#fde047');
+        }
       }
     }
   }
@@ -531,7 +556,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221u`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221v`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;

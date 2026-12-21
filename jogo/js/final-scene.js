@@ -1,0 +1,190 @@
+// Cena final de agradecimento (~11 s, botao Pular).
+// Depois de derrotar o ronin: a filha do chefe agradece, e o pai
+// (chefe da vila) com dois segurancas agradece tambem. Eles falam
+// para a camera, como na cena do ronin, entao nao importa se o
+// samurai esta montado ou a pe. Depois vem a tela de vitoria.
+// Modelos reaproveitados: mulher de kimono azul; pai e segurancas
+// sao o modelo do ninja com cores diferentes (nao ha modelo de
+// aldeao nos assets), parados em posicao de guarda, sem atacar.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221v', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221v', import.meta.url).href;
+const DURACAO = 11;
+const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
+const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const trecho = (t, a, b) => clamp01((t - a) / (b - a));
+const suave = (v) => v * v * (3 - 2 * v);
+const mistura = (a, b, v) => a + (b - a) * v;
+// Reverencia: desce e volta
+const reverencia = (t, a, b) => Math.sin(trecho(t, a, b) * Math.PI);
+
+export function createFinalScene(scene, camera, onFim) {
+  const grupo = new THREE.Group();
+  grupo.visible = false;
+  scene.add(grupo);
+  const mixers = [];
+  let filha = null;
+  let pai = null;
+  let pronto = false;
+
+  function ator(url, clipNome, pos, escala, rotY, cor) {
+    return new Promise((resolve) => {
+      new GLTFLoader().load(url, (gltf) => {
+        const modelo = cloneSkeleton(gltf.scene);
+        modelo.scale.setScalar(escala);
+        modelo.rotation.y = rotY;
+        modelo.traverse((o) => {
+          if (o.isMesh) {
+            o.castShadow = true;
+            if (cor) { o.material = o.material.clone(); o.material.color.setHex(cor); }
+          }
+        });
+        const caixa = new THREE.Group();
+        caixa.position.set(pos[0], pos[1], pos[2]);
+        caixa.add(modelo);
+        grupo.add(caixa);
+        const clip = gltf.animations.find((c) => c.name === clipNome);
+        if (clip) {
+          const mixer = new THREE.AnimationMixer(modelo);
+          mixer.clipAction(clip).play();
+          mixers.push(mixer);
+        }
+        resolve(caixa);
+      }, undefined, () => resolve(null));
+    });
+  }
+
+  // Grupo diante do castelo, camera ja depois do torii (z=-195,4),
+  // entao nada tampa a cena. Mulher a direita, pai a esquerda dela,
+  // segurancas atras dos dois lados.
+  Promise.all([
+    ator(MULHER_URL, 'Idle', [1.2, 0.95, -203], 0.9, 0, null),
+    ator(NINJA_URL, 'idle', [-1.0, 0.9, -203.2], 1.08, Math.PI / 2, 0xb08954),
+    ator(NINJA_URL, 'idle', [-2.5, 0.9, -204.6], 1.02, Math.PI / 2, 0x44557a),
+    ator(NINJA_URL, 'idle', [2.6, 0.9, -204.6], 1.02, Math.PI / 2, 0x44557a),
+  ]).then(([f, p]) => {
+    filha = f; pai = p;
+    // Ninja: modelo olha +Z com rotacao interna; o grupo gira para
+    // ele ficar de frente para a camera (+z). A caixa do ninja fica
+    // em y=0.9 e o modelo desce 0.9, como nos inimigos do jogo.
+    for (const caixa of grupo.children) {
+      if (caixa !== filha) {
+        caixa.children[0].position.y = -0.9;
+        caixa.rotation.order = 'YXZ';
+        caixa.rotation.y = -Math.PI / 2; // de frente para a camera
+      }
+    }
+    pronto = true;
+  });
+
+  const legenda = document.createElement('div');
+  legenda.style.cssText = 'position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:95;' +
+    'background:rgba(0,0,0,.6);color:#fff;padding:12px 24px;border-radius:12px;' +
+    'font-family:sans-serif;font-size:21px;text-align:center;display:none;max-width:88vw';
+  const btnPular = document.createElement('button');
+  btnPular.textContent = 'Pular ⏭';
+  btnPular.style.cssText = 'position:fixed;right:16px;top:16px;z-index:96;background:rgba(0,0,0,.55);' +
+    'color:#fff;border:1px solid rgba(255,255,255,.5);padding:10px 18px;border-radius:12px;' +
+    'font-family:sans-serif;font-size:16px;display:none';
+  document.body.append(legenda, btnPular);
+
+  let ativa = false;
+  let t = 0;
+  let espera = 0;
+  let fase = 0;
+  let musicaNos = [];
+
+  function pararMusica() {
+    for (const no of musicaNos) { try { no.stop(); } catch (e) {} }
+    musicaNos = [];
+  }
+
+  function iniciarSom() {
+    // Musiquinha de vitoria calma: notas pentatonicas tipo koto
+    try {
+      const AC = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)());
+      if (AC.state === 'suspended') AC.resume();
+      const mestre = AC.createGain();
+      mestre.gain.value = 0.16;
+      mestre.connect(AC.destination);
+      musicaNos.push(mestre);
+      const notas = [523.25, 587.33, 659.25, 783.99, 880, 783.99, 659.25, 587.33, 523.25];
+      notas.forEach((freq, i) => {
+        const quando = AC.currentTime + 0.2 + i * 1.05;
+        const o = AC.createOscillator(); const g = AC.createGain();
+        o.type = 'triangle'; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, quando);
+        g.gain.exponentialRampToValueAtTime(0.5, quando + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, quando + 0.9);
+        o.connect(g); g.connect(mestre);
+        o.start(quando); o.stop(quando + 1);
+        musicaNos.push(o);
+      });
+    } catch (e) {}
+  }
+
+  function iniciar() {
+    ativa = true;
+    t = 0; espera = 0; fase = 0;
+    legenda.style.display = 'none';
+    btnPular.style.display = 'block';
+    for (const sel of ['#hud', '.touch-ui']) {
+      const el = document.querySelector(sel);
+      if (el) el.style.visibility = 'hidden';
+    }
+    iniciarSom();
+  }
+
+  function terminar() {
+    if (!ativa) return;
+    ativa = false;
+    pararMusica();
+    legenda.style.display = 'none';
+    btnPular.style.display = 'none';
+    grupo.visible = false;
+    for (const sel of ['#hud', '.touch-ui']) {
+      const el = document.querySelector(sel);
+      if (el) el.style.visibility = '';
+    }
+    onFim(); // tela de vitoria
+  }
+  btnPular.addEventListener('click', terminar);
+
+  function update(dt) {
+    if (!ativa) return;
+    if (!pronto) {
+      espera += dt;
+      if (espera > 6) terminar();
+      return;
+    }
+    t += dt;
+    for (const mixer of mixers) mixer.update(dt);
+    grupo.visible = true;
+    // Reverencias de agradecimento, cada um na sua fala
+    if (filha) filha.rotation.x = reverencia(t, 1.2, 3.2) * 0.28;
+    if (pai) pai.rotation.x = reverencia(t, 5.4, 7.6) * 0.3;
+    if (t >= 1 && fase === 0) {
+      fase = 1;
+      legenda.textContent = '— ' + FALA_FILHA;
+      legenda.style.display = 'block';
+    } else if (t >= 5 && fase === 1) {
+      fase = 2;
+      legenda.textContent = '— ' + FALA_PAI;
+    } else if (t >= 9.6 && fase === 2) {
+      fase = 3;
+      legenda.style.display = 'none';
+    }
+    // Camera de frente para o grupo, aproximando devagar
+    const aproxima = suave(trecho(t, 0, DURACAO));
+    camera.position.set(mistura(0.4, 0.1, aproxima), mistura(2.3, 2.0, aproxima), mistura(-196.2, -197.0, aproxima));
+    camera.lookAt(0.1, 1.3, -203.2);
+    if (t >= DURACAO) terminar();
+  }
+
+  return { iniciar, update, get ativa() { return ativa; } };
+}
