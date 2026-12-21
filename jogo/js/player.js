@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WORLD_BOUNDS } from './world.js';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221m';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221o';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221m', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221o', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -481,7 +481,7 @@ export function createPlayerSystem(scene) {
     playerMesh.rotation.set(0, 0, 0); // desfaz a queda da morte
     state.hp = 100;
     state.facingX = 0;
-    state.facingZ = 1;
+    state.facingZ = -1; // olhando para o castelo, como no fim da cena
     state.vy = 0;
     state.grounded = true;
     state.attackTime = 0;
@@ -499,8 +499,8 @@ export function createPlayerSystem(scene) {
     wristBent = false;
     state.invuln = 0;
 
-    playerMesh.position.set(-20, 0.9, 6); // inicio a esquerda, perto da praia
-    playerMesh.rotation.set(0, 0, 0);
+    playerMesh.position.set(-12.8, 0.9, -14.5); // mesmo ponto onde termina a luta da cena de abertura
+    playerMesh.rotation.set(0, Math.PI, 0); // de frente para o castelo (-z)
     playerMesh.scale.set(1, 1, 1);
     if (slashTrailMat) slashTrailMat.opacity = 0;
     currentAction = null;

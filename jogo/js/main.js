@@ -1,10 +1,10 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221n';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221n';
-import { createEnemySystem } from './enemies.js?v=20261221n';
-import { createHorseMount } from './mount.js?v=20261221n';
-import { createPlayerSystem } from './player.js?v=20261221n';
-import { createCutscene } from './cutscene.js?v=20261221n';
+import { createCombatSystem } from './combat.js?v=20261221o';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221o';
+import { createEnemySystem } from './enemies.js?v=20261221o';
+import { createHorseMount } from './mount.js?v=20261221o';
+import { createPlayerSystem } from './player.js?v=20261221o';
+import { createCutscene } from './cutscene.js?v=20261221o';
 
 const scene = new THREE.Scene();
 
@@ -24,8 +24,9 @@ for (const [x, z] of [[-2, -105], [-36, -166], [-32, -166]]) {
   caixa.position.set(x, 0.45, z); scene.add(caixa); caixasVida.push(caixa);
 }
 let roninFinal = false;
+// Primeiro ponto longe do inicio/corpos da cena: nao dispara ao nascer
 const pontosNinja = [
-  { x: -12, z: -12, feito: false }, { x: 8, z: -20, feito: false },
+  { x: -12, z: -26, feito: false }, { x: 8, z: -20, feito: false },
   { x: -12, z: -36, feito: false }, { x: 8, z: -48, feito: false },
   { x: -12, z: -60, feito: false }, { x: 8, z: -78, feito: false },
   { x: -12, z: -92, feito: false },
@@ -47,7 +48,8 @@ const endTitle = document.getElementById('end-title');
 let gameOver = false;
 let jogoIniciado = !!window.__jogoIniciado; let paused = !jogoIniciado; // parado ate clicar em Jogar (flag cobre clique antes deste modulo carregar)
 // Cena de abertura: roda uma vez ao clicar em Jogar; ao terminar ou
-// pular, resetGame() deixa o estado limpo e o jogo comeca na praia.
+// pular, resetGame() deixa o estado limpo e o jogo comeca onde a
+// luta da cena terminou, com os dois ninjas caidos no chao.
 const cutscene = createCutscene(scene, player, camera, () => {
   resetGame();
   paused = false;
@@ -502,7 +504,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221n`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221o`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;

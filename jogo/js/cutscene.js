@@ -1,14 +1,15 @@
 // Cena de abertura do samurai2 (~30 s, botão Pular).
 // Usa só elementos que já estão no jogo: a rua da vila, o samurai
 // (o próprio jogador), clones do ninja.glb e a mulher.glb.
-// Ao terminar ou pular, remove os atores da cena e chama onFim(),
-// que reinicia o jogo limpo na praia.
+// Ao terminar ou pular, chama onFim(): o jogo comeca no mesmo ponto
+// da luta e os dois ninjas derrubados continuam caidos no chao
+// (atores da cena, fora do sistema de inimigos e dos blocos).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221n', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221n', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221o', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221o', import.meta.url).href;
 const DURACAO = 30;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -238,8 +239,29 @@ export function createCutscene(scene, player, camera, onFim) {
       if (el) el.style.visibility = '';
     }
     if (mulher) mulher.grupo.visible = false;
-    for (const n of ninjas) n.grupo.visible = false;
-    onFim(); // estado limpo de início de jogo na praia
+    if (ninjas[2]) ninjas[2].grupo.visible = false;
+    // Continuidade: os dois ninjas da barreira ficam caidos onde
+    // caíram, mesmo se a cena foi pulada. Nao contam para os blocos
+    // de progressao (nao sao inimigos do sistema) e nao revivem no
+    // restart: sao parte da historia daquele ponto da vila.
+    const corpos = [[ninjas[0], -13.7, -16.3], [ninjas[1], -11.3, -16.5]];
+    for (const [n, x, z] of corpos) {
+      if (!n) continue;
+      pos(n, x, z, -12.8, -14.5);
+      n.grupo.position.y = 0.9;
+      n.grupo.visible = true;
+      const morte = n.actions.death || n.actions.Death;
+      if (morte) {
+        if (n.atual && n.atual !== morte) n.atual.stop();
+        morte.reset().setLoop(THREE.LoopOnce, 1);
+        morte.clampWhenFinished = true;
+        morte.play();
+        morte.time = Math.max(0, morte.getClip().duration - 0.01); // pose final caido
+        n.atual = morte;
+        n.mixer.update(0);
+      }
+    }
+    onFim(); // jogo comeca onde a luta terminou, olhando para o castelo
   }
   btnPular.addEventListener('click', terminar);
 
