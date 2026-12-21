@@ -11,9 +11,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z12', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z12', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z12', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z13', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z13', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z13', import.meta.url).href;
 const DURACAO = 14.8;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -444,12 +444,18 @@ export function createFinalScene(scene, camera, onFim) {
     // pareciam nao abaixar. Com os ossos, todos abaixam juntos.
     const aplicarReverencia = (caixa, incl, descontoYaw) => {
       if (!caixa) return;
-      caixa.rotation.x = incl + 0.38 * rev;
-      if (rev <= 0) return;
       const yaw = caixa.rotation.y - descontoYaw; // direcao real do olhar
-      // Eixo de dobra no mundo: horizontal, perpendicular ao olhar
+      // Eixo de dobra no mundo: horizontal, perpendicular ao olhar.
+      // A caixa inteira gira em torno desse eixo (e nao rotation.x,
+      // que nos ninjas inclinava de lado por causa do desconto de
+      // yaw e deixava um guarda sem abaixar): os quatro inclinam
+      // para a frente, juntos e na mesma medida.
       const eixo = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-      const qMundo = new THREE.Quaternion().setFromAxisAngle(eixo, 0.16 * rev);
+      const qYaw = new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 1, 0), caixa.rotation.y);
+      caixa.quaternion.setFromAxisAngle(eixo, incl + 0.48 * rev).multiply(qYaw);
+      if (rev <= 0) return;
+      const qMundo = new THREE.Quaternion().setFromAxisAngle(eixo, 0.18 * rev);
       for (const osso of caixa.userData.ossosRev || []) {
         osso.updateWorldMatrix(true, false);
         const qPai = new THREE.Quaternion();
@@ -461,7 +467,8 @@ export function createFinalScene(scene, camera, onFim) {
       }
     };
     aplicarReverencia(pai, inclinacao, -Math.PI / 2);
-    for (const guarda of guardas) aplicarReverencia(guarda, inclinacao, -Math.PI / 2);
+    aplicarReverencia(guardas[0], inclinacao, -Math.PI / 2);
+    aplicarReverencia(guardas[1], inclinacao, -Math.PI / 2);
     aplicarReverencia(filha, 0, 0);
     if (t >= 8.3 && fase === 0) {
       fase = 1;
