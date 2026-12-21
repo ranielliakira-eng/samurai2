@@ -308,7 +308,7 @@ export function mapaUnico(scene) {
   });
 }
 export function mulherNoCastelo(scene) {
-  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261221z6', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261221z7', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     const mulher = gltf.scene; mulher.scale.setScalar(0.9); mulher.position.set(3, 0.95, -204); mulher.rotation.y = 0;
     scene.add(mulher); window.__mulherCastelo = mulher;
     // Pose natural parada (Idle, bracos abaixados) em vez de T-pose,

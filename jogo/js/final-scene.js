@@ -11,9 +11,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z6', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z6', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z6', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z7', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z7', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z7', import.meta.url).href;
 const DURACAO = 13.4;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -23,7 +23,7 @@ const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca es
 // Partidas: pai e segurancas do lado de fora do portao (z=-182),
 // filha diante do castelo. Chegadas: calculadas ao iniciar, em
 // linha diante do samurai (no meio da area, ronin caido ao lado).
-const FILHA_INI = [3.5, -203.5];
+const FILHA_INI = [-6.0, -197.0];
 const PAI_INI = [8.0, -179.4];
 const G1_INI = [7.1, -178.4];
 const G2_INI = [8.9, -178.4];
@@ -46,7 +46,7 @@ export function createFinalScene(scene, camera, onFim) {
   let pai = null;
   let guardas = [];
   let chegou = false;
-  let contexto = { samurai: { x: 4.0, z: -196.0 }, ronin: null };
+  let contexto = { samurai: { x: -12.0, z: -190.0 }, ronin: null };
   let roninProp = null;
   let enc = null; // encenacao calculada ao iniciar
   new GLTFLoader().load(RONIN_URL, (gltf) => {
@@ -136,7 +136,7 @@ export function createFinalScene(scene, camera, onFim) {
       const a = filha.userData.actions;
       filha.userData.animada = !!(a && (a.Run || a.Walk));
       if (filha.userData.animada) {
-        filha.children[0].scale.setScalar(1.0);
+        filha.children[0].scale.setScalar(1.55); // modelo tem ~1,03 m; escala para ~1,6 m
         filha.position.y = 0;
       }
     }
@@ -224,25 +224,32 @@ export function createFinalScene(scene, camera, onFim) {
     // Esconde a mulher do gameplay (parada no castelo): na cena quem
     // aparece e so a atriz, para nao ficarem duas mulheres.
     if (window.__mulherCastelo) window.__mulherCastelo.visible = false;
-    // Encenacao em volta do samurai, no meio da area: ele fica onde
-    // esta, o ronin caido ao lado, e o grupo para em linha diante
-    // dele, do lado do portao. Filha junto ao pai, todos no quadro.
-    const sam = [Math.max(-4, Math.min(12, contexto.samurai.x)),
-                 Math.max(-204, Math.min(-188, contexto.samurai.z))];
-    let dir = [PORTAO[0] - sam[0], PORTAO[1] - sam[1]];
-    const nd = Math.hypot(dir[0], dir[1]) || 1; dir = [dir[0] / nd, dir[1] / nd];
-    const lat = [-dir[1], dir[0]];
-    const ponto = (d, l) => [sam[0] + dir[0] * d + lat[0] * l, sam[1] + dir[1] * d + lat[1] * l];
+    // Encenacao FIXA na praca livre a oeste do santuario, mapeada
+    // da geometria real do castelo (castelo.glb em escala 0,7 em
+    // z=-215: casas em x=+-16, z=-200/-206; santuario x=0, z=-191;
+    // torii x=0, z=-195; caminho de pedra x=0, z=-194..-208).
+    // O gramado em x=-12, z=-190 nao tem casa, muro nem torii:
+    // santuario fica 12 m a leste, casa de cha 11 m ao sul e o
+    // muro da segunda fileira 8 m ao norte. O samurai e encenado
+    // no meio dessa praca (montado, o cavalo vai junto) e o grupo
+    // vem do portao (8,-182) ate diante dele.
+    const SAM = [-12.0, -190.0];
+    if (contexto.player && contexto.player.mesh) {
+      contexto.player.mesh.position.x = SAM[0];
+      contexto.player.mesh.position.z = SAM[1];
+      if (contexto.horseMount && contexto.horseMount.state.mounted) {
+        contexto.horseMount.syncHorseTransform(contexto.player.mesh, contexto.player.state);
+      }
+    }
+    contexto.samurai = { x: SAM[0], z: SAM[1] };
     enc = {
-      sam, dir, lat,
-      // Linha escalonada diante do samurai: filha AO LADO do pai,
-      // um passo a frente dele, para nao ficar escondida atras
-      // dele no plano de perfil; guardas atras, nas pontas.
-      paiFim: ponto(3.9, -0.8), filhaFim: ponto(2.8, 1.1),
-      g1Fim: ponto(5.0, -2.2), g2Fim: ponto(5.0, 2.0),
-      // Centro desejado do corpo caido: ao lado do samurai, no
-      // meio da praca, visivel em todos os planos.
-      ronin: ponto(-0.3, 2.1),
+      sam: SAM,
+      // Linha diante do samurai, do lado do portao: pai no centro,
+      // filha AO LADO dele (2 m), guardas nas pontas atras.
+      paiFim: [-8.8, -189.5], filhaFim: [-9.4, -187.9],
+      g1Fim: [-6.8, -189.0], g2Fim: [-8.9, -186.3],
+      // Centro do corpo caido: ao lado do samurai, no gramado.
+      ronin: [-10.9, -191.9],
     };
     // Corpo do ronin caido e visivel: usa o corpo de cena na pose
     // final do clipe death (no jogo real, no lugar onde ele caiu;
@@ -402,18 +409,17 @@ export function createFinalScene(scene, camera, onFim) {
     // acompanhando a corrida ao encontro; 3) plano de perfil do
     // agradecimento, com samurai, ronin caido, pai, segurancas e
     // filha juntos no mesmo quadro.
-    const meio = [enc.sam[0] + enc.dir[0] * 1.8, enc.sam[1] + enc.dir[1] * 1.8];
-    const ladoCam = enc.lat[0] >= 0 ? 1 : -1;
-    const cam1 = [PORTAO[0] + 7.0, 5.0, PORTAO[1] + 18.0];
-    const alvo1 = [PORTAO[0] - 0.5, 1.2, PORTAO[1] - 3.0];
-    const cam2 = [meio[0] + enc.lat[0] * ladoCam * 21.0, 5.2, meio[1] + enc.lat[1] * ladoCam * 21.0];
-    const alvo2 = [meio[0] + enc.dir[0] * 2.0, 1.0, meio[1] + enc.dir[1] * 2.0];
-    // Plano do agradecimento: perfil pelo lado leste, um pouco do
-    // lado do portao, para ver samurai de frente para o pai, a
-    // filha ao lado dele e o ronin caido no mesmo quadro.
-    const cam3 = [meio[0] - enc.lat[0] * 12.5 + enc.dir[0] * 4.5, 3.6,
-                  meio[1] - enc.lat[1] * 12.5 + enc.dir[1] * 4.5];
-    const alvo3 = [meio[0], 0.9, meio[1]];
+    // Planos fixos na praca livre, sem casa/muro/torii entre a
+    // camera e os atores: 1) de dentro, olhando o portao abrir;
+    // 2) do sul do gramado, acompanhando a corrida ao encontro;
+    // 3) de perfil pelo oeste: samurai no meio da praca, ronin
+    // caido ao lado, pai/filha/guardas diante dele.
+    const cam1 = [2.0, 3.6, -187.0];
+    const alvo1 = [8.0, 1.3, -182.0];
+    const cam2 = [-22.0, 5.0, -199.0];
+    const alvo2 = [-8.0, 1.0, -187.5];
+    const cam3 = [-24.0, 3.4, -182.0];
+    const alvo3 = [-9.3, 0.9, -189.3];
     const mistura3 = (a, b, v) => [mistura(a[0], b[0], v), mistura(a[1], b[1], v), mistura(a[2], b[2], v)];
     const paraPlano2 = suave(trecho(t, 3.4, 4.8));
     const paraPlano3 = suave(trecho(t, CORRIDA_B, CORRIDA_B + 1.2));

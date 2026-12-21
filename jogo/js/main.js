@@ -1,12 +1,12 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221z6';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z6';
-import { createEnemySystem } from './enemies.js?v=20261221z6';
-import { createHorseMount } from './mount.js?v=20261221z6';
-import { createPlayerSystem } from './player.js?v=20261221z6';
-import { createCutscene } from './cutscene.js?v=20261221z6';
-import { createRoninScene } from './ronin-scene.js?v=20261221z6';
-import { createFinalScene } from './final-scene.js?v=20261221z6';
+import { createCombatSystem } from './combat.js?v=20261221z7';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z7';
+import { createEnemySystem } from './enemies.js?v=20261221z7';
+import { createHorseMount } from './mount.js?v=20261221z7';
+import { createPlayerSystem } from './player.js?v=20261221z7';
+import { createCutscene } from './cutscene.js?v=20261221z7';
+import { createRoninScene } from './ronin-scene.js?v=20261221z7';
+import { createFinalScene } from './final-scene.js?v=20261221z7';
 
 const scene = new THREE.Scene();
 
@@ -87,7 +87,7 @@ function comecarJogo() {
     cenaJaRodou = true; cenaRoninJaViu = true; cenaFinalJaViu = true;
     if (assistirCena === 'abertura') cutscene.iniciar();
     else if (assistirCena === 'ronin') roninScene.iniciar();
-    else { player.mesh.position.set(0.0, player.mesh.position.y, -192.5); finalScene.iniciar({ samurai: { x: 0.0, z: -192.5 }, ronin: null, player, horseMount }); }
+    else { player.mesh.position.set(-12.0, player.mesh.position.y, -190.0); finalScene.iniciar({ samurai: { x: -12.0, z: -190.0 }, ronin: null, player, horseMount }); }
     syncPauseButtonUI();
     return;
   }
@@ -575,7 +575,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z6`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z7`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
