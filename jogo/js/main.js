@@ -1,12 +1,12 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221z5';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z5';
-import { createEnemySystem } from './enemies.js?v=20261221z5';
-import { createHorseMount } from './mount.js?v=20261221z5';
-import { createPlayerSystem } from './player.js?v=20261221z5';
-import { createCutscene } from './cutscene.js?v=20261221z5';
-import { createRoninScene } from './ronin-scene.js?v=20261221z5';
-import { createFinalScene } from './final-scene.js?v=20261221z5';
+import { createCombatSystem } from './combat.js?v=20261221z6';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z6';
+import { createEnemySystem } from './enemies.js?v=20261221z6';
+import { createHorseMount } from './mount.js?v=20261221z6';
+import { createPlayerSystem } from './player.js?v=20261221z6';
+import { createCutscene } from './cutscene.js?v=20261221z6';
+import { createRoninScene } from './ronin-scene.js?v=20261221z6';
+import { createFinalScene } from './final-scene.js?v=20261221z6';
 
 const scene = new THREE.Scene();
 
@@ -87,7 +87,7 @@ function comecarJogo() {
     cenaJaRodou = true; cenaRoninJaViu = true; cenaFinalJaViu = true;
     if (assistirCena === 'abertura') cutscene.iniciar();
     else if (assistirCena === 'ronin') roninScene.iniciar();
-    else { player.mesh.position.set(4.0, player.mesh.position.y, -196.0); finalScene.iniciar({ samurai: { x: 4.0, z: -196.0 }, ronin: null }); }
+    else { player.mesh.position.set(0.0, player.mesh.position.y, -192.5); finalScene.iniciar({ samurai: { x: 0.0, z: -192.5 }, ronin: null, player, horseMount }); }
     syncPauseButtonUI();
     return;
   }
@@ -552,7 +552,7 @@ function loop(now) {
           paused = true;
           syncPauseButtonUI();
           const roninCaido = enemySystem.enemies.find(e => e.kind === 'ronin');
-          finalScene.iniciar({ samurai: { x: player.mesh.position.x, z: player.mesh.position.z }, ronin: roninCaido ? roninCaido.mesh : null });
+          finalScene.iniciar({ samurai: { x: player.mesh.position.x, z: player.mesh.position.z }, ronin: roninCaido ? roninCaido.mesh : null, player, horseMount });
         } else {
           showEnd('Você derrotou o ronin e resgatou a filha do chefe da vila! 🏯', '#fde047');
         }
@@ -575,7 +575,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z5`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z6`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
