@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Samurai 3D Simples</title>
-  <link rel="stylesheet" href="./style.css?v=20261221z25" />
+  <link rel="stylesheet" href="./style.css?v=20261221z26" />
   <script>sessionStorage.setItem('samurai2-fase','1');</script>
   <script type="importmap">
   {
@@ -43,13 +43,41 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261221z25"></script>
+  <script type="module" src="./js/main.js?v=20261221z26"></script>
   <div id="loading-screen" style="position:fixed;inset:0;background:#1a1d26;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:99;font-family:sans-serif">
     <div style="font-size:34px">⚔️ Samurai</div>
     <div id="loading-text">Carregando o mundo... 0/17</div>
     <button id="btn-play" disabled style="font-size:22px;padding:14px 44px;border:0;border-radius:12px;background:#b91c1c;color:#fff;opacity:.4">▶ Jogar</button>
+    <button id="btn-tela-cheia-loading" style="font-size:17px;padding:12px 36px;border:1px solid rgba(255,255,255,.5);border-radius:12px;background:rgba(255,255,255,.12);color:#fff">⛶ Tela cheia</button>
   </div>
   <script>
+  // Tela cheia: some a barra do navegador. Se o navegador
+  // embutido nao permitir, so tenta e nao quebra nada.
+  function alternarTelaCheia() {
+    try {
+      const doc = document;
+      const el = doc.documentElement;
+      const atual = doc.fullscreenElement || doc.webkitFullscreenElement;
+      if (atual) {
+        const sair = doc.exitFullscreen || doc.webkitExitFullscreen;
+        if (sair) { const p = sair.call(doc); if (p && p.catch) p.catch(() => {}); }
+      } else {
+        const entrar = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (entrar) { const p = entrar.call(el); if (p && p.catch) p.catch(() => {}); }
+      }
+    } catch (e) { /* sem tela cheia neste navegador */ }
+  }
+    const btnTelaCheia = document.createElement('button');
+    btnTelaCheia.id = 'btn-tela-cheia';
+    btnTelaCheia.type = 'button';
+    btnTelaCheia.textContent = '⛶ Tela cheia';
+    btnTelaCheia.style.cssText = 'position:fixed;left:12px;top:52px;z-index:98;' +
+      'background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.4);' +
+      'border-radius:10px;padding:9px 16px;font-size:15px;font-family:sans-serif;cursor:pointer';
+    btnTelaCheia.addEventListener('click', alternarTelaCheia);
+    document.body.appendChild(btnTelaCheia);
+    document.getElementById('btn-tela-cheia-loading')
+      .addEventListener('click', alternarTelaCheia);
     let carregados = 0;
     // Link direto (?cena=filme ou uma cena so): comeca sozinho
     // assim que carregar, sem passar pelo jogo.
