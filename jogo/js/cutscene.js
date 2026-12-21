@@ -8,8 +8,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221o', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221o', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221p', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221p', import.meta.url).href;
 const DURACAO = 30;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));

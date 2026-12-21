@@ -1,10 +1,11 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221o';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221o';
-import { createEnemySystem } from './enemies.js?v=20261221o';
-import { createHorseMount } from './mount.js?v=20261221o';
-import { createPlayerSystem } from './player.js?v=20261221o';
-import { createCutscene } from './cutscene.js?v=20261221o';
+import { createCombatSystem } from './combat.js?v=20261221p';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221p';
+import { createEnemySystem } from './enemies.js?v=20261221p';
+import { createHorseMount } from './mount.js?v=20261221p';
+import { createPlayerSystem } from './player.js?v=20261221p';
+import { createCutscene } from './cutscene.js?v=20261221p';
+import { createRoninScene } from './ronin-scene.js?v=20261221p';
 
 const scene = new THREE.Scene();
 
@@ -56,6 +57,13 @@ const cutscene = createCutscene(scene, player, camera, () => {
   syncPauseButtonUI();
 });
 let cenaJaRodou = false;
+// Cena do ronin: uma vez por partida ao passar o portao do segundo
+// muro. Nao reseta no restart apos morte (ja viu, nao repete).
+const roninScene = createRoninScene(scene, camera, () => {
+  paused = false;
+  syncPauseButtonUI();
+});
+let cenaRoninJaViu = false;
 function comecarJogo() {
   jogoIniciado = true;
   if (!cenaJaRodou) {
@@ -305,6 +313,16 @@ function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
 
+  if (roninScene.ativa) {
+    roninScene.update(dt);
+    world.updateChunks(player.mesh.position.x);
+    world.sun.position.set(8, 14, -195);
+    world.sun.target.position.set(0, 0, -202);
+    world.sun.target.updateMatrixWorld();
+    renderer.render(scene, camera);
+    return;
+  }
+
   if (cutscene.ativa) {
     cutscene.update(dt);
     world.updateChunks(player.mesh.position.x);
@@ -359,6 +377,15 @@ function loop(now) {
     const faltamDentro = pontosNinja.slice(7).filter(p => !p.feito).length * 2 + vivos.filter(e => e.mesh.position.z <= -150).length;
     const ninjasDentro = faltamDentro === 0;
     if (!ninjasDentro && player.mesh.position.z < -180.5) { player.mesh.position.z = -178.5; mostraAviso(`Derrote todos os ninjas escondidos dentro dos muros primeiro! Faltam ${faltamDentro}.`); }
+    // Passou o portao do segundo muro: cena do ronin, uma vez por
+    // partida. O jogo pausa e o controle volta de onde estava,
+    // montado ou a pe (o samurai nao aparece na cena).
+    if (!cenaRoninJaViu && ninjasDentro && player.mesh.position.z < -183.5) {
+      cenaRoninJaViu = true;
+      paused = true;
+      syncPauseButtonUI();
+      roninScene.iniciar();
+    }
     // rio bloqueia, exceto nas pontes
     if (Math.abs(player.mesh.position.z + 66) < 2.2 && Math.abs(player.mesh.position.x + 12) > 1.9 && Math.abs(player.mesh.position.x - 8) > 1.9) {
       player.mesh.position.z = player.mesh.position.z > -66 ? -63.8 : -68.2;
@@ -504,7 +531,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221o`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221p`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
