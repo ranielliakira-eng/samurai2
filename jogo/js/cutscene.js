@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z32';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z32';
+import { saidaAudio } from './audio.js?v=20261221z33';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z33';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z32', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z32', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z33', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z33', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z32', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z33', import.meta.url).href;
 const DURACAO = 41.9;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -477,12 +477,14 @@ export function createCutscene(scene, player, camera, onFim) {
       mulher.modelo.traverse((o) => {
         if (!o.isBone) return;
         if (/rightarm$/i.test(o.name)) mulher.ossosRapto.bracoPuxado = o;
+        else if (/rightforearm$/i.test(o.name)) mulher.ossosRapto.antePuxado = o;
+        else if (/righthand$/i.test(o.name)) mulher.ossosRapto.maoPuxada = o;
         else if (/leftarm$/i.test(o.name)) mulher.ossosRapto.bracoLivre = o;
         else if (/head$/i.test(o.name)) mulher.ossosRapto.cabeca = o;
         else if (/spine1$/i.test(o.name)) mulher.ossosRapto.coluna = o;
       });
     }
-    const { bracoPuxado, bracoLivre, cabeca, coluna } = mulher.ossosRapto;
+    const { bracoPuxado, antePuxado, maoPuxada, bracoLivre, cabeca, coluna } = mulher.ossosRapto;
     if (bracoPuxado) bracoPuxado.rotateY(1.05 * intensidade); // mao para a frente, puxada
     if (bracoLivre) bracoLivre.rotateY(0.75 * intensidade); // se debatendo para o lado
     if (cabeca) cabeca.rotateY(-0.95 * intensidade); // olhando para tras
@@ -515,6 +517,16 @@ export function createCutscene(scene, player, camera, onFim) {
         for (let k = 0; k < 4; k++) {
           mirarOsso(antebraco, mao, alvo);
           mirarOsso(braco, mao, alvo);
+        }
+        // E o pulso dela vai ate a mao dele: os dois bracos
+        // esticados um para o outro, contato legivel na tela.
+        if (bracoPuxado && antePuxado && maoPuxada) {
+          mao.updateWorldMatrix(true, false);
+          const alvoMao = mao.getWorldPosition(new THREE.Vector3());
+          for (let k = 0; k < 4; k++) {
+            mirarOsso(antePuxado, maoPuxada, alvoMao);
+            mirarOsso(bracoPuxado, maoPuxada, alvoMao);
+          }
         }
       }
     }
@@ -813,7 +825,7 @@ export function createCutscene(scene, player, camera, onFim) {
       // Camera de luta mais perto (~8 m), padrao das cenas de luta
       // do filme: mostra a acao do corte sem cortar os atores em
       // retrato e sem atravessar as casas da vila.
-      camera.position.set(-8.5, 2.9, -10.5);
+      camera.position.set(-8.2, 3.8, -10.5);
       camera.lookAt(-12, 1.2, -19.8);
     } else if (t < 32.4) {
       // 5. O samurai sai de uma das casas e corre para ajudar
@@ -908,7 +920,7 @@ export function createCutscene(scene, player, camera, onFim) {
       // Fecha para ~8 m da acao (antes ~13 m) nos golpes (padrao das cenas de
       // luta do filme), com os dois ninjas, ela e o guarda caido
       // ainda no quadro em retrato.
-      camera.position.set(mistura(-11, -10, cv), mistura(3.4, 2.5, cv), mistura(2.5, -9, cv));
+      camera.position.set(mistura(-9.5, -8.6, cv), mistura(4.2, 3.6, cv), mistura(2.5, -9, cv));
       camera.lookAt(mistura(-21, -12.4, cv), 1.2, mistura(-6.5, -16.8, cv));
     } else if (t < 38.4) {
       // 6. O terceiro ninja foge com ela para o castelo
@@ -925,7 +937,7 @@ export function createCutscene(scene, player, camera, onFim) {
           // Arrastada atras dele: passos curtos e rapidos de walk
           // (nao corrida livre ao lado), tropecando contra o puxao
           const arrasto = Math.sin(t * 6.5) * 0.09;
-          pos(m, -12.0, -19.65 - fuga + arrasto, -12.0, -80);
+          pos(m, -11.9, -18.85 - fuga + arrasto, -11.9, -80);
           m.grupo.position.y = m.grupoY + Math.abs(Math.sin(t * 6.5)) * 0.035;
           andar(m, dt, 'walk', VEL_MULHER_WALK);
           poseRapto(1);
@@ -940,7 +952,7 @@ export function createCutscene(scene, player, camera, onFim) {
       umaVez('grito2', () => { mostrarLegenda('— Tasukete...!'); somGrito(1.15, 0.28); });
       if (t > 34.9) mostrarLegenda('');
       const cv = suave(trecho(t, 32.4, 38.4));
-      camera.position.set(mistura(-10, -6, cv), mistura(2.5, 6, cv), mistura(-9, -12, cv));
+      camera.position.set(mistura(-8.6, -6, cv), mistura(3.6, 6, cv), mistura(-9, -12, cv));
       camera.lookAt(-11, 1.3, mistura(-20, -55, cv));
     } else {
       // 7. A promessa: câmera sobe, castelo ao fundo, escurece
