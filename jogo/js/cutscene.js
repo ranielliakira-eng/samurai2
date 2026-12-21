@@ -1,15 +1,20 @@
 // Cena de abertura do samurai2 (~30 s, botão Pular).
 // Usa só elementos que já estão no jogo: a rua da vila, o samurai
-// (o próprio jogador), clones do ninja.glb e a mulher.glb.
+// (o próprio jogador), clones do ninja.glb, a mulher.glb e o guarda
+// ashigaru (assets/guarda.glb) que acompanha a filha e e derrubado
+// pelos ninjas no comeco do cerco.
 // Ao terminar ou pular, chama onFim(): o jogo comeca no mesmo ponto
-// da luta e os dois ninjas derrubados continuam caidos no chao
-// (atores da cena, fora do sistema de inimigos e dos blocos).
+// da luta e os dois ninjas derrubados e o guarda continuam caidos
+// no chao (atores da cena, fora do sistema de inimigos e dos blocos).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z15', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z15', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z16', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z16', import.meta.url).href;
+// Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
+// ninja recolorido de azul (mesmo fallback da cena final).
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z16', import.meta.url).href;
 const DURACAO = 30;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -63,15 +68,21 @@ function andar(a, dt, clip, velNatural) {
 const VEL_NINJA = 1.35; // walk do ninja em timeScale 1 (jogo: 1.4 p/ ~1.9 m/s)
 const VEL_MULHER_WALK = 1.0;
 const VEL_MULHER_RUN = 2.4;
+const VEL_GUARDA_WALK = 1.4; // walk do ashigaru em timeScale 1
+// Ponto onde o guarda cai, na frente dela, e fica caido na vila
+const GUARDA_CAI = [-13.1, -19.7];
 
 export function createCutscene(scene, player, camera, onFim) {
   // --- atores (carregam em paralelo; a cena espera ficarem prontos) ---
   let mulher = null;
+  let guarda = null;
+  let guardaNovo = false; // ashigaru (sem clipe de morte: tomba o corpo)
+  let cenaTerminada = false; // p/ o guarda cair ja caido se carregar tarde
   const ninjas = [];
   let prontos = false;
   let mulherAnimada = false;
   const loader = new GLTFLoader();
-  let faltam = 2;
+  let faltam = 3;
   const carregou = () => { if (--faltam === 0) prontos = true; };
 
   loader.load(MULHER_URL, (gltf) => {
@@ -103,6 +114,59 @@ export function createCutscene(scene, player, camera, onFim) {
     }
     carregou();
   }, undefined, carregou);
+
+  // Guarda que acompanha a filha: ashigaru (origem no chao, escala
+  // 1, clipes Idle/Walk/Run) ou, sem guarda.glb no repo, um ninja
+  // azul recolorido (origem no centro, clipe death p/ a queda).
+  function montarGuarda(gltf, novo) {
+    const clips = {};
+    for (const clip of gltf.animations) clips[clip.name] = clip;
+    guardaNovo = novo;
+    guarda = novo ? ator(gltf.scene, clips, 1.0, 0) : ator(gltf.scene, clips, 1.02, -0.9);
+    if (!novo) {
+      guarda.modelo.rotation.y = Math.PI / 2;
+      guarda.offsetYaw = -Math.PI / 2;
+      guarda.modelo.traverse((o) => {
+        if (o.isMesh) { o.material = o.material.clone(); o.material.color.setHex(0x44557a); }
+      });
+    }
+    guarda.grupoY = novo ? 0 : 0.9;
+    guarda.grupo.rotation.order = 'YXZ'; // tombo da queda em torno do eixo do olhar
+    guarda.grupo.visible = false;
+    scene.add(guarda.grupo);
+    if (cenaTerminada) deixarGuardaCaido();
+    carregou();
+  }
+  loader.load(GUARDA_URL, (gltf) => montarGuarda(gltf, true), undefined,
+    () => loader.load(NINJA_URL, (gltf) => montarGuarda(gltf, false), undefined, carregou));
+
+  // Pose final do guarda derrubado, no ponto onde caiu. Ashigaru
+  // nao tem clipe de morte: o corpo tomba para tras (rotation.x com
+  // ordem YXZ gira em torno do eixo horizontal perpendicular ao
+  // olhar) e fica deitado; o fallback usa o clipe death do ninja.
+  function deixarGuardaCaido() {
+    if (!guarda) return;
+    pos(guarda, GUARDA_CAI[0], GUARDA_CAI[1], GUARDA_CAI[0], GUARDA_CAI[1] - 5, true);
+    guarda.grupo.visible = true;
+    if (guardaNovo) {
+      guarda.grupo.rotation.x = -Math.PI / 2 + 0.06; // de costas no chao
+      guarda.grupo.position.y = 0.16; // espessura do corpo, sem afundar
+      tocar(guarda, 'idle', 0.01);
+    } else {
+      guarda.grupo.rotation.x = 0;
+      guarda.grupo.position.y = 0.9;
+      const morte = guarda.actions.death || guarda.actions.Death;
+      if (morte) {
+        if (guarda.atual && guarda.atual !== morte) guarda.atual.stop();
+        morte.reset().setLoop(THREE.LoopOnce, 1);
+        morte.clampWhenFinished = true;
+        morte.play();
+        morte.time = Math.max(0, morte.getClip().duration - 0.01);
+        guarda.atual = morte;
+        guarda.mixer.update(0);
+      }
+    }
+  }
 
   // --- interface da cena: legenda, grito, botão Pular, fade ---
   const legenda = document.createElement('div');
@@ -263,6 +327,13 @@ export function createCutscene(scene, player, camera, onFim) {
 
   function iniciar() {
     ativa = true;
+    cenaTerminada = false;
+    if (guarda) { // recomeca em pe, ao lado dela
+      guarda.grupo.rotation.x = 0;
+      guarda.grupo.visible = false;
+      guarda.posAnt = null;
+      guarda.orientado = false;
+    }
     t = 0; espera = 0;
     eventos.clear();
     legenda.style.display = 'block';
@@ -289,8 +360,11 @@ export function createCutscene(scene, player, camera, onFim) {
       const el = document.querySelector(sel);
       if (el) el.style.visibility = '';
     }
+    cenaTerminada = true;
     if (mulher) mulher.grupo.visible = false;
     if (ninjas[2]) ninjas[2].grupo.visible = false;
+    // O guarda derrubado tambem fica caido na vila, como os ninjas
+    deixarGuardaCaido();
     // Continuidade: os dois ninjas da barreira ficam caidos onde
     // caíram, mesmo se a cena foi pulada. Nao contam para os blocos
     // de progressao (nao sao inimigos do sistema) e nao revivem no
@@ -332,6 +406,7 @@ export function createCutscene(scene, player, camera, onFim) {
     t += dt;
     if (mulher) mulher.mixer.update(dt);
     for (const n of ninjas) n.mixer.update(dt);
+    if (guarda) guarda.mixer.update(dt);
     player.updateTimersAndVisuals(dt, false);
 
     const m = mulher;
@@ -352,6 +427,13 @@ export function createCutscene(scene, player, camera, onFim) {
           pos(m, -12, -18, -12, -30); // estática: já na posição, sem deslizar
         }
       }
+      if (guarda) {
+        // O guarda acompanha ela pela rua, um passo ao lado
+        guarda.grupo.visible = true;
+        guarda.grupo.rotation.x = 0;
+        pos(guarda, -10.6, mistura(-10, -18, trecho(t, 0, 5)), -10.6, -30);
+        andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
+      }
       camera.position.set(mistura(-4, -5.5, v), 3.2, mistura(2, -9, v));
       camera.lookAt(-12, 1.3, mistura(-8, -18, v));
     } else if (t < 10) {
@@ -369,15 +451,46 @@ export function createCutscene(scene, player, camera, onFim) {
       const origens = [[-19, -26], [-5, -26], [-12, -30]];
       ninjas.forEach((n, i) => {
         n.grupo.visible = true;
-        const x = mistura(origens[i][0], cercos[i][0], v);
-        const z = mistura(origens[i][1], cercos[i][1], v);
-        pos(n, x, z, -12, -18);
+        let x = mistura(origens[i][0], cercos[i][0], v);
+        let z = mistura(origens[i][1], cercos[i][1], v);
+        if (i === 0 && t >= 7.5) {
+          // O primeiro ninja avanca sobre o guarda para derruba-lo
+          const avanco = trecho(t, 7.5, 8.3);
+          x = mistura(cercos[0][0], GUARDA_CAI[0] - 0.55, avanco);
+          z = mistura(cercos[0][1], GUARDA_CAI[1] - 0.95, avanco);
+        }
+        pos(n, x, z, i === 0 && t >= 7.5 ? GUARDA_CAI[0] : -12,
+          i === 0 && t >= 7.5 ? GUARDA_CAI[1] : -18);
         n.grupo.position.y = 0.9;
-        // entram correndo pelo chao, passos casados com o deslocamento
-        andar(n, dt, 'walk', VEL_NINJA);
+        // entram correndo pelo chao, passos casados com o deslocamento;
+        // o primeiro golpeia o guarda ao chegar nele
+        if (i === 0 && t >= 8.3) tocar(n, 'attack');
+        else andar(n, dt, 'walk', VEL_NINJA);
       });
-      umaVez('grito1', () => { legenda.textContent = '— Tasukete!'; somGrito(1, 0.5); });
-      if (t > 8.6) legenda.textContent = '';
+      if (guarda) {
+        guarda.grupo.visible = true;
+        if (t < 8.35) {
+          // Entra na frente dela, entre ela e os ninjas
+          const entra = trecho(t, 5.2, 7.2);
+          pos(guarda, mistura(-10.6, GUARDA_CAI[0], entra),
+            mistura(-18, GUARDA_CAI[1], entra), GUARDA_CAI[0], -30);
+          andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
+        } else if (guardaNovo) {
+          // Derrubado pelo golpe: tomba para tras e fica caido
+          const queda = suave(trecho(t, 8.35, 9.05));
+          pos(guarda, GUARDA_CAI[0], GUARDA_CAI[1], GUARDA_CAI[0], -30, true);
+          guarda.grupo.rotation.x = (-Math.PI / 2 + 0.06) * queda;
+          guarda.grupo.position.y = 0.16 * queda;
+          tocar(guarda, 'idle');
+        } else {
+          pos(guarda, GUARDA_CAI[0], GUARDA_CAI[1], GUARDA_CAI[0], -30, true);
+          guarda.grupo.position.y = 0.9;
+          tocar(guarda, 'death');
+        }
+      }
+      // Ela grita quando o guarda cai
+      if (t >= 8.5) umaVez('grito1', () => { legenda.textContent = '— Tasukete!'; somGrito(1, 0.5); });
+      if (t > 9.7) legenda.textContent = '';
       camera.position.set(-5.5, 3.4, -9);
       camera.lookAt(-12, 1.3, -19);
     } else if (t < 20) {
@@ -406,7 +519,7 @@ export function createCutscene(scene, player, camera, onFim) {
       // impedir o resgate: barreira perto dele, e ali recebem os golpes
       const barreira = trecho(t, 10.5, 13.5); // linear: passos casados
       if (n1) {
-        pos(n1, mistura(-14.2, -13.7, barreira), mistura(-20.5, -16.3, barreira), sx, sz);
+        pos(n1, mistura(GUARDA_CAI[0] - 0.55, -13.7, barreira), mistura(GUARDA_CAI[1] - 0.95, -16.3, barreira), sx, sz);
         // entra andando na frente do samurai; parado so depois de chegar
         if (t < 13.5) andar(n1, dt, 'walk', VEL_NINJA);
         else tocar(n1, t < 15.2 ? 'idle' : 'death');
