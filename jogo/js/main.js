@@ -1,14 +1,14 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221z29';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z29';
-import { createEnemySystem } from './enemies.js?v=20261221z29';
-import { createHorseMount } from './mount.js?v=20261221z29';
-import { createPlayerSystem } from './player.js?v=20261221z29';
-import { createCutscene } from './cutscene.js?v=20261221z29';
-import { createRoninScene } from './ronin-scene.js?v=20261221z29';
-import { createFinalScene } from './final-scene.js?v=20261221z29';
-import { createFilmeScenes } from './filme-scenes.js?v=20261221z29';
-import { saidaAudio } from './audio.js?v=20261221z29';
+import { createCombatSystem } from './combat.js?v=20261221z30';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221z30';
+import { createEnemySystem } from './enemies.js?v=20261221z30';
+import { createHorseMount } from './mount.js?v=20261221z30';
+import { createPlayerSystem } from './player.js?v=20261221z30';
+import { createCutscene } from './cutscene.js?v=20261221z30';
+import { createRoninScene } from './ronin-scene.js?v=20261221z30';
+import { createFinalScene } from './final-scene.js?v=20261221z30';
+import { createFilmeScenes } from './filme-scenes.js?v=20261221z30';
+import { saidaAudio } from './audio.js?v=20261221z30';
 
 const scene = new THREE.Scene();
 
@@ -110,10 +110,10 @@ const finalScene = createFinalScene(scene, camera, () => {
   showEnd('Você derrotou o ronin e resgatou a filha do chefe da vila! 🏯', '#fde047');
 });
 let cenaFinalJaViu = false;
-// Cenas 3 a 6 do minifilme (cavalo, ponte, arrozais, muros): uma
-// vez por partida, nos pontos certos do mapa, sem travar quem so
-// quer jogar (botao Pular aplica o mesmo estado final). Durante a
-// cena os inimigos do gameplay somem para nao duplicar atores.
+// Cenas do minifilme: no jogo so a dos arrozais dispara (uma vez
+// por partida); cavalo, ponte, muros e luta final ficam so no
+// filme e nos links diretos. Durante a cena os inimigos do
+// gameplay somem para nao duplicar atores.
 const cenasFilmeVistas = { cavalo: false, ponte: false, arrozais: false, muros: false };
 let inimigosEscondidos = [];
 function esconderInimigosGameplay() {
@@ -182,9 +182,9 @@ function mostrarCreditosFilme() {
     'Roteiro e direção: <b>Ranielli</b><br>Uma produção <b>Muse</b></div>' +
     '<div style="font-size:16px;max-width:460px;line-height:1.5;margin-top:8px">' +
     'Gostou da história? Agora é a sua vez: jogue e resgate a filha do chefe da vila!</div>' +
-    '<button onclick="location.href=\'?v=20261221z29\'" style="font-size:20px;padding:14px 40px;border:0;' +
+    '<button onclick="location.href=\'?v=20261221z30\'" style="font-size:20px;padding:14px 40px;border:0;' +
     'border-radius:12px;background:#b91c1c;color:#fff;min-width:280px">▶ Jogar agora</button>' +
-    '<button onclick="location.href=\'?v=20261221z29&cena=filme\'" style="font-size:17px;padding:12px 40px;border:0;' +
+    '<button onclick="location.href=\'?v=20261221z30&cena=filme\'" style="font-size:17px;padding:12px 40px;border:0;' +
     'border-radius:12px;background:rgba(255,255,255,.16);color:#fff;min-width:280px">🎬 Assistir de novo</button>' +
     '<button onclick="location.href=\'../\'" style="font-size:17px;padding:12px 40px;border:0;' +
     'border-radius:12px;background:rgba(255,255,255,.16);color:#fff;min-width:280px">🏠 Menu principal</button>' +
@@ -568,24 +568,16 @@ function loop(now) {
       syncPauseButtonUI();
       iniciarCenaRonin();
     }
-    // Cenas do minifilme nos pontos do mapa (uma vez por partida).
-    // Respeitam os blocos: ponte so com a vila limpa, muros so com
-    // os portoes liberados, para a cena nao furar a progressao.
+    // No jogo, pegar o cavalo, atravessar a ponte, lutar entre
+    // os muros e lutar com o ronin acontecem jogando, sem parar
+    // para cena: essas cenas ficam so no minifilme (?cena=filme
+    // e links diretos). So a cena dos arrozais continua no jogo,
+    // uma vez por partida, montado na area das hortas.
     if (!assistirCena && player.state.hp > 0) {
-      const px = player.mesh.position.x, pz = player.mesh.position.z;
-      const pertoRua = Math.abs(px + 12) < 4.5 || Math.abs(px - 8) < 4.5;
-      if (!cenasFilmeVistas.cavalo && !horseMount.state.mounted && !horseMount.state.caido &&
-          pz < -18 && pz > -40 && Math.hypot(px + 2, pz + 38) < 17) {
-        iniciarCenaFilme('cavalo');
-      } else if (!cenasFilmeVistas.ponte && horseMount.state.mounted && faltamVila === 0 &&
-          pz < -54 && pz > -64 && pertoRua) {
-        iniciarCenaFilme('ponte');
-      } else if (!cenasFilmeVistas.arrozais && horseMount.state.mounted &&
+      const pz = player.mesh.position.z;
+      if (!cenasFilmeVistas.arrozais && horseMount.state.mounted &&
           pz < -84 && pz > -124) {
         iniciarCenaFilme('arrozais');
-      } else if (!cenasFilmeVistas.muros && horseMount.state.mounted && ninjasAntes &&
-          pz < -143 && pz > -152 && pertoRua) {
-        iniciarCenaFilme('muros');
       }
     }
     // rio bloqueia, exceto nas pontes
@@ -741,7 +733,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z29`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221z30`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
