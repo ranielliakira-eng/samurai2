@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Samurai 3D Simples</title>
-  <link rel="stylesheet" href="./style.css?v=20261221x" />
+  <link rel="stylesheet" href="./style.css?v=20261221y" />
   <script>sessionStorage.setItem('samurai2-fase','1');</script>
   <script type="importmap">
   {
@@ -43,7 +43,7 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261221x"></script>
+  <script type="module" src="./js/main.js?v=20261221y"></script>
   <div id="loading-screen" style="position:fixed;inset:0;background:#1a1d26;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:99;font-family:sans-serif">
     <div style="font-size:34px">⚔️ Samurai</div>
     <div id="loading-text">Carregando o mundo... 0/17</div>
@@ -51,16 +51,29 @@
   </div>
   <script>
     let carregados = 0;
+    // Link direto de cena (?cena=abertura|ronin|final): comeca sozinho
+    // assim que carregar, sem passar pelo jogo.
+    const cenaDireta = new URLSearchParams(location.search).get('cena');
+    const assistirCena = ['abertura','ronin','final'].includes(cenaDireta);
+    if (assistirCena) document.getElementById('btn-play').textContent = '▶ Assistir cena';
+    let comecou = false;
+    function comecar() {
+      if (comecou) return; comecou = true;
+      document.getElementById('loading-screen').style.display = 'none';
+      window.__jogoIniciado = true; window.dispatchEvent(new Event('jogo-iniciado'));
+    }
+    function pronto() {
+      const b = document.getElementById('btn-play'); b.disabled = false; b.style.opacity = 1;
+      document.getElementById('loading-text').textContent = 'Tudo pronto!';
+      if (assistirCena) comecar();
+    }
     window.addEventListener('modelo-carregado', () => {
       carregados++;
       document.getElementById('loading-text').textContent = 'Carregando o mundo... ' + Math.min(carregados, 18) + '/17';
-      if (carregados >= 17) { const b = document.getElementById('btn-play'); b.disabled = false; b.style.opacity = 1; document.getElementById('loading-text').textContent = 'Tudo pronto!'; }
+      if (carregados >= 17) pronto();
     });
-    setTimeout(() => { const b = document.getElementById('btn-play'); b.disabled = false; b.style.opacity = 1; }, 25000);
-    document.getElementById('btn-play').addEventListener('click', () => {
-      document.getElementById('loading-screen').style.display = 'none';
-      window.__jogoIniciado = true; window.dispatchEvent(new Event('jogo-iniciado'));
-    });
+    setTimeout(pronto, 25000);
+    document.getElementById('btn-play').addEventListener('click', comecar);
   </script>
 </body>
 </html>

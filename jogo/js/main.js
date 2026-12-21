@@ -1,12 +1,12 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261221x';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221x';
-import { createEnemySystem } from './enemies.js?v=20261221x';
-import { createHorseMount } from './mount.js?v=20261221x';
-import { createPlayerSystem } from './player.js?v=20261221x';
-import { createCutscene } from './cutscene.js?v=20261221x';
-import { createRoninScene } from './ronin-scene.js?v=20261221x';
-import { createFinalScene } from './final-scene.js?v=20261221x';
+import { createCombatSystem } from './combat.js?v=20261221y';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261221y';
+import { createEnemySystem } from './enemies.js?v=20261221y';
+import { createHorseMount } from './mount.js?v=20261221y';
+import { createPlayerSystem } from './player.js?v=20261221y';
+import { createCutscene } from './cutscene.js?v=20261221y';
+import { createRoninScene } from './ronin-scene.js?v=20261221y';
+import { createFinalScene } from './final-scene.js?v=20261221y';
 
 const scene = new THREE.Scene();
 
@@ -48,11 +48,17 @@ const endBanner = document.getElementById('end-banner');
 const endTitle = document.getElementById('end-title');
 
 let gameOver = false;
+// Link direto para assistir uma cena sem jogar: ?cena=abertura|ronin|final
+// Toca so a cena (com botao Pular) e volta ao menu, sem partida.
+const cenaDireta = new URLSearchParams(location.search).get('cena');
+const assistirCena = ['abertura','ronin','final'].includes(cenaDireta) ? cenaDireta : null;
+function voltarAoMenu() { location.href = '../'; }
 let jogoIniciado = !!window.__jogoIniciado; let paused = !jogoIniciado; // parado ate clicar em Jogar (flag cobre clique antes deste modulo carregar)
 // Cena de abertura: roda uma vez ao clicar em Jogar; ao terminar ou
 // pular, resetGame() deixa o estado limpo e o jogo comeca onde a
 // luta da cena terminou, com os dois ninjas caidos no chao.
 const cutscene = createCutscene(scene, player, camera, () => {
+  if (assistirCena) { voltarAoMenu(); return; }
   resetGame();
   paused = false;
   syncPauseButtonUI();
@@ -61,6 +67,7 @@ let cenaJaRodou = false;
 // Cena do ronin: uma vez por partida ao passar o portao do segundo
 // muro. Nao reseta no restart apos morte (ja viu, nao repete).
 const roninScene = createRoninScene(scene, camera, () => {
+  if (assistirCena) { voltarAoMenu(); return; }
   paused = false;
   syncPauseButtonUI();
 });
@@ -68,11 +75,22 @@ let cenaRoninJaViu = false;
 // Cena final de agradecimento ao derrotar o ronin; depois dela,
 // a tela de vitoria atual.
 const finalScene = createFinalScene(scene, camera, () => {
+  if (assistirCena) { voltarAoMenu(); return; }
   showEnd('Você derrotou o ronin e resgatou a filha do chefe da vila! 🏯', '#fde047');
 });
 let cenaFinalJaViu = false;
 function comecarJogo() {
   jogoIniciado = true;
+  if (assistirCena) {
+    // So a cena pedida no link; gameplay parado e volta ao menu no fim.
+    paused = true;
+    cenaJaRodou = true; cenaRoninJaViu = true; cenaFinalJaViu = true;
+    if (assistirCena === 'abertura') cutscene.iniciar();
+    else if (assistirCena === 'ronin') roninScene.iniciar();
+    else finalScene.iniciar();
+    syncPauseButtonUI();
+    return;
+  }
   if (!cenaJaRodou) {
     cenaJaRodou = true;
     paused = true; // gameplay parado durante a cena
@@ -556,7 +574,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221x`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261221y`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
