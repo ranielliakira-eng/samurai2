@@ -66,7 +66,9 @@ function bladeGeometry() {
   return geo;
 }
 
-export function createKatana() {
+// cabo: comprimento do cabo; curto (0,15) para a mao segurar perto
+// da guarda e so a pontinha do cabo sair do outro lado da mao.
+export function createKatana(cabo = 0.26) {
   const katana = new THREE.Group();
   katana.name = 'katana';
 
@@ -109,18 +111,18 @@ export function createKatana() {
 
   // Cabo (tsuka) oval, levemente afilado, com trancado
   const handle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0165, 0.0145, 0.26, 24),
+    new THREE.CylinderGeometry(0.0165, 0.0145, cabo, 24),
     new THREE.MeshStandardMaterial({ map: wrapTexture(), roughness: 0.85, metalness: 0.05 }),
   );
   handle.name = 'handle';
-  handle.position.y = -0.152;
+  handle.position.y = -(0.022 + cabo / 2);
   handle.scale.z = 0.72;
   handle.castShadow = true;
   katana.add(handle);
 
   // Kashira (ponteira do cabo)
   const kashira = new THREE.Mesh(new THREE.CylinderGeometry(0.0155, 0.0135, 0.02, 24), darkMetal);
-  kashira.position.y = -0.29;
+  kashira.position.y = -(0.032 + cabo);
   kashira.scale.z = 0.72;
   katana.add(kashira);
 
@@ -144,6 +146,7 @@ export function attachKatanaToRightHand(root, {
   position = null, // padrao: desce do pulso para o centro da palma
   rotation = null,
   scale = null,
+  cabo = 0.26,
 } = {}) {
   const hand = findRightHandBone(root);
   if (!hand) return null;
@@ -161,7 +164,7 @@ export function attachKatanaToRightHand(root, {
   // O samurai/ronin do kit ja traz espadas na cintura (attach-belt):
   // esconde essa malha para nao duplicar com a katana na mao.
   root.traverse((o) => { if (o.name === 'attach-belt-mesh') o.visible = false; });
-  const katana = createKatana();
+  const katana = createKatana(cabo);
   katana.position.copy(position || (kit
     ? new THREE.Vector3(-0.10, 0, 0)
     : new THREE.Vector3(0, 0.14 * fator, 0)));
