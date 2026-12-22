@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z51';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z51';
+import { saidaAudio } from './audio.js?v=20261221z52';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z52';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z51', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z51', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z52', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z52', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -441,7 +441,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     // parar entre as cenas) e freia ate zero no ponto do cerco.
     dados = { lane, centro, zInicio, xInicio,
       chegada: Math.max(1.6, dist2(xInicio, zInicio, centro[0], centro[1]) / 6.5 * 1.35) };
-    duracao = dados.chegada + 5.5;
+    duracao = dados.chegada + 6.2;
     horseMount.state.mounted = true;
     alocar(4);
   }
@@ -449,7 +449,10 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     const { lane, centro, zInicio, xInicio, chegada } = dados;
     const [cx, cz] = centro;
     const luta = chegada; // para so quando os ninjas fecham o cerco
-    mostrarLegenda(t < luta ? '' : (t < chegada + 3.5 ? 'Encurralado!' : ''));
+    // Tempos da luta montada: vira galopando p/ um lado, corta,
+    // vira galopando p/ o outro, corta, volta p/ frente e sai.
+    const CORTE1 = 0.8, CORTE2 = 2.6, FIM_LUTA = 4.2;
+    mostrarLegenda(t < luta ? '' : (t < chegada + FIM_LUTA ? 'Encurralado!' : ''));
     if (t < chegada) {
       dados.galoparNoLugar = false;
       // Galope continuo da ponte: comeca a 6,5 m/s e desacelera
@@ -458,30 +461,46 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       const v = trecho(t, 0, chegada);
       const p = -0.65 * v * v * v + 0.3 * v * v + 1.35 * v;
       const dp = -1.95 * v * v + 0.6 * v + 1.35;
-      // No fim da chegada ja esta virado para frente (0,-1), igual
-      // a pose dos cortes: o cavalo para alinhado e nao gira no golpe
+      // No fim da chegada ja esta virado para frente (0,-1): a
+      // partir dai o cavalo vira galopando no lugar p/ cada lado
       const alinhar = suave(trecho(v, 0.55, 1));
       samuraiEm(mistura(xInicio, cx, suave(v)), 1.86, mistura(zInicio, cz, p),
         mistura((cx - xInicio) * 6 * v * (1 - v), 0, alinhar),
         mistura((cz - zInicio) * dp, -1, alinhar), true, true);
-    } else if (t < chegada + 3.5) {
+    } else if (t < chegada + FIM_LUTA) {
       // Dois cortes de verdade, um para cada lado, sem torcer o
-      // tronco: corpo inteiro virado para frente, fixo na sela, e
-      // quem corta para cada lado e so o braco com a katana
-      // (player.js trava tronco/pescoco/cabeca na pose sentada).
-      // O cavalo fica na posicao, mas galopando no lugar durante
-      // os cortes: patas em galope, corpo parado, sem deslizar.
-      dados.manterCavalo = true;
+      // tronco (player.js trava tronco/pescoco/cabeca na pose
+      // sentada; quem corta e so o braco com a katana). Quem vira
+      // para os ninjas de cada lado e o cavalo: ele gira sobre o
+      // proprio eixo galopando no lugar, patas em galope
+      // acompanhando o giro, sem deslizar de lado; o samurai vai
+      // junto, tronco sempre para frente em relacao ao cavalo.
+      // O centro (cx, cz) nao sai do lugar: so a direcao muda,
+      // com giro suave (acelera e freia nas pontas) e pausa
+      // virado para cada lado enquanto o corte acontece.
+      dados.manterCavalo = true; // direcao do cavalo e daqui, nao do sync
       dados.galoparNoLugar = true;
-      samuraiEm(cx, 1.86, cz, 0, -1, false, true);
+      const u = t - luta;
+      const AMP = 0.85; // ~49 graus: encara os ninjas da frente de cada lado
+      let giro;
+      if (u < CORTE1) giro = AMP * suave(trecho(u, 0, CORTE1));
+      else if (u < CORTE1 + 0.5) giro = AMP;
+      else if (u < CORTE2) giro = AMP - 2 * AMP * suave(trecho(u, CORTE1 + 0.5, CORTE2));
+      else if (u < CORTE2 + 0.5) giro = -AMP;
+      else giro = -AMP + AMP * suave(trecho(u, CORTE2 + 0.5, FIM_LUTA));
+      const fx = Math.sin(giro), fz = -Math.cos(giro);
+      samuraiEm(cx, 1.86, cz, fx, fz, false, true);
+      horseMount.state.facingX = fx;
+      horseMount.state.facingZ = fz;
+      horseMount.mesh.rotation.y = Math.atan2(-fz, fx);
       if (player.setTrunkTwist) player.setTrunkTwist(0);
-      if (t >= luta + 0.5) umaVez('corteDireita', () => player.requestMountedCut(2));
-      if (t >= luta + 1.6) umaVez('corteEsquerda', () => player.requestMountedCut(3));
+      if (t >= luta + CORTE1) umaVez('corteDireita', () => player.requestMountedCut(2));
+      if (t >= luta + CORTE2) umaVez('corteEsquerda', () => player.requestMountedCut(3));
     } else {
       dados.manterCavalo = false;
       dados.galoparNoLugar = false;
       if (player.setTrunkTwist) player.setTrunkTwist(0);
-      const v = trecho(t, chegada + 3.5, duracao);
+      const v = trecho(t, chegada + FIM_LUTA, duracao);
       // Orientacao na direcao real da saida (sem deslizar diagonal)
       samuraiEm(mistura(cx, lane, suave(v)), 1.86, mistura(cz, cz - 24, v),
         (lane - cx) * 1.5, -24, true, true);
@@ -502,7 +521,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
         pos(n, bx, bz, cx, cz);
         // Cercando parados; caem so no contato de cada corte:
         // lado de ca (i<2) no 1o corte, outro lado no 2o corte
-        const cai = i < 2 ? luta + 0.5 + CONTATO : luta + 1.6 + CONTATO;
+        const cai = i < 2 ? luta + CORTE1 + CONTATO : luta + CORTE2 + CONTATO;
         tocar(n, t < cai ? 'idle' : 'death');
       }
     });
