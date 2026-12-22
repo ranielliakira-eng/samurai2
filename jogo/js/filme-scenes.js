@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z45';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z45';
+import { saidaAudio } from './audio.js?v=20261221z46';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z46';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z45', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z45', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z46', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z46', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -457,8 +457,12 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       const v = trecho(t, 0, chegada);
       const p = -0.65 * v * v * v + 0.3 * v * v + 1.35 * v;
       const dp = -1.95 * v * v + 0.6 * v + 1.35;
+      // No fim da chegada ja esta virado para frente (0,-1), igual
+      // a pose dos cortes: o cavalo para alinhado e nao gira no golpe
+      const alinhar = suave(trecho(v, 0.55, 1));
       samuraiEm(mistura(xInicio, cx, suave(v)), 1.86, mistura(zInicio, cz, p),
-        (cx - xInicio) * 6 * v * (1 - v), (cz - zInicio) * dp, true, true);
+        mistura((cx - xInicio) * 6 * v * (1 - v), 0, alinhar),
+        mistura((cz - zInicio) * dp, -1, alinhar), true, true);
     } else if (t < chegada + 3.5) {
       // Dois cortes de verdade, um para cada lado: vira o tronco
       // sentado para o lado do corte (o cavalo fica virado p/ frente)
