@@ -10,8 +10,8 @@
 <div style="position:fixed;inset:0;background:linear-gradient(rgba(20,16,40,.35),rgba(20,16,40,.65)),url('assets/Capa%20do%20jogo%20(1).jpg') center/cover;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:sans-serif">
 <div style="font-size:40px">⚔️ Samurai</div>
 <div style="font-size:16px;max-width:520px;text-align:center;line-height:1.5;padding:0 20px">Ao entardecer, ninjas raptaram a filha do chefe da aldeia e fugiram pela praia. Você é o samurai da vila: corra atrás deles e resgate-a!</div>
-<button onclick="location.href='jogo/?v=20261222z58'" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#b91c1c;color:#fff;min-width:280px">▶ Começar o jogo</button>
-<button onclick="location.href='jogo/?v=20261222z58&cena=filme'" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;min-width:280px">🎬 Assistir o minifilme</button>
+<button onclick="location.href='jogo/?v=20261222z59'" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:#b91c1c;color:#fff;min-width:280px">▶ Começar o jogo</button>
+<button onclick="location.href='jogo/?v=20261222z59&cena=filme'" style="font-size:20px;padding:14px 40px;border:0;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;min-width:280px">🎬 Assistir o minifilme</button>
 <button id="btn-tela-cheia" onclick="alternarTelaCheia()" style="font-size:17px;padding:12px 40px;border:1px solid rgba(255,255,255,.5);border-radius:12px;background:rgba(0,0,0,.35);color:#fff;min-width:280px">⛶ Tela cheia</button>
 </div>
 <script>
@@ -35,7 +35,7 @@
   // ?cena=abertura|cavalo|ponte|arrozais|muros|ronin|luta|final
   const cenaDireta = new URLSearchParams(location.search).get('cena');
   if (['filme','abertura','cavalo','ponte','arrozais','muros','ronin','luta','final'].includes(cenaDireta)) {
-    location.replace('jogo/?v=20261222z58&cena=' + cenaDireta);
+    location.replace('jogo/?v=20261222z59&cena=' + cenaDireta);
   }
 </script>
 </body>
