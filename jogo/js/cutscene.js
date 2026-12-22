@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z48';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z48';
+import { saidaAudio } from './audio.js?v=20261221z49';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z49';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z48', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z48', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z49', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z49', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z48', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z49', import.meta.url).href;
 const DURACAO = 46.4;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -785,29 +785,33 @@ export function createCutscene(scene, player, camera, onFim) {
       camera.lookAt(-12, 1.3, mistura(-4, -18, v));
     } else if (t < 26) {
       // 4. Três ninjas surgem e encurralam os dois; guarda cai, ela grita
-      const v = trecho(t, 21, 19); // linear: velocidade constante
+      // (o trecho era 21->19, invertido: v ficava 0 e dois ninjas
+      // nunca saiam das origens, parados longe da emboscada)
+      const v = trecho(t, 21, 23.2); // linear: velocidade constante
       if (m) {
         // recua andando de costas para os ninjas, virada para a vila
-        const recuo = trecho(t, 19, 25) * 1.6;
+        const recuo = trecho(t, 21, 25) * 1.6;
         if (recuo > 0) pos(m, -12, -18 + recuo, -12, 0);
         else pos(m, -12, -18, -12, -30);
         if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
         else tocar(m, 'idle');
       }
-      const cercos = [[-14.2, -20.5], [-9.8, -20.5], [-12, -22.5]];
-      const origens = [[-19, -26], [-5, -26], [-12, -30]];
+      // Cerco de perto, em volta dela e do guarda (antes ficavam
+      // a 3-4,5 m, distantes da acao)
+      const cercos = [[-13.9, -20.3], [-10.4, -19.9], [-12, -20.9]];
+      const origens = [[-17, -24], [-7, -24], [-12, -27]];
       ninjas.forEach((n, i) => {
         n.grupo.visible = true;
         let x = mistura(origens[i][0], cercos[i][0], v);
         let z = mistura(origens[i][1], cercos[i][1], v);
-        if (i === 0 && t >= 19) {
+        if (i === 0 && t >= 23.2) {
           // O primeiro ninja avanca sobre o guarda para derruba-lo
-          const avanco = trecho(t, 19, 24.3);
+          const avanco = trecho(t, 23.2, 24.3);
           x = mistura(cercos[0][0], GUARDA_CAI[0] - 0.55, avanco);
           z = mistura(cercos[0][1], GUARDA_CAI[1] - 0.95, avanco);
         }
-        pos(n, x, z, i === 0 && t >= 19 ? GUARDA_CAI[0] : -12,
-          i === 0 && t >= 19 ? GUARDA_CAI[1] : -18);
+        pos(n, x, z, i === 0 && t >= 23.2 ? GUARDA_CAI[0] : -12,
+          i === 0 && t >= 23.2 ? GUARDA_CAI[1] : -18);
         n.grupo.position.y = 0.9;
         // entram correndo pelo chao, passos casados com o deslocamento;
         // o primeiro golpeia o guarda ao chegar nele (timeScale 2:
@@ -913,7 +917,7 @@ export function createCutscene(scene, player, camera, onFim) {
         else tocar(n1, t < 32.48 ? 'idle' : 'death'); // cai no contato do 2o golpe (27,7+0,28)
       }
       if (n2) {
-        pos(n2, mistura(-9.8, -11.96, barreira), mistura(-20.5, -15.82, barreira), sx, sz);
+        pos(n2, mistura(-10.4, -11.96, barreira), mistura(-19.9, -15.82, barreira), sx, sz);
         if (t < 30.4) andar(n2, dt, 'walk', VEL_NINJA);
         else if (t < 31.7) tocar(n2, 'idle');
         else tocar(n2, t < 34.48 ? 'attack' : 'death'); // cai no contato do 4o golpe (29,7+0,28)
@@ -921,7 +925,7 @@ export function createCutscene(scene, player, camera, onFim) {
       if (n3) {
         // vem do cerco, agarra o braco dela e fica NA FRENTE dela
         // (mais fundo, rumo ao castelo), puxando, atras da barreira
-        pos(n3, mistura(-12, -11.65, puxao), mistura(-22.5, -20.05, puxao), -11.65, -80);
+        pos(n3, mistura(-12, -11.65, puxao), mistura(-20.9, -20.05, puxao), -11.65, -80);
         // Clipe grab do ninja do kit: correndo com o braco para tras
         // segurando ela (pose montada sobre o Run, nao e do Mixamo)
         if (t < 28.9) andar(n3, dt, 'grab', 3.33);
