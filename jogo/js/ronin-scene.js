@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261222z65';
-import { saidaAudio } from './audio.js?v=20261222z65';
+import { attachKatanaToRightHand } from './katana.js?v=20261222z66';
+import { saidaAudio } from './audio.js?v=20261222z66';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z65', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z66', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
