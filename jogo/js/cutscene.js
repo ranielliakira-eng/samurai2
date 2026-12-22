@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261222z69';
-import { attachKatanaToRightHand } from './katana.js?v=20261222z69';
+import { saidaAudio } from './audio.js?v=20261222z70';
+import { attachKatanaToRightHand } from './katana.js?v=20261222z70';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z69', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z69', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z70', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z70', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z69', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z70', import.meta.url).href;
 const DURACAO = 46.4;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -45,8 +45,20 @@ function ator(template, clips, escala, yBase) {
 function tocar(a, nome, fade = 0.18) {
   const proxima = a.actions[nome] || a.actions[nome?.toLowerCase()] ||
     a.actions[nome ? nome[0].toUpperCase() + nome.slice(1) : ''];
-  if (!proxima || proxima === a.atual) return;
-  proxima.reset().fadeIn(fade).play();
+  if (!proxima) return;
+  if (proxima === a.atual) {
+    // Mesma acao de novo: so garante peso cheio rodando,
+    // sem reiniciar nem fade nela mesma (sem T-pose).
+    proxima.enabled = true;
+    if (proxima.getEffectiveWeight() < 1) {
+      proxima.stopFading(); proxima.setEffectiveWeight(1);
+    }
+    if (!proxima.isRunning() && !proxima.paused) {
+      proxima.reset().setEffectiveWeight(1).play();
+    }
+    return;
+  }
+  proxima.reset().setEffectiveWeight(1).play();
   if (a.atual) a.atual.fadeOut(fade);
   a.atual = proxima;
   a.clipe = (nome || '').toLowerCase(); // p/ altura dos pes por clipe
