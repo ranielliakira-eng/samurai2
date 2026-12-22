@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z42';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z42';
+import { saidaAudio } from './audio.js?v=20261221z43';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z43';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z42', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z42', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z43', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z43', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -379,20 +379,22 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     const lane = direta ? -12 : (Math.abs(player.mesh.position.x + 12) < Math.abs(player.mesh.position.x - 8) ? -12 : 8);
     const zInicio = direta ? -52 : Math.min(player.mesh.position.z, -52);
     dados = { lane, zInicio, xInicio: direta ? lane : player.mesh.position.x };
-    duracao = Math.max(4.5, (zInicio + 73) / -6.5 + 1.2);
+    duracao = Math.max(4.3, (zInicio + 80) / 6.5);
     horseMount.state.mounted = true;
     alocar(2);
   }
   function updatePonte() {
     const { lane, zInicio, xInicio } = dados;
     mostrarLegenda('');
-    // Galope constante de 6,5 m/s ate depois da ponte (z=-73)
-    const z = Math.max(-73, zInicio - 6.5 * t);
+    // Galope direto, sem parar: 6,5 m/s constantes, atropela os
+    // ninjas em movimento e cruza a ponte ate z=-80, onde a cena
+    // emenda na seguinte com ele ainda correndo
+    const z = zInicio - 6.5 * t;
     const x = mistura(xInicio, lane, suave(trecho(t, 0, 1.2)));
     // Orientacao acompanha o deslocamento (sem escorregar de lado
     // enquanto alinha na faixa da ponte)
     const vx = t < 1.2 ? (lane - xInicio) / 1.2 : 0;
-    samuraiEm(x, 1.86, z, vx, z > -73 ? -6.5 : -1, true, true);
+    samuraiEm(x, 1.86, z, vx, -6.5, true, true);
     const atropelo = (zInicio + 63.4) / 6.5; // quando chega nos ninjas
     atores.forEach((n, i) => {
       if (!n) return;
@@ -418,7 +420,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
   }
   function fimPonte() {
     horseMount.state.mounted = true;
-    player.mesh.position.set(dados.lane, 1.86, -73);
+    player.mesh.position.set(dados.lane, 1.86, -80);
     player.setFacing(0, -1, 1);
     deixarCorpo(atores[0], dados.lane - 2.7, -65.4, dados.lane, -73);
     deixarCorpo(atores[1], dados.lane + 2.7, -65.4, dados.lane, -73);
