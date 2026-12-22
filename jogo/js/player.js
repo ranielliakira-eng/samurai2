@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261222z69';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261222z69';
+import { WORLD_BOUNDS } from './world.js?v=20261222z70';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261222z70';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261222z69', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261222z70', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -224,13 +224,29 @@ export function createPlayerSystem(scene) {
   function playAction(name, fade = 0.15) {
     const next = actions[name];
     if (!next) return;
-    // Ja e a acao atual mas parou (fadeOut completo/stopAllAction):
-    // sem reiniciar, o mixer nao aplica pose nenhuma e o modelo
-    // fica congelado na pose de bind (T-pose).
-    if (next === currentAction && next.isRunning() &&
-        next.getEffectiveWeight() > 0.5) return;
-    next.reset().fadeIn(fade).play();
-    if (currentAction) currentAction.fadeOut(fade);
+    // Mesma acao pedida de novo (walk/idle a cada quadro): NUNCA
+    // reiniciar nem aplicar fadeOut nela mesma. Era isso que
+    // deixava o peso oscilando abaixo de 1 e a pose misturada
+    // com a pose de bind (T-pose andando/parado no filme).
+    // So garante peso cheio; clipe LoopOnce ja terminado e
+    // congelado na pose final (death/jump) fica como esta.
+    if (next === currentAction) {
+      next.enabled = true;
+      if (next.getEffectiveWeight() < 1) {
+        next.stopFading();
+        next.setEffectiveWeight(1);
+      }
+      if (!next.isRunning() && !next.paused) {
+        next.reset().setEffectiveWeight(1).play();
+      }
+      return;
+    }
+    // Acao nova entra com peso CHEIO e a anterior sai em fade:
+    // a soma dos pesos nunca fica abaixo de 1, entao o mixer
+    // nunca mistura com a pose de bind (sem T-pose na troca).
+    const prev = currentAction;
+    next.reset().setEffectiveWeight(1).play();
+    if (prev) prev.fadeOut(fade);
     currentAction = next;
   }
 
@@ -328,7 +344,7 @@ export function createPlayerSystem(scene) {
         // Toca so o trecho deste golpe do combo, acelerado para caber
         // no tempo de ataque do jogo (0,5 s por golpe).
         const [sliceStart, sliceEnd] = COMBO_SLICES[sliceStep] || COMBO_SLICES[1];
-        actions[name].reset().setEffectiveWeight(1).fadeIn(0.05).play();
+        actions[name].reset().setEffectiveWeight(1).play();
         actions[name].time = clip.duration * sliceStart;
         actions[name].timeScale = (clip.duration * (sliceEnd - sliceStart)) / ATTACK_DURATION;
         if (currentAction && currentAction !== actions[name]) {

@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261222z69';
-import { saidaAudio } from './audio.js?v=20261222z69';
+import { attachKatanaToRightHand } from './katana.js?v=20261222z70';
+import { saidaAudio } from './audio.js?v=20261222z70';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z69', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z70', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -74,8 +74,18 @@ export function createRoninScene(scene, camera, onFim) {
 
   function tocar(nome, fade = 0.2) {
     const proxima = actions[nome] || actions[nome[0].toUpperCase() + nome.slice(1)];
-    if (!proxima || proxima === atual) return;
-    proxima.reset().fadeIn(fade).play();
+    if (!proxima) return;
+    if (proxima === atual) {
+      proxima.enabled = true;
+      if (proxima.getEffectiveWeight() < 1) {
+        proxima.stopFading(); proxima.setEffectiveWeight(1);
+      }
+      if (!proxima.isRunning() && !proxima.paused) {
+        proxima.reset().setEffectiveWeight(1).play();
+      }
+      return;
+    }
+    proxima.reset().setEffectiveWeight(1).play();
     if (atual) atual.fadeOut(fade);
     atual = proxima;
   }

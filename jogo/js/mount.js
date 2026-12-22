@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261222z69';
+import { WORLD_BOUNDS } from './world.js?v=20261222z70';
 
 export function createHorseMount(scene) {
   const horseBodyMat = new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.78 });
@@ -109,7 +109,7 @@ export function createHorseMount(scene) {
   const horseActions = {};
   let horseCurrent = null;
   let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0, horseLastGait = 0;
-  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261222z69', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261222z70', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
     model.rotation.y = Math.PI / 2; // modelo olha +Z, grupo anda +X
@@ -122,8 +122,19 @@ export function createHorseMount(scene) {
   }, undefined, (e) => console.error('Falha ao carregar cavalo:', e));
 
   function playHorse(name) {
-    if (!horseMixer || horseCurrent === name || !horseActions[name]) return;
-    horseActions[name].reset().fadeIn(0.25).play();
+    if (!horseMixer || !horseActions[name]) return;
+    if (horseCurrent === name) {
+      const atual = horseActions[name];
+      atual.enabled = true;
+      if (atual.getEffectiveWeight() < 1) {
+        atual.stopFading(); atual.setEffectiveWeight(1);
+      }
+      if (!atual.isRunning() && !atual.paused) {
+        atual.reset().setEffectiveWeight(1).play();
+      }
+      return;
+    }
+    horseActions[name].reset().setEffectiveWeight(1).play();
     if (horseCurrent && horseActions[horseCurrent]) horseActions[horseCurrent].fadeOut(0.25);
     horseCurrent = name;
   }
