@@ -25,22 +25,6 @@ export function createCombatSystem(scene) {
   const playerHurtbox = new THREE.Box3();
   const swordHitbox = new THREE.Box3();
 
-  const playerBoxHelper = new THREE.Box3Helper(playerHurtbox, 0x22c55e); // verde
-  const swordBoxHelper = new THREE.Box3Helper(swordHitbox, 0xef4444);   // vermelho
-  swordBoxHelper.visible = false;
-  scene.add(playerBoxHelper, swordBoxHelper);
-
-  let showBoxes = false;
-
-  function toggleBoxes() {
-    showBoxes = !showBoxes;
-    return showBoxes;
-  }
-
-  function isShowingBoxes() {
-    return showBoxes;
-  }
-
   function updateBoxes({ playerMesh, playerState, enemies, isMounted = false }) {
     const hurtCenterY = isMounted ? playerMesh.position.y - 0.35 : playerMesh.position.y;
     const hurtHeight = isMounted ? 2.5 : 1.8;
@@ -49,7 +33,6 @@ export function createCombatSystem(scene) {
       new THREE.Vector3(playerMesh.position.x, hurtCenterY, playerMesh.position.z),
       new THREE.Vector3(isMounted ? 1.35 : 0.95, hurtHeight, isMounted ? 1.1 : 0.95)
     );
-    playerBoxHelper.visible = showBoxes && playerState.hp > 0;
 
     if (playerState.attackTime > 0 && playerState.hp > 0 && isMounted && playerState.mountedSpin) {
       // Cortes diagonais montados (2/3+3/3): caixa na frente do
@@ -78,7 +61,6 @@ export function createCombatSystem(scene) {
           new THREE.Vector3(diameter, cfg.sizeY, diameter)
         );
       }
-      swordBoxHelper.visible = showBoxes;
     } else if (playerState.attackTime > 0 && playerState.hp > 0) {
       const cfg = COMBO_CONFIG[playerState.comboStep] || COMBO_CONFIG[1];
       const mountReachBonus = isMounted ? 0.25 : 0;
@@ -110,18 +92,14 @@ export function createCombatSystem(scene) {
         new THREE.Vector3(centerX, playerMesh.position.y + 0.05, centerZ),
         new THREE.Vector3(boxW, cfg.sizeY, boxD)
       );
-      swordBoxHelper.visible = showBoxes;
     } else {
       swordHitbox.makeEmpty();
-      swordBoxHelper.visible = false;
     }
 
     for (const enemy of enemies) {
       if (enemy.hp <= 0 || enemy.ai === 'dead' || enemy.deathFinished) {
         enemy.hurtbox.makeEmpty();
-        enemy.hurtboxHelper.visible = false;
         enemy.hitbox.makeEmpty();
-        enemy.hitboxHelper.visible = false;
         continue;
       }
 
@@ -130,7 +108,6 @@ export function createCombatSystem(scene) {
         new THREE.Vector3(enemy.mesh.position.x, enemy.mesh.position.y, enemy.mesh.position.z),
         new THREE.Vector3(bw, bh, bd)
       );
-      enemy.hurtboxHelper.visible = showBoxes;
 
       if (enemy.ai === 'attack' && !(enemy.kind === 'ronin' && enemy.timer > 0.27)) {
         const [aw, ah, ad] = enemy.atkSize;
@@ -161,17 +138,15 @@ export function createCombatSystem(scene) {
           new THREE.Vector3(centerX, enemy.mesh.position.y, centerZ),
           new THREE.Vector3(boxW, ah, boxD)
         );
-        enemy.hitboxHelper.visible = showBoxes;
       } else {
         enemy.hitbox.makeEmpty();
-        enemy.hitboxHelper.visible = false;
       }
     }
   }
 
   function resolveBodyCollisions({ playerMesh, playerState, enemies, isMounted = false }) {
     const activeEnemies = enemies.filter(
-      (e) => e.hp > 0 && e.ai !== 'dead' && !e.deathFinished && !e.droppingFromRoof && !e.emergingFromAlley
+      (e) => e.hp > 0 && e.ai !== 'dead' && !e.deathFinished
     );
 
     const playerRadius = isMounted ? 0.68 : 0.48;
@@ -412,8 +387,6 @@ export function createCombatSystem(scene) {
   }
 
   return {
-    toggleBoxes,
-    isShowingBoxes,
     updateBoxes,
     resolveBodyCollisions,
     resolveHits
