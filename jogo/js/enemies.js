@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js?v=20261222z74';
-import { attachKatanaToRightHand } from './katana.js?v=20261222z74';
-import { saidaAudio } from './audio.js?v=20261222z74';
+import { WORLD_BOUNDS } from './world.js?v=20261222z75';
+import { attachKatanaToRightHand } from './katana.js?v=20261222z75';
+import { saidaAudio } from './audio.js?v=20261222z75';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z74', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z75', import.meta.url).href;
 let ninjaTemplate = null;
 let ninjaClips = {};
 const ninjaWaiters = [];
@@ -16,7 +16,7 @@ new GLTFLoader().load(NINJA_URL, (gltf) => { window.dispatchEvent(new Event('mod
   for (const fn of ninjaWaiters.splice(0)) fn();
 }, undefined, (e) => console.error('Falha ao carregar ninja:', e));
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z74', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z75', import.meta.url).href;
 let roninTemplate = null;
 let roninClips = {};
 const roninWaiters = [];
@@ -116,23 +116,6 @@ function playNinja(enemy, name, fade = 0.15) {
   enemy.currentAction = next;
 }
 
-const WAVES = [
-  [
-    { spawnType: 'alley', slot: 2, kind: 'ninja' },
-    { spawnType: 'roof', slot: 1, kind: 'ninja' }
-  ],
-  [
-    { spawnType: 'alley', slot: 1, kind: 'ninja' },
-    { spawnType: 'roof', slot: 2, kind: 'ninja' },
-    { spawnType: 'alley', slot: 3, kind: 'ninja' }
-  ],
-  [
-    { spawnType: 'roof', slot: 1, kind: 'ninja' },
-    { spawnType: 'alley', slot: 4, kind: 'ninja' },
-    { x: 52, z: 0.0, spawnType: 'road', kind: 'ninja' }
-  ]
-];
-
 const KIND_STATS = {
   ninja: {
     hp: 50,
@@ -170,264 +153,6 @@ const KIND_STATS = {
 
 const DEATH_ANIM_DURATION = 0.65;
 
-function createLimbPair(zOffset, mat, trimMat, skinMat, hasArmorPlates) {
-  const hipPivot = new THREE.Group();
-  hipPivot.position.set(0, -0.3, zOffset);
-
-  const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.28, 12), mat);
-  thigh.position.set(0, -0.13, 0);
-
-  const kneePivot = new THREE.Group();
-  kneePivot.position.set(0, -0.28, 0);
-
-  const knee = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), hasArmorPlates ? trimMat : mat);
-  knee.position.set(0.04, 0, 0);
-
-  const shin = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.1, 0.088, 0.28, 12),
-    hasArmorPlates ? trimMat : new THREE.MeshStandardMaterial({ color: 0x121016, roughness: 0.85 })
-  );
-  shin.position.set(0, -0.14, 0);
-
-  const foot = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.06, 0.14, 6, 8),
-    new THREE.MeshStandardMaterial({ color: 0x121016, roughness: 0.85 })
-  );
-  foot.rotation.z = Math.PI / 2;
-  foot.position.set(0.06, -0.29, 0);
-
-  kneePivot.add(knee, shin, foot);
-  hipPivot.add(thigh, kneePivot);
-  return { hipPivot, kneePivot, skinMat };
-}
-
-function createArmUnit(zOffset, mat, trimMat, skinMat, sideSign) {
-  const shoulderPivot = new THREE.Group();
-  shoulderPivot.position.set(0, 0.34, zOffset);
-
-  const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), trimMat);
-  shoulderCap.position.set(0, 0, sideSign * 0.04);
-
-  const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.22, 10), mat);
-  upperArm.position.set(0, -0.11, 0);
-
-  const elbowPivot = new THREE.Group();
-  elbowPivot.position.set(0, -0.22, 0);
-
-  const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.07, 0.22, 10), mat);
-  forearm.position.set(0, -0.11, 0);
-
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), skinMat);
-  hand.position.set(0, -0.23, 0);
-
-  elbowPivot.add(forearm, hand);
-  shoulderPivot.add(shoulderCap, upperArm, elbowPivot);
-  return { shoulderPivot, elbowPivot };
-}
-
-function buildNinjaFigure(group, stats, mat) {
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x121016, roughness: 0.85 });
-  const sashMat = new THREE.MeshStandardMaterial({ color: stats.trimColor, roughness: 0.65 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xb07d62, roughness: 0.75 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.78, roughness: 0.25 });
-  const eyeMat = new THREE.MeshStandardMaterial({
-    color: 0xef4444,
-    emissive: 0xdc2626,
-    emissiveIntensity: 0.75
-  });
-
-  const bodyRoot = new THREE.Group();
-
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.62, 12), mat);
-  torso.scale.set(0.9, 1, 1.08);
-  torso.position.set(0, 0.08, 0);
-
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.12, 14), sashMat);
-  belt.position.set(0, -0.18, 0);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 12), mat);
-  head.position.set(0.03, 0.58, 0);
-
-  const eyeLeft = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), eyeMat);
-  eyeLeft.position.set(0.24, 0.6, -0.07);
-  const eyeRight = eyeLeft.clone();
-  eyeRight.position.z = 0.07;
-
-  const ribbonTopPivot = new THREE.Group();
-  ribbonTopPivot.position.set(-0.2, 0.66, -0.05);
-  const ribbonTop = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.34, 4, 8), darkMat);
-  ribbonTop.rotation.z = Math.PI / 2;
-  ribbonTop.position.set(-0.2, 0, 0);
-  ribbonTopPivot.add(ribbonTop);
-
-  const ribbonBottomPivot = new THREE.Group();
-  ribbonBottomPivot.position.set(-0.2, 0.59, 0.05);
-  const ribbonBottom = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.3, 4, 8), sashMat);
-  ribbonBottom.rotation.z = Math.PI / 2;
-  ribbonBottom.position.set(-0.18, 0, 0);
-  ribbonBottomPivot.add(ribbonBottom);
-
-  const leftLeg = createLimbPair(-0.15, mat, sashMat, skinMat, false);
-  const rightLeg = createLimbPair(0.15, mat, sashMat, skinMat, false);
-  const leftArm = createArmUnit(-0.36, mat, darkMat, skinMat, -1);
-  const rightArm = createArmUnit(0.36, mat, darkMat, skinMat, 1);
-
-  const swordGroup = new THREE.Group();
-  swordGroup.position.set(0.06, -0.23, 0);
-  const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.025, 10), darkMat);
-  guard.rotation.z = Math.PI / 2;
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.02, 0.055), steelMat);
-  blade.position.set(0.5, 0, 0);
-  swordGroup.add(guard, blade);
-  rightArm.elbowPivot.add(swordGroup);
-
-  bodyRoot.add(
-    torso,
-    belt,
-    head,
-    eyeLeft,
-    eyeRight,
-    ribbonTopPivot,
-    ribbonBottomPivot,
-    leftLeg.hipPivot,
-    rightLeg.hipPivot,
-    leftArm.shoulderPivot,
-    rightArm.shoulderPivot
-  );
-  group.add(bodyRoot);
-
-  return {
-    bodyRoot,
-    ribbonTopPivot,
-    ribbonBottomPivot,
-    leftLeg,
-    rightLeg,
-    leftArm,
-    rightArm,
-    swordGroup
-  };
-}
-
-function buildRoninFigure(group, stats, mat) {
-  const trimMat = new THREE.MeshStandardMaterial({ color: stats.trimColor, roughness: 0.35, metalness: 0.65 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.82 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe5b887, roughness: 0.72 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.85, roughness: 0.2 });
-  const kasaMat = new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.8 });
-  const eyeMat = new THREE.MeshStandardMaterial({
-    color: stats.markerColor,
-    emissive: stats.markerColor,
-    emissiveIntensity: 0.65
-  });
-
-  const bodyRoot = new THREE.Group();
-
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.66, 14), mat);
-  torso.scale.set(0.92, 1, 1.12);
-  torso.position.set(0, 0.08, 0);
-
-  const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.14, 16), trimMat);
-  sash.position.set(0, -0.18, 0);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), skinMat);
-  head.position.set(0.02, 0.6, 0);
-
-  const eyeStrip = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), eyeMat);
-  eyeStrip.position.set(0.24, 0.62, 0);
-  eyeStrip.scale.set(0.6, 0.8, 2.4);
-
-  const kasaHat = new THREE.Mesh(new THREE.ConeGeometry(0.98, 0.4, 20), kasaMat);
-  kasaHat.position.set(0, 0.94, 0);
-
-  const kasaBrim = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.02, 0.04, 20), trimMat);
-  kasaBrim.position.set(0, 0.74, 0);
-
-  const leftLeg = createLimbPair(-0.18, darkMat, trimMat, skinMat, true);
-  const rightLeg = createLimbPair(0.18, darkMat, trimMat, skinMat, true);
-  const leftArm = createArmUnit(-0.44, mat, trimMat, skinMat, -1);
-  const rightArm = createArmUnit(0.44, mat, trimMat, skinMat, 1);
-
-  const swordGroup = new THREE.Group();
-  swordGroup.position.set(0.08, -0.24, 0);
-  const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 12), trimMat);
-  tsuba.rotation.z = Math.PI / 2;
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.025, 0.07), steelMat);
-  blade.position.set(0.78, 0, 0);
-  swordGroup.add(tsuba, blade);
-  rightArm.elbowPivot.add(swordGroup);
-
-  bodyRoot.add(
-    torso,
-    sash,
-    head,
-    eyeStrip,
-    kasaHat,
-    kasaBrim,
-    leftLeg.hipPivot,
-    rightLeg.hipPivot,
-    leftArm.shoulderPivot,
-    rightArm.shoulderPivot
-  );
-  group.add(bodyRoot);
-
-  return {
-    bodyRoot,
-    ribbonTopPivot: null,
-    ribbonBottomPivot: null,
-    leftLeg,
-    rightLeg,
-    leftArm,
-    rightArm,
-    swordGroup
-  };
-}
-
-function buildEnemyFigure(group, stats, mat) {
-  if (stats.vulnerableOnlyInCooldown) {
-    return buildRoninFigure(group, stats, mat);
-  }
-  return buildNinjaFigure(group, stats, mat);
-}
-
-function resolveSpawnPosition(spawn) {
-  if (spawn.spawnType === 'alley') {
-    const spot = ALLEY_SPAWNS[spawn.slot % ALLEY_SPAWNS.length] || { x: 2.3, z: -2.65 };
-    return {
-      x: spot.x,
-      z: spot.z,
-      y: 0.9,
-      vy: 0,
-      vzStep: 3.4,
-      droppingFromRoof: false,
-      emergingFromAlley: true
-    };
-  }
-
-  if (spawn.spawnType === 'roof') {
-    const spot = ROOF_SPAWNS[spawn.slot % ROOF_SPAWNS.length] || { x: -3.5, z: -4.1, y: 5.05, targetZ: -1.1 };
-    return {
-      x: spot.x,
-      z: spot.z,
-      y: spot.y,
-      targetZ: spot.targetZ,
-      vy: 1.8,
-      vzStep: 3.8,
-      droppingFromRoof: true,
-      emergingFromAlley: false
-    };
-  }
-
-  return {
-    x: spawn.x ?? 12,
-    z: spawn.z ?? 0,
-    y: 0.9,
-    vy: 0,
-    vzStep: 0,
-    droppingFromRoof: false,
-    emergingFromAlley: false
-  };
-}
-
 function normalizeAngle(a) {
   while (a > Math.PI) a -= Math.PI * 2;
   while (a < -Math.PI) a += Math.PI * 2;
@@ -436,14 +161,11 @@ function normalizeAngle(a) {
 
 export function createEnemySystem(scene) {
   const enemies = [];
-  let currentWave = 0;
 
   function clearEnemies() {
     while (enemies.length > 0) {
       const item = enemies.pop();
       scene.remove(item.mesh);
-      if (item.hurtboxHelper) scene.remove(item.hurtboxHelper);
-      if (item.hitboxHelper) scene.remove(item.hitboxHelper);
     }
   }
 
@@ -452,44 +174,29 @@ export function createEnemySystem(scene) {
     const group = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ color: stats.color });
 
-    const isNinja = spawn.kind === 'ninja' || spawn.kind === 'ronin';
-    const limbs = isNinja ? dummyLimbs() : buildEnemyFigure(group, stats, mat);
+    const limbs = dummyLimbs();
     group.scale.setScalar(stats.scale);
 
-    const pos = resolveSpawnPosition(spawn);
-    const safeX = THREE.MathUtils.clamp(pos.x, WORLD_BOUNDS.minX + 1.5, WORLD_BOUNDS.maxX - 1.5);
+    const safeX = THREE.MathUtils.clamp(spawn.x ?? 12, WORLD_BOUNDS.minX + 1.5, WORLD_BOUNDS.maxX - 1.5);
     const baseY = 0.9 * stats.scale;
-    const startY = pos.droppingFromRoof ? Math.max(baseY, pos.y) : baseY;
-    const startZ = pos.droppingFromRoof
-      ? pos.z
-      : THREE.MathUtils.clamp(pos.z, WORLD_BOUNDS.minZ - 0.3, WORLD_BOUNDS.maxZ - 0.25);
+    const startY = baseY;
+    const startZ = THREE.MathUtils.clamp(spawn.z ?? 0, WORLD_BOUNDS.minZ - 0.3, WORLD_BOUNDS.maxZ - 0.25);
 
     group.position.set(safeX, startY, startZ);
     scene.add(group);
 
     const hurtbox = new THREE.Box3();
     const hitbox = new THREE.Box3();
-    const hurtboxHelper = new THREE.Box3Helper(hurtbox, stats.vulnerableOnlyInCooldown ? 0xf97316 : 0x38bdf8);
-    const hitboxHelper = new THREE.Box3Helper(hitbox, 0xfacc15);
-    hitboxHelper.visible = false;
-    scene.add(hurtboxHelper, hitboxHelper);
-
     const initialFacing = safeX >= 0 ? -1 : 1;
     group.rotation.y = initialFacing === 1 ? 0 : Math.PI;
 
     const entity = {
       kind: spawn.kind,
-      spawnType: spawn.spawnType || 'road',
       mesh: group,
       mat,
       limbs,
       animPhase: Math.random() * Math.PI * 2,
       baseY,
-      vy: pos.vy,
-      vzStep: pos.vzStep,
-      targetZ: pos.targetZ ?? -1.2,
-      droppingFromRoof: pos.droppingFromRoof,
-      emergingFromAlley: pos.emergingFromAlley,
       hp: stats.hp,
       maxHp: stats.hp,
       speedX: stats.speedX,
@@ -515,15 +222,13 @@ export function createEnemySystem(scene) {
       hitFlash: 0,
       hurtFeedbackTimer: 0,
       hurtbox,
-      hitbox,
-      hurtboxHelper,
-      hitboxHelper
+      hitbox
     };
     if (spawn.kind === 'ronin') {
       const attach = () => attachNinjaModel(entity, roninTemplate, roninClips, 1.0);
       if (roninTemplate) attach();
       else roninWaiters.push(() => { if (enemies.includes(entity)) attach(); });
-    } else if (isNinja) {
+    } else {
       if (ninjaTemplate) attachNinjaModel(entity);
       else ninjaWaiters.push(() => { if (enemies.includes(entity)) attachNinjaModel(entity); });
     }
@@ -557,65 +262,10 @@ export function createEnemySystem(scene) {
     if (enemy.mixer) playNinja(enemy, 'death', 0.08);
     enemy.deathFinished = false;
     enemy.hitbox.makeEmpty();
-    enemy.hitboxHelper.visible = false;
   }
 
-  function spawnWave(waveIndex) {
-    clearEnemies();
-    currentWave = waveIndex;
-    const list = WAVES[waveIndex] || [];
-    for (const spawn of list) {
-      enemies.push(createEnemyEntity(spawn));
-    }
-  }
-
-  function resetWaves() {
-    clearEnemies(); currentWave = 0; // sem ondas: ninjas nascem por ponto no mapa
-  }
-
-  function updateDeathAnimation(enemy, dt) {
-    if (enemy.deathFinished) return;
-
-    enemy.deathTimer = Math.max(0, enemy.deathTimer - dt);
-    const progress = 1 - enemy.deathTimer / enemy.deathDuration;
-    const eased = 1 - Math.pow(1 - progress, 2);
-
-    const { bodyRoot, leftLeg, rightLeg, leftArm, rightArm } = enemy.limbs;
-    const fallY = 0.45 * (enemy.mesh.scale.y || 1);
-
-    bodyRoot.rotation.z = -0.35 * eased;
-    leftLeg.hipPivot.rotation.z = 0.65 * eased;
-    leftLeg.kneePivot.rotation.z = -0.45 * eased;
-    rightLeg.hipPivot.rotation.z = -0.45 * eased;
-    rightLeg.kneePivot.rotation.z = -0.3 * eased;
-    leftArm.shoulderPivot.rotation.z = 0.55 * eased;
-    rightArm.shoulderPivot.rotation.z = 0.4 * eased;
-
-    if (enemy.mixer) {
-      enemy.mixer.update(dt);
-    } else {
-      enemy.mesh.rotation.z = (Math.PI / 2.6) * eased;
-      enemy.mesh.position.y = THREE.MathUtils.lerp(enemy.baseY, fallY, eased);
-    }
-
-    if (enemy.deathTimer === 0) {
-      enemy.deathFinished = true;
-      if (!enemy.mixer) {
-        enemy.mesh.rotation.z = Math.PI / 2.6;
-        enemy.mesh.position.y = fallY;
-      }
-      enemy.hurtbox.makeEmpty();
-      enemy.hurtboxHelper.visible = false;
-      // corpo fica caido no chao (antes sumia de repente)
-    }
-  }
-
-  function animateRibbons(enemy) {
-    const { ribbonTopPivot, ribbonBottomPivot } = enemy.limbs;
-    if (!ribbonTopPivot || !ribbonBottomPivot) return;
-    const wave = Math.sin(enemy.animPhase * 1.45) * 0.28;
-    ribbonTopPivot.rotation.z = -0.15 + wave;
-    ribbonBottomPivot.rotation.z = -0.35 - wave * 0.8;
+  function limparInimigos() {
+    clearEnemies(); // sem ondas: ninjas nascem por ponto no mapa
   }
 
   function updateEnemies(dt, playerMesh, gameOver) {
@@ -627,8 +277,7 @@ export function createEnemySystem(scene) {
       if (enemy.hurtFeedbackTimer > 0) enemy.hurtFeedbackTimer = Math.max(0, enemy.hurtFeedbackTimer - dt);
 
       if (enemy.mixer && enemy.ai !== 'dead') {
-        if (enemy.droppingFromRoof) playNinja(enemy, 'jump');
-        else if (enemy.hurtFeedbackTimer > 0.12) playNinja(enemy, 'impact', 0.05);
+        if (enemy.hurtFeedbackTimer > 0.12) playNinja(enemy, 'impact', 0.05);
         else if (enemy.ai === 'windup') playNinja(enemy, enemy.kind === 'ronin' ? 'idle' : 'attack', 0.08);
         else if (enemy.ai === 'attack') {
           if (enemy.prevAi !== 'attack' && enemy.kind === 'ronin' && enemy.actions.attack) {
@@ -636,7 +285,7 @@ export function createEnemySystem(scene) {
             enemy.actions.attack.time = enemy.actions.attack.getClip().duration * 0.4;
           } else playNinja(enemy, 'attack', 0.08);
         }
-        else if (enemy.ai === 'chase' || enemy.emergingFromAlley) playNinja(enemy, 'walk');
+        else if (enemy.ai === 'chase') playNinja(enemy, 'walk');
         else playNinja(enemy, 'idle');
         enemy.mixer.update(dt);
         enemy.prevAi = enemy.ai;
@@ -644,7 +293,6 @@ export function createEnemySystem(scene) {
 
       if (enemy.hp <= 0 || enemy.ai === 'dead') {
         enemy.hitbox.makeEmpty();
-        enemy.hitboxHelper.visible = false;
         updateDeathAnimation(enemy, dt);
         continue;
       }
@@ -652,52 +300,6 @@ export function createEnemySystem(scene) {
       const { bodyRoot, leftLeg, rightLeg, leftArm, rightArm, swordGroup } = enemy.limbs;
       enemy.animPhase += dt * 10;
       animateRibbons(enemy);
-
-      if (enemy.droppingFromRoof) {
-        enemy.vy -= 24 * dt;
-        enemy.mesh.position.y += enemy.vy * dt;
-        enemy.mesh.position.z = Math.min(enemy.targetZ, enemy.mesh.position.z + enemy.vzStep * dt);
-
-        bodyRoot.rotation.z = -0.22;
-        leftLeg.hipPivot.rotation.z = -0.5;
-        leftLeg.kneePivot.rotation.z = -0.6;
-        rightLeg.hipPivot.rotation.z = 0.45;
-        rightLeg.kneePivot.rotation.z = -0.4;
-        leftArm.shoulderPivot.rotation.z = -0.7;
-        rightArm.shoulderPivot.rotation.z = -0.9;
-
-        if (enemy.mesh.position.y <= enemy.baseY) {
-          enemy.mesh.position.y = enemy.baseY;
-          enemy.mesh.position.z = THREE.MathUtils.clamp(
-            enemy.mesh.position.z,
-            WORLD_BOUNDS.minZ + 0.25,
-            WORLD_BOUNDS.maxZ - 0.25
-          );
-          enemy.vy = 0;
-          enemy.droppingFromRoof = false;
-          bodyRoot.rotation.z = 0;
-        }
-        continue;
-      }
-
-      if (enemy.emergingFromAlley) {
-        enemy.mesh.position.z += enemy.vzStep * dt;
-        const swing = Math.sin(enemy.animPhase) * 0.45;
-        bodyRoot.rotation.z = -0.14;
-        leftLeg.hipPivot.rotation.z = swing;
-        leftLeg.kneePivot.rotation.z = -0.25;
-        rightLeg.hipPivot.rotation.z = -swing;
-        rightLeg.kneePivot.rotation.z = -0.25;
-        leftArm.shoulderPivot.rotation.z = -0.35;
-        rightArm.shoulderPivot.rotation.z = -0.5;
-
-        if (enemy.mesh.position.z >= WORLD_BOUNDS.minZ + 0.35) {
-          enemy.mesh.position.z = WORLD_BOUNDS.minZ + 0.35;
-          enemy.emergingFromAlley = false;
-          bodyRoot.rotation.z = 0;
-        }
-        continue;
-      }
 
             const diffX = playerMesh.position.x - enemy.mesh.position.x;
       const diffZ = playerMesh.position.z - enemy.mesh.position.z;
@@ -821,8 +423,6 @@ export function createEnemySystem(scene) {
         enemy.mat.color.setHex(0xdc2626);
       } else if (enemy.vulnerableOnlyInCooldown && enemy.ai === 'cooldown') {
         enemy.mat.color.setHex(0x38bdf8);
-      } else if (enemy.emergingFromAlley) {
-        enemy.mat.color.setHex(0x18181b);
       } else {
         enemy.mat.color.setHex(enemy.baseColor);
       }
@@ -833,37 +433,18 @@ export function createEnemySystem(scene) {
     return enemies.filter((e) => e.hp > 0 && e.ai !== 'dead').length;
   }
 
-  function areAllDeathsFinished() {
-    return enemies.every((e) => e.hp > 0 || e.deathFinished);
-  }
-
-  function getWaveInfo() {
-    return {
-      currentWave: currentWave + 1,
-      totalWaves: WAVES.length,
-      aliveCount: getAliveCount()
-    };
-  }
-
-  function advanceWaveIfCleared() {
-    return 'playing'; // sem ondas
-  }
-
   function spawnExtra(x, z, kind = 'ninja') {
     for (let i = 0; i < (kind === 'ronin' ? 1 : 2); i++) {
-      enemies.push(createEnemyEntity({ x: x + i * 3 - 1.5, z, spawnType: 'road', kind }));
+      enemies.push(createEnemyEntity({ x: x + i * 3 - 1.5, z, kind }));
     }
   }
   return {
     enemies,
     spawnExtra,
-    resetWaves,
+    limparInimigos,
     startEnemyDeath,
     updateEnemies,
     updateVisuals,
     getAliveCount,
-    areAllDeathsFinished,
-    getWaveInfo,
-    advanceWaveIfCleared
   };
 }

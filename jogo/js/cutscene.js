@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261222z74';
-import { attachKatanaToRightHand } from './katana.js?v=20261222z74';
+import { saidaAudio } from './audio.js?v=20261222z75';
+import { attachKatanaToRightHand } from './katana.js?v=20261222z75';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z74', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z74', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z75', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z75', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z74', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z75', import.meta.url).href;
 const DURACAO = 46.4;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -84,7 +84,6 @@ function andar(a, dt, clip, velNatural) {
 }
 const VEL_NINJA = 1.35; // walk do ninja em timeScale 1 (jogo: 1.4 p/ ~1.9 m/s)
 const VEL_MULHER_WALK = 1.0;
-const VEL_MULHER_RUN = 2.4;
 const VEL_GUARDA_WALK = 1.4; // walk do ashigaru em timeScale 1
 // Ponto onde o guarda cai, na frente dela, e fica caido na vila
 const GUARDA_CAI = [-13.1, -19.7];
