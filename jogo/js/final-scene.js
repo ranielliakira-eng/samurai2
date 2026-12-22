@@ -10,18 +10,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261222z74';
+import { saidaAudio } from './audio.js?v=20261222z75';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z74', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z74', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z74', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z75', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z75', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z75', import.meta.url).href;
 // Pai: campones japones medieval aprovado (assets/pai.glb, rig
 // Mixamo, Idle/Walk/Run). Se o arquivo ainda nao estiver no repo,
 // cai para o modelo atual (ninja recolorido) sem quebrar a cena.
-const PAI_URL = new URL('../../assets/pai.glb?v=20261222z74', import.meta.url).href;
+const PAI_URL = new URL('../../assets/pai.glb?v=20261222z75', import.meta.url).href;
 // Guardas: ashigaru aprovado (assets/guarda.glb, rig Mixamo,
 // Idle/Walk/Run), com fallback para os ninjas azuis atuais.
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z74', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z75', import.meta.url).href;
 const DURACAO = 14.8;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -35,7 +35,6 @@ const FILHA_INI = [0.0, -213.0]; // dentro do castelo, sai pelo vao do portao (0
 const PAI_INI = [8.0, -175.4];
 const G1_INI = [7.2, -174.6];
 const G2_INI = [8.8, -174.6];
-const PORTAO = [8.0, -182.0];
 const CORRIDA_A = 0.2, CORRIDA_B = 7.6; // pai entra pelo portao; filha sai do castelo, passa pelo samurai e encontra o pai
 const FILHA_A = 4.6; // filha comeca no plano aberto, para a camera mostrar a saida do castelo
 const CORTE_PORTAO = 4.2; // plano 1 mostra pai e guardas atravessando o vao do portao

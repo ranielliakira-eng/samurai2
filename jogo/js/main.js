@@ -1,14 +1,14 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261222z74';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261222z74';
-import { createEnemySystem } from './enemies.js?v=20261222z74';
-import { createHorseMount } from './mount.js?v=20261222z74';
-import { createPlayerSystem } from './player.js?v=20261222z74';
-import { createCutscene } from './cutscene.js?v=20261222z74';
-import { createRoninScene } from './ronin-scene.js?v=20261222z74';
-import { createFinalScene } from './final-scene.js?v=20261222z74';
-import { createFilmeScenes } from './filme-scenes.js?v=20261222z74';
-import { saidaAudio } from './audio.js?v=20261222z74';
+import { createCombatSystem } from './combat.js?v=20261222z75';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261222z75';
+import { createEnemySystem } from './enemies.js?v=20261222z75';
+import { createHorseMount } from './mount.js?v=20261222z75';
+import { createPlayerSystem } from './player.js?v=20261222z75';
+import { createCutscene } from './cutscene.js?v=20261222z75';
+import { createRoninScene } from './ronin-scene.js?v=20261222z75';
+import { createFinalScene } from './final-scene.js?v=20261222z75';
+import { createFilmeScenes } from './filme-scenes.js?v=20261222z75';
+import { saidaAudio } from './audio.js?v=20261222z75';
 
 const scene = new THREE.Scene();
 
@@ -42,7 +42,6 @@ const horseMount = createHorseMount(scene);
 const enemySystem = createEnemySystem(scene);
 const combat = createCombatSystem(scene);
 
-const btnHitbox = document.getElementById('btn-hitbox');
 const btnMount = document.getElementById('btn-mount');
 const btnPauseTop = document.getElementById('btn-reset-top');
 const statusText = document.getElementById('status-text');
@@ -60,11 +59,6 @@ let gameOver = false;
 const cenaDireta = new URLSearchParams(location.search).get('cena');
 const assistirCena = ['filme','abertura','cavalo','ponte','arrozais','muros','ronin','luta','final'].includes(cenaDireta) ? cenaDireta : null;
 const modoFilme = cenaDireta === 'filme';
-// Atalho de teste no jogo (nao e cena nem filme): ?atalho=castelo
-// comeca jogando entre os muros, perto do segundo portao, sem a
-// cena de abertura e sem jogar tudo do zero. As etapas anteriores
-// contam como feitas; os ninjas de dentro dos muros continuam.
-const atalhoCastelo = new URLSearchParams(location.search).get('atalho') === 'castelo';
 function voltarAoMenu() { location.href = '../'; }
 let jogoIniciado = !!window.__jogoIniciado; let paused = !jogoIniciado; // parado ate clicar em Jogar (flag cobre clique antes deste modulo carregar)
 // Cena de abertura: roda uma vez ao clicar em Jogar; ao terminar ou
@@ -119,7 +113,6 @@ let cenaFinalJaViu = false;
 // ficam so no filme e nos links diretos, sem disparar no jogo.
 // Durante a cena os inimigos do gameplay somem para nao duplicar
 // atores.
-const cenasFilmeVistas = { cavalo: false, ponte: false, arrozais: false, muros: false };
 let inimigosEscondidos = [];
 function esconderInimigosGameplay() {
   inimigosEscondidos = enemySystem.enemies.map(e => [e, e.mesh.visible]);
@@ -136,13 +129,6 @@ const filmeScenes = createFilmeScenes(scene, player, horseMount, camera, () => {
   paused = false;
   syncPauseButtonUI();
 });
-function iniciarCenaFilme(nome) {
-  cenasFilmeVistas[nome] = true;
-  paused = true;
-  syncPauseButtonUI();
-  esconderInimigosGameplay();
-  filmeScenes.iniciar(nome, {});
-}
 // Minifilme "Samurai" (?cena=filme): todas as cenas em sequencia,
 // sem jogar entre elas. Cada cena, ao terminar ou ser pulada,
 // chama avancarFilme() pelo seu onFim e a proxima comeca na hora
@@ -187,9 +173,9 @@ function mostrarCreditosFilme() {
     'Roteiro e direção: <b>Ranielli</b><br>Uma produção <b>Muse</b></div>' +
     '<div style="font-size:16px;max-width:460px;line-height:1.5;margin-top:8px">' +
     'Gostou da história? Agora é a sua vez: jogue e resgate a filha do chefe da vila!</div>' +
-    '<button onclick="location.href=\'?v=20261222z74\'" style="font-size:20px;padding:14px 40px;border:0;' +
+    '<button onclick="location.href=\'?v=20261222z75\'" style="font-size:20px;padding:14px 40px;border:0;' +
     'border-radius:12px;background:#b91c1c;color:#fff;min-width:280px">▶ Jogar agora</button>' +
-    '<button onclick="location.href=\'?v=20261222z74&cena=filme\'" style="font-size:17px;padding:12px 40px;border:0;' +
+    '<button onclick="location.href=\'?v=20261222z75&cena=filme\'" style="font-size:17px;padding:12px 40px;border:0;' +
     'border-radius:12px;background:rgba(255,255,255,.16);color:#fff;min-width:280px">🎬 Assistir de novo</button>' +
     '<button onclick="location.href=\'../\'" style="font-size:17px;padding:12px 40px;border:0;' +
     'border-radius:12px;background:rgba(255,255,255,.16);color:#fff;min-width:280px">🏠 Menu principal</button>' +
@@ -214,12 +200,7 @@ function comecarJogo() {
     syncPauseButtonUI();
     return;
   }
-  if (atalhoCastelo && !cenaJaRodou) {
-    cenaJaRodou = true;
-    for (const ponto of pontosNinja.slice(0, 7)) ponto.feito = true;
-    player.mesh.position.set(8, player.mesh.position.y, -176);
-    paused = false;
-  } else if (!cenaJaRodou) {
+  if (!cenaJaRodou) {
     cenaJaRodou = true;
     paused = true; // gameplay parado durante a cena
     cutscene.iniciar();
@@ -242,13 +223,6 @@ function togglePause() {
   paused = !paused;
   syncPauseButtonUI();
 }
-
-function handleToggleBoxes() {
-  const active = combat.toggleBoxes();
-  if (btnHitbox) btnHitbox.textContent = active ? 'Boxes: ON (H)' : 'Boxes: OFF (H)';
-  if (btnHitbox) btnHitbox.classList.toggle('active', active);
-}
-btnHitbox && btnHitbox.addEventListener('click', handleToggleBoxes);
 
 if (btnPauseTop) {
   btnPauseTop.addEventListener('click', togglePause);
@@ -273,7 +247,7 @@ function resetGame() {
   syncPauseButtonUI();
   player.reset();
   horseMount.resetMount(player.mesh, player.state);
-  enemySystem.resetWaves();
+  enemySystem.limparInimigos();
   for (const ponto of pontosNinja) ponto.feito = false;
   roninFinal = false;
   cenaFinalJaViu = false;
@@ -412,7 +386,6 @@ btnAttack.addEventListener('pointercancel', () => btnAttack.classList.remove('ac
 // --- TECLADO ---
 window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
-  if (e.code === 'KeyH') handleToggleBoxes();
   if (e.code === 'KeyR') resetGame();
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   if (!paused) {
@@ -760,7 +733,6 @@ function loop(now) {
   enemySystem.updateVisuals();
   updateMountButtonUI();
 
-  const waveInfo = enemySystem.getWaveInfo();
   const comboLabel = player.state.attackTime > 0
     ? `${player.state.comboStep}/3`
     : (player.state.comboWindowTimer > 0 && player.state.comboStep > 0 && player.state.comboStep < 3 ? `próx ${player.state.comboStep + 1}/3` : '-');
@@ -768,11 +740,10 @@ function loop(now) {
     ? 'Montado'
     : (horseMount.canMount(player.mesh) ? 'Cavalo perto (E)' : 'A pé');
   const pauseSuffix = paused ? ' | PAUSADO' : '';
-  const castleWarn = (waveInfo.currentWave === 3 && player.mesh.position.x < 38) ? ' | ⚠ Vá para o castelo à direita →' : '';
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261222z74`;
+    `HP ${player.state.hp} | Inimigos ${enemySystem.getAliveCount()}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261222z75`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
