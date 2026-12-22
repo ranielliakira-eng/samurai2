@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z56';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z56';
+import { saidaAudio } from './audio.js?v=20261221z57';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z57';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z56', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z56', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z57', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z57', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -61,6 +61,7 @@ function tocar(a, nome, fade = 0.18) {
   proxima.reset().fadeIn(fade).play();
   if (a.atual) a.atual.fadeOut(fade);
   a.atual = proxima;
+  a.clipe = (nome || '').toLowerCase(); // p/ altura dos pes por clipe
 }
 
 // Passos casados com o deslocamento real (sem deslizar), igual a abertura
@@ -212,7 +213,29 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
   // do modelo (medido nos clipes idle/walk/attack/death), entao o
   // grupo vai a 0,96 + piso para o pe encostar no chao em vez de
   // flutuar sobre a grama ou afundar na rua.
+  // Altura do grupo por clipe (medido nos vertices dos pes do
+  // ninja.glb, escala 1,02, modelo a -0,9): idle/walk/attack tem
+  // a ponta do pe a -0,08..-0,05 e o calcanhar levantado (pose na
+  // ponta dos pes), run a +0,05 e death termina com as pernas no
+  // ar (pes a -0,05, corpo a -0,12). Com um valor so (0,96) eles
+  // flutuavam na ponta dos pes e o corpo caido ficava suspenso;
+  // por clipe o pe inteiro encosta e o corpo deita no chao.
+  function alturaPes(a) {
+    switch (a.clipe) {
+      case 'death': return 0.94;
+      case 'run': case 'grab': case 'agarrar': return 0.85;
+      case 'attack': return 0.94;
+      default: return 0.95; // idle/walk
+    }
+  }
   function alturaChao(x, z) {
+    // Tabuleiro da ponte (medido no ponte.glb): topo a ~-0,06 no
+    // centro; a grade fica a |dx|>=0,9 e sobe a 0,69+. Quem esta
+    // na ponte pisa no tabuleiro, nao na altura da rua (0,08),
+    // senao flutua sobre a grade como na foto do Ranielli.
+    for (const rx of [-12, 8]) {
+      if (Math.abs(x - rx) <= 0.8 && z <= -61.5 && z >= -70.5) return -0.06;
+    }
     for (const rx of [-32, -12, 8, 28]) {
       const ponte = rx === -12 || rx === 8;
       if (Math.abs(x - rx) <= 2.5 && z <= (ponte ? 6 : -2) && z >= (ponte ? -150 : -64)) return 0.08;
@@ -235,7 +258,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     const dx = x - ant.x;
     const dz = z - ant.z;
     const dist = Math.hypot(dx, dz);
-    const alvoY = 0.96 + alturaChao(x, z);
+    const alvoY = alturaPes(a) + alturaChao(x, z);
     const y = (snap || dist >= 2 || !a.orientado)
       ? alvoY : ant.y + (alvoY - ant.y) * Math.min(1, dtAtual * 8);
     a.grupo.position.set(x, y, z);
@@ -260,6 +283,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
 
   function deixarCorpo(a, x, z, olharX, olharZ) {
     if (!a) return;
+    a.clipe = 'death'; // altura do corpo deitado, sem pernas no ar
     pos(a, x, z, olharX, olharZ, true);
     a.grupo.visible = true;
     const morte = a.actions.death || a.actions.Death;
@@ -453,21 +477,21 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     // enquanto alinha na faixa da ponte)
     const vx = t < 1.2 ? (lane - xInicio) / 1.2 : 0;
     samuraiEm(x, 1.86, z, vx, -6.5, true, true);
-    const atropelo = (zInicio + 63.4) / 6.5; // quando chega nos ninjas
+    const atropelo = (zInicio + 64.6) / 6.5; // quando chega nos ninjas
     atores.forEach((n, i) => {
       if (!n) return;
       const lado = i === 0 ? -1 : 1;
       n.grupo.visible = true;
       if (t < atropelo) {
         const v = trecho(t, 0, Math.max(0.8, atropelo - 0.2));
-        pos(n, mistura(lane + lado * 6, lane + lado * 0.9, v), -64.3, lane, z);
+        pos(n, mistura(lane + lado * 6, lane + lado * 0.55, v), -64.6, lane, z); // no tabuleiro, longe da grade
         andar(n, dtAtual, 'walk', VEL_NINJA);
         if (v >= 1) tocar(n, 'attack');
       } else {
         // Atropelado: voa para o lado da ponte e cai
         const v = suave(trecho(t, atropelo, atropelo + 0.6));
-        pos(n, mistura(lane + lado * 0.9, lane + lado * 2.7, v),
-          mistura(-64.3, -65.4, v), lane, -73);
+        pos(n, mistura(lane + lado * 0.55, lane + lado * 2.0, v),
+          mistura(-64.6, -63.9, v), lane, -73); // cai na beirada, fora do rio
         tocar(n, 'death');
       }
     });
@@ -480,8 +504,8 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     horseMount.state.mounted = true;
     player.mesh.position.set(dados.lane, 1.86, -80);
     player.setFacing(0, -1, 1);
-    deixarCorpo(atores[0], dados.lane - 2.7, -65.4, dados.lane, -73);
-    deixarCorpo(atores[1], dados.lane + 2.7, -65.4, dados.lane, -73);
+    deixarCorpo(atores[0], dados.lane - 2.0, -63.9, dados.lane, -73);
+    deixarCorpo(atores[1], dados.lane + 2.0, -63.9, dados.lane, -73);
   }
 
   // ---------------- Cena 5: os arrozais ----------------
