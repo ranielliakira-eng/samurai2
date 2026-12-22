@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z40';
-import { saidaAudio } from './audio.js?v=20261221z40';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z41';
+import { saidaAudio } from './audio.js?v=20261221z41';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z40', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z41', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -52,8 +52,8 @@ export function createRoninScene(scene, camera, onFim) {
     try {
       // Ronin do kit: katana na mao, lamina no eixo +Y da mao
       attachKatanaToRightHand(modelo, {
-        scale: 1, position: new THREE.Vector3(-0.23, 0, 0),
-        rotation: new THREE.Euler(0, 0, Math.PI / 2),
+        scale: 1, position: new THREE.Vector3(-0.085, 0, 0.11),
+        rotation: new THREE.Euler(Math.PI / 2, 0, 0), cabo: 0.15,
       });
     } catch (e) {}
     ronin = new THREE.Group();

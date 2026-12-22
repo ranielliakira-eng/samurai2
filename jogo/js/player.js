@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z40';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z40';
+import { WORLD_BOUNDS } from './world.js?v=20261221z41';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z41';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z40', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z41', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -61,6 +61,7 @@ export function createPlayerSystem(scene) {
   let armFixQ = null; // abertura do braco aplicada no quadro anterior
   let rightArmBone = null;
   let spineBone = null;
+  const spineBones = []; // Spine/Spine1/Spine2 p/ girar so o tronco
   let hipsBone = null;
   let hipsBaseX = null; // posicao do quadril no idle (sem avanco)
   let hipsBaseZ = null;
@@ -130,6 +131,7 @@ export function createPlayerSystem(scene) {
       if (!o.isBone) return;
       if (o.name.includes('RightArm') && !o.name.includes('ForeArm')) rightArmBone = o;
       if (/Spine1?$/.test(o.name) && !spineBone) spineBone = o;
+      if (/^Spine[12]?$/.test(o.name)) spineBones.push(o);
       if (/Hips$/.test(o.name)) hipsBone = o;
       if (/(UpLeg|Leg|Foot)/.test(o.name)) legBones.push(o);
     });
@@ -211,6 +213,14 @@ export function createPlayerSystem(scene) {
     while (a < -Math.PI) a += Math.PI * 2;
     return a;
   }
+
+  // Giro so do tronco (cena dos arrozais): quadril e pernas ficam
+  // fixos na sela, so o tronco vira para o lado do corte. O angulo
+  // e o desvio de yaw em relacao a frente; aplicado no updatePose
+  // depois do mixer, distribuido pelas vertebras, sem acumular.
+  let trunkTwist = 0;
+  let trunkTwistTarget = 0;
+  function setTrunkTwist(angulo) { trunkTwistTarget = angulo || 0; }
 
   function setFacing(vx, vz, dt = 0.016) {
     const len = Math.hypot(vx, vz);
@@ -364,6 +374,22 @@ export function createPlayerSystem(scene) {
   let spinBaseSpineQ = null;
   function updatePose(dt, isMoving, isMounted) {
     if (mixer) mixer.update(dt);
+    // Giro do tronco: suaviza ate o alvo e aplica nas vertebras
+    // (o mixer ja resetou a pose neste quadro, entao nao acumula;
+    // quadril/pernas nao sao tocados e ficam fixos na sela)
+    trunkTwist += (trunkTwistTarget - trunkTwist) * Math.min(1, dt * 7);
+    if (Math.abs(trunkTwist) > 0.001 && spineBones.length) {
+      const pesos = [0.4, 0.35, 0.25];
+      spineBones.forEach((osso, i) => {
+        const paiQ = new THREE.Quaternion();
+        osso.parent.updateWorldMatrix(true, false);
+        osso.parent.getWorldQuaternion(paiQ);
+        const giroY = new THREE.Quaternion().setFromAxisAngle(
+          new THREE.Vector3(0, 1, 0), trunkTwist * (pesos[i] ?? 0.25));
+        osso.quaternion.premultiply(
+          paiQ.clone().invert().multiply(giroY).multiply(paiQ));
+      });
+    }
     // A correcao da posicao da katana gira so a katana na mao, nunca
     // o osso da mao: girar o pulso deixava ele torcido para dentro
     // do braco. Volta a rotacao base a cada quadro e reaplica.
@@ -645,6 +671,8 @@ export function createPlayerSystem(scene) {
     spinBaseArmQ = null;
     spinBaseSpineQ = null;
     armRaised = false;
+    trunkTwist = 0;
+    trunkTwistTarget = 0;
     state.invuln = 0;
 
     playerMesh.position.set(-12.8, 0.9, -14.5); // mesmo ponto onde termina a luta da cena de abertura
@@ -667,6 +695,7 @@ export function createPlayerSystem(scene) {
     mesh: playerMesh,
     state,
     setFacing,
+    setTrunkTwist,
     setWalkTimeScale,
     requestAttack,
     requestMountedCut,
