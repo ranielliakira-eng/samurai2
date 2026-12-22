@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z50';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z50';
+import { saidaAudio } from './audio.js?v=20261221z51';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z51';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z50', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z50', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z51', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z51', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -451,6 +451,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     const luta = chegada; // para so quando os ninjas fecham o cerco
     mostrarLegenda(t < luta ? '' : (t < chegada + 3.5 ? 'Encurralado!' : ''));
     if (t < chegada) {
+      dados.galoparNoLugar = false;
       // Galope continuo da ponte: comeca a 6,5 m/s e desacelera
       // ate parar no centro do cerco (curva com derivada 1,35 no
       // inicio e 0 no fim, casada com o tempo de chegada acima)
@@ -464,23 +465,21 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
         mistura((cx - xInicio) * 6 * v * (1 - v), 0, alinhar),
         mistura((cz - zInicio) * dp, -1, alinhar), true, true);
     } else if (t < chegada + 3.5) {
-      // Dois cortes de verdade, um para cada lado: vira o tronco
-      // sentado para o lado do corte (o cavalo fica virado p/ frente)
-      // e desfere o corte 2/3, depois vira e desfere o 3/3.
+      // Dois cortes de verdade, um para cada lado, sem torcer o
+      // tronco: corpo inteiro virado para frente, fixo na sela, e
+      // quem corta para cada lado e so o braco com a katana
+      // (player.js trava tronco/pescoco/cabeca na pose sentada).
+      // O cavalo fica na posicao, mas galopando no lugar durante
+      // os cortes: patas em galope, corpo parado, sem deslizar.
       dados.manterCavalo = true;
-      // Corpo inteiro virado para frente, fixo na sela: quem gira
-      // para cada lado e so o tronco (quadril/pernas nao viram).
-      // Torcidinha curta (~7 graus) para cada lado: o quadril
-      // fica travado na pose sentada durante o corte (player.js),
-      // entao o resultado e so esse torcerzinho, sem girar.
+      dados.galoparNoLugar = true;
       samuraiEm(cx, 1.86, cz, 0, -1, false, true);
-      if (player.setTrunkTwist) {
-        player.setTrunkTwist(t < luta + 1.35 ? -0.12 : 0.12);
-      }
+      if (player.setTrunkTwist) player.setTrunkTwist(0);
       if (t >= luta + 0.5) umaVez('corteDireita', () => player.requestMountedCut(2));
       if (t >= luta + 1.6) umaVez('corteEsquerda', () => player.requestMountedCut(3));
     } else {
       dados.manterCavalo = false;
+      dados.galoparNoLugar = false;
       if (player.setTrunkTwist) player.setTrunkTwist(0);
       const v = trecho(t, chegada + 3.5, duracao);
       // Orientacao na direcao real da saida (sem deslizar diagonal)
@@ -512,6 +511,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     cameraEm(foco[0] + 5.4, 3.9, foco[1] + 4.6, foco[0], 1.5, foco[1] - 0.5);
   }
   function fimArrozais() {
+    dados.galoparNoLugar = false;
     if (player.setTrunkTwist) player.setTrunkTwist(0);
     horseMount.state.mounted = true;
     player.mesh.position.set(dados.lane, 1.86, dados.centro[1] - 24);
@@ -843,7 +843,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     player.updatePose(dt, samuraiAndando, samuraiMontado);
     // Cavalo do gameplay acompanha (galope/idle casados com o passo);
     // caido, fica congelado tombado onde caiu
-    if (!horseMount.state.caido && !dados.semSync) horseMount.syncHorseTransform(player.mesh, player.state, !!dados.manterCavalo);
+    if (!horseMount.state.caido && !dados.semSync) horseMount.syncHorseTransform(player.mesh, player.state, !!dados.manterCavalo, !!dados.galoparNoLugar);
     dados.semSync = false;
     if (t >= duracao) terminar();
   }
