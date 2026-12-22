@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z46';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z46';
+import { saidaAudio } from './audio.js?v=20261221z47';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z47';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z46', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z46', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z47', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z47', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z46', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z47', import.meta.url).href;
 const DURACAO = 46.4;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -358,6 +358,11 @@ export function createCutscene(scene, player, camera, onFim) {
     const s = Math.sin(BARCO_YAW);
     return [-14 + lx * c + lz * s, barcoZ - lx * s + lz * c];
   }
+  // Posicao EXATA onde cada um termina na praia (barco encalhado
+  // em z=10,4): a fase seguinte comeca nestes mesmos pontos, na
+  // mesma direcao, sem salto de posicao nem de orientacao.
+  const MULHER_FIM_PRAIA = pontoBarco(-0.18, -4.22, 10.4);
+  const GUARDA_FIM_PRAIA = pontoBarco(0.95, -4.18, 10.4);
   function olharPara(a, x, z) {
     const p = a.grupo.position;
     a.grupo.rotation.y = Math.atan2(x - p.x, z - p.z) + (a.offsetYaw || 0);
@@ -667,7 +672,12 @@ export function createCutscene(scene, player, camera, onFim) {
           const [gx, gz] = pontoBarco(mistura(0, 0.95, vem), mistura(-3.42, -4.18, vem), barcoZ);
           pos(guarda, gx, gz, -13, 7);
           const [mx, mz] = pontoBarco(-0.18, -4.22, barcoZ);
-          olharPara(guarda, mx, mz);
+          // No ultimo instante vira da mulher para a direcao da
+          // caminhada da fase seguinte (mesma direcao no corte)
+          const vira = suave(trecho(t, 7.55, 8));
+          olharPara(guarda,
+            mistura(mx, GUARDA_FIM_PRAIA[0] + (-10.6 - GUARDA_FIM_PRAIA[0]), vira),
+            mistura(mz, GUARDA_FIM_PRAIA[1] + (-30 - GUARDA_FIM_PRAIA[1]), vira));
           guarda.grupo.rotation.x = 0;
           andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
         }
@@ -712,7 +722,16 @@ export function createCutscene(scene, player, camera, onFim) {
             ? mistura(0.8, 1.02, suave(v / 0.3))
             : mistura(1.02, 0, suave((v - 0.3) / 0.7));
           const [mx, mz] = pontoBarco(lx, lz, barcoZ);
-          pos(m, mx, mz, mx, mz - 5);
+          // Olhar termina na direcao da caminhada da fase seguinte
+          const vira = suave(trecho(t, 7.55, 8));
+          pos(m, mx, mz,
+            mistura(mx, MULHER_FIM_PRAIA[0] + (-12 - MULHER_FIM_PRAIA[0]), vira),
+            mistura(mz - 5, MULHER_FIM_PRAIA[1] + (-30 - MULHER_FIM_PRAIA[1]), vira));
+          // pos() olha para o deslocamento; o olhar final e forcado
+          // aqui para coincidir com a direcao da fase seguinte
+          if (vira > 0) olharPara(m,
+            mistura(mx, MULHER_FIM_PRAIA[0] + (-12 - MULHER_FIM_PRAIA[0]), vira),
+            mistura(mz - 5, MULHER_FIM_PRAIA[1] + (-30 - MULHER_FIM_PRAIA[1]), vira));
           if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
           else tocar(m, 'idle');
         }
@@ -729,14 +748,14 @@ export function createCutscene(scene, player, camera, onFim) {
       const v = trecho(t, 8, 12.5); // linear: passos casados
       if (m) {
         m.grupo.visible = true;
-        pos(m, mistura(-12.92, -12, v), mistura(6.36, -2, v), -12, -30);
+        pos(m, mistura(MULHER_FIM_PRAIA[0], -12, v), mistura(MULHER_FIM_PRAIA[1], -2, v), -12, -30);
         if (mulherAnimada) andar(m, dt, 'walk', VEL_MULHER_WALK);
         else tocar(m, 'idle');
       }
       if (guarda) {
         guarda.grupo.visible = true;
         guarda.grupo.rotation.x = 0;
-        pos(guarda, mistura(-11.86, -10.6, v), mistura(6.69, -2, v), -10.6, -30);
+        pos(guarda, mistura(GUARDA_FIM_PRAIA[0], -10.6, v), mistura(GUARDA_FIM_PRAIA[1], -2, v), -10.6, -30);
         andar(guarda, dt, 'walk', VEL_GUARDA_WALK);
       }
       const cv = suave(v);
