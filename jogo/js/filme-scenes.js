@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z44';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z44';
+import { saidaAudio } from './audio.js?v=20261221z45';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z45';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z44', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z44', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z45', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z45', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -377,8 +377,10 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
   // ---------------- Cena 4: a ponte ----------------
   function prepararPonte(direta) {
     const lane = direta ? -12 : (Math.abs(player.mesh.position.x + 12) < Math.abs(player.mesh.position.x - 8) ? -12 : 8);
-    const zInicio = direta ? -52 : Math.min(player.mesh.position.z, -52);
-    dados = { lane, zInicio, xInicio: direta ? lane : player.mesh.position.x };
+    // No filme, comeca onde a cena do cavalo terminou (montado
+    // em CAVALO_POS), sem teleporte para tras
+    const zInicio = direta ? CAVALO_POS[1] : Math.min(player.mesh.position.z, -52);
+    dados = { lane, zInicio, xInicio: direta ? CAVALO_POS[0] : player.mesh.position.x };
     duracao = Math.max(4.3, (zInicio + 80) / 6.5);
     horseMount.state.mounted = true;
     alocar(2);
@@ -430,7 +432,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
   function prepararArrozais(direta) {
     const lane = direta ? -12 : (Math.abs(player.mesh.position.x + 12) < Math.abs(player.mesh.position.x - 8) ? -12 : 8);
     const cz = direta ? -100 : Math.max(-122, Math.min(-98, player.mesh.position.z - 12));
-    const zInicio = direta ? -86 : player.mesh.position.z;
+    const zInicio = direta ? -80 : player.mesh.position.z; // fim da ponte
     const xInicio = direta ? lane : player.mesh.position.x;
     const centro = [lane + 3, cz]; // beira do arrozal, ao lado da rua
     // chegada = instante em que ele para, ja cercado. O fator
@@ -515,7 +517,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
   // ---------------- Cena 6: dentro dos muros, o cavalo cai ----------------
   function prepararMuros(direta) {
     const lane = direta ? -12 : (Math.abs(player.mesh.position.x + 12) < Math.abs(player.mesh.position.x - 8) ? -12 : 8);
-    const zInicio = direta ? -136 : Math.min(player.mesh.position.z, -140);
+    const zInicio = direta ? -124 : Math.min(player.mesh.position.z, -140); // fim dos arrozais
     const xInicio = direta ? lane : player.mesh.position.x;
     const queda = [-2, -163]; // onde o cavalo e derrubado, dentro dos muros
     const chegada = Math.max(2, dist2(xInicio, zInicio, queda[0], queda[1]) / 6.5);
