@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261222z58';
+import { WORLD_BOUNDS } from './world.js?v=20261222z59';
 
 export function createHorseMount(scene) {
   const horseBodyMat = new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.78 });
@@ -109,7 +109,7 @@ export function createHorseMount(scene) {
   const horseActions = {};
   let horseCurrent = null;
   let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0;
-  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261222z58', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261222z59', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
     model.rotation.y = Math.PI / 2; // modelo olha +Z, grupo anda +X
@@ -133,6 +133,8 @@ export function createHorseMount(scene) {
     caido: false, // cavalo derrubado na cena dos muros: nao monta mais
     facingX: 1,
     facingZ: 0,
+    alvoX: 1, // direcao pedida; cavalo e samurai giram juntos ate ela
+    alvoZ: 0,
     gaitPhase: 0,
     idlePhase: 0
   };
@@ -142,6 +144,8 @@ export function createHorseMount(scene) {
     if (len < 0.05) return;
     state.facingX = vx / len;
     state.facingZ = vz / len;
+    state.alvoX = state.facingX;
+    state.alvoZ = state.facingZ;
     horseGroup.rotation.y = Math.atan2(-state.facingZ, state.facingX);
   }
 
@@ -259,17 +263,25 @@ if (animFrame) {
     const golpeMontado = playerState.attackTime > 0;
     if (moveLen > 0.05 && !manterDirecao && !golpeMontado) {
       const len = moveLen;
-      state.facingX = playerState.facingX / len;
-      state.facingZ = playerState.facingZ / len;
+      state.alvoX = playerState.facingX / len;
+      state.alvoZ = playerState.facingZ / len;
+    }
+    if (!manterDirecao && !golpeMontado) {
       // Giro suave pelo menor angulo (sem girar em torno de si):
       // a direcao acompanha o deslocamento sem salto de rotacao.
-      const alvoYaw = Math.atan2(-state.facingZ, state.facingX);
+      const alvoYaw = Math.atan2(-state.alvoZ, state.alvoX);
       let diff = alvoYaw - horseGroup.rotation.y;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       const passo = Math.max(-3.5 * animDt, Math.min(3.5 * animDt, diff));
       horseGroup.rotation.y += passo;
     }
+    // Samurai e cavalo viram JUNTOS: a direcao visivel dos dois e
+    // sempre a mesma, a do cavalo neste quadro. Antes o samurai
+    // virava rapido (player.js) e o cavalo acompanhava devagar.
+    state.facingX = Math.cos(horseGroup.rotation.y);
+    state.facingZ = -Math.sin(horseGroup.rotation.y);
+    playerMesh.rotation.y = Math.atan2(state.facingX, state.facingZ);
 
     const bob = horseMixer ? 0 : animateLivingMotion(isMoving || galoparNoLugar); // sem tremer: galope ja tem balanco
     // Samurai sentado mais para tras e para baixo, na sela
