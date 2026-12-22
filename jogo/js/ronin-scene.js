@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z54';
-import { saidaAudio } from './audio.js?v=20261221z54';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z55';
+import { saidaAudio } from './audio.js?v=20261221z55';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z54', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z55', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -203,7 +203,7 @@ export function createRoninScene(scene, camera, onFim) {
     // Velocidade constante casando com o ritmo do walk (2,7 m em
     // 2,4 s), sem deslizar os pes.
     const passos = trecho(t, 0.8, 3.2);
-    ronin.position.set(mistura(0.5, 1.4, passos), 0.9, mistura(-203.5, -200.9, passos));
+    ronin.position.set(mistura(0.5, 1.4, passos), 0.86, mistura(-203.5, -200.9, passos)); // pes na grama da praca (-0,11), sem flutuar
     // Modelo girado PI/2 por dentro (convencao dos inimigos):
     // yaw = atan2(-dz, dx) da direcao de andar (0.33, +0.94),
     // ou seja, de frente para o portao e para a camera.
