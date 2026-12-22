@@ -10,18 +10,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261222z75';
+import { saidaAudio } from './audio.js?v=20261222z76';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z75', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z75', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z75', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z76', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z76', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z76', import.meta.url).href;
 // Pai: campones japones medieval aprovado (assets/pai.glb, rig
 // Mixamo, Idle/Walk/Run). Se o arquivo ainda nao estiver no repo,
 // cai para o modelo atual (ninja recolorido) sem quebrar a cena.
-const PAI_URL = new URL('../../assets/pai.glb?v=20261222z75', import.meta.url).href;
+const PAI_URL = new URL('../../assets/pai.glb?v=20261222z76', import.meta.url).href;
 // Guardas: ashigaru aprovado (assets/guarda.glb, rig Mixamo,
 // Idle/Walk/Run), com fallback para os ninjas azuis atuais.
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z75', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z76', import.meta.url).href;
 const DURACAO = 14.8;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -625,8 +625,11 @@ export function createFinalScene(scene, camera, onFim) {
       // com o pai vindo com os guardas; filha sai do castelo,
       // passa pelo samurai e encontra o pai.
       const paraPlano3 = suave(trecho(t, CORRIDA_B, CORRIDA_B + 1.2));
-      cam = mistura3([-14.0, 8.0, -186.0], [-14.5, 6.5, -187.0], paraPlano3);
-      alvo = mistura3([1.0, 1.0, -202.0], [1.0, 1.0, -201.0], paraPlano3);
+      // Camera pelo nordeste: grupo no centro e, atras dele, a
+      // arte do castelo com os muros em volta do portaozinho por
+      // onde a filha sai (antes o castelo ficava cortado a esquerda).
+      cam = mistura3([6.8, 7.4, -188.5], [6.2, 6.6, -189.6], paraPlano3);
+      alvo = mistura3([-0.4, 1.4, -204.0], [0.0, 1.3, -203.0], paraPlano3);
     }
     camera.position.set(cam[0], cam[1], cam[2]);
     camera.lookAt(alvo[0], alvo[1], alvo[2]);
