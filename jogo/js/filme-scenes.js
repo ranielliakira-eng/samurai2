@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z52';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z52';
+import { saidaAudio } from './audio.js?v=20261221z53';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z53';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z52', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z52', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z53', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z53', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -477,17 +477,19 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       // junto, tronco sempre para frente em relacao ao cavalo.
       // O centro (cx, cz) nao sai do lugar: so a direcao muda,
       // com giro suave (acelera e freia nas pontas) e pausa
-      // virado para cada lado enquanto o corte acontece.
+      // virado para cada lado enquanto o corte acontece. O galope
+      // no lugar e so enquanto vira: parou de virar, as patas
+      // param junto (idle) durante o corte.
       dados.manterCavalo = true; // direcao do cavalo e daqui, nao do sync
-      dados.galoparNoLugar = true;
       const u = t - luta;
       const AMP = 0.85; // ~49 graus: encara os ninjas da frente de cada lado
-      let giro;
-      if (u < CORTE1) giro = AMP * suave(trecho(u, 0, CORTE1));
-      else if (u < CORTE1 + 0.5) giro = AMP;
-      else if (u < CORTE2) giro = AMP - 2 * AMP * suave(trecho(u, CORTE1 + 0.5, CORTE2));
-      else if (u < CORTE2 + 0.5) giro = -AMP;
-      else giro = -AMP + AMP * suave(trecho(u, CORTE2 + 0.5, FIM_LUTA));
+      let giro, virando;
+      if (u < CORTE1) { giro = AMP * suave(trecho(u, 0, CORTE1)); virando = true; }
+      else if (u < CORTE1 + 0.5) { giro = AMP; virando = false; }
+      else if (u < CORTE2) { giro = AMP - 2 * AMP * suave(trecho(u, CORTE1 + 0.5, CORTE2)); virando = true; }
+      else if (u < CORTE2 + 0.5) { giro = -AMP; virando = false; }
+      else { giro = -AMP + AMP * suave(trecho(u, CORTE2 + 0.5, FIM_LUTA)); virando = true; }
+      dados.galoparNoLugar = virando; // parado = patas paradas tambem
       const fx = Math.sin(giro), fz = -Math.cos(giro);
       samuraiEm(cx, 1.86, cz, fx, fz, false, true);
       horseMount.state.facingX = fx;
