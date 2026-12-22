@@ -77,14 +77,14 @@ export function buildJapaneseWorld(scene) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
-  const roadMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Barro.jpg?v=20261222z65', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 2); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
+  const roadMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Barro.jpg?v=20261222z66', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 2); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
   const sideWalkMat = new THREE.MeshStandardMaterial({ color: 0xa1a1aa, roughness: 0.85 });
   const curbStoneMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, roughness: 0.75 });
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xf3ede0, roughness: 0.82 });
   const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x452c1e, roughness: 0.85 });
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.68, metalness: 0.15 });
   const roofTrimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.58 });
-  const grassMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Terra.jpg?v=20261222z65', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 4); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
+  const grassMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Terra.jpg?v=20261222z66', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 4); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
   const hillMat = new THREE.MeshStandardMaterial({ color: 0x567d24, roughness: 0.94 });
   const toriiRedMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5 });
   const lanternPaperMat = new THREE.MeshStandardMaterial({
@@ -176,10 +176,10 @@ export function buildJapaneseWorld(scene) {
   window.dispatchEvent(new Event('modelo-carregado'));
 
   // Casas do kit + castelo no final do mapa a direita
-  new GLTFLoader().load(new URL('../../assets/casarao.glb?v=20261222z65', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/casarao.glb?v=20261222z66', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     const casarao = g.scene; casarao.scale.setScalar(1.4); window.__colisores = window.__colisores || []; window.__colisores.push([-34, -174, 5]); window.__colisores.push([0, -218, 7]); window.__colisores.push([-11, -210, 3.5]); window.__colisores.push([11, -210, 3.5]); casarao.position.set(-34, 0, -174); casarao.rotation.y = 0; scene.add(casarao);
   });
-  new GLTFLoader().load(new URL('../../assets/casa-praia.glb?v=20261222z65', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/casa-praia.glb?v=20261222z66', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (let r = 0; r < 4; r++) for (let i = 0; i < 8; i++) {
       const x = -42 + i * 13 + (r % 2) * 6, z = -18 - r * 13;
       if ([-32, -12, 8, 28].some(rx => Math.abs(x - rx) < 8)) continue;
@@ -187,7 +187,7 @@ export function buildJapaneseWorld(scene) {
       casa.rotation.y = (i + r) % 2 ? Math.PI : 0; scene.add(casa); window.__colisores = window.__colisores || []; window.__colisores.push([x, z, 2.4]);
     }
   });
-  new GLTFLoader().load(new URL('../../assets/castelo.glb?v=20261222z65', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/castelo.glb?v=20261222z66', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     const castelo = g.scene; castelo.scale.setScalar(0.7); castelo.position.set(0, 0, -215); castelo.rotation.y = 0; castelo.traverse(o=>{ if(/merchant-house|townhouse|tea-house|market-roof|shrine/.test(o.name) && o.position.x!==0) o.position.x*=3.2; });
     // Sem lanternas no cenario final (praca do castelo), no jogo e no filme:
     // esconde os postes de lanterna do modelo; nao havia colisor deles.
@@ -197,7 +197,7 @@ export function buildJapaneseWorld(scene) {
     window.__portasCastelo = [];
     castelo.traverse(o=>{ if(/door-(left|right)$/.test(o.name)) window.__portasCastelo.push(o); });
   });
-  new GLTFLoader().load(new URL('../../assets/muro.glb?v=20261222z65', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/muro.glb?v=20261222z66', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     // Muros das duas fileiras na mesma escala dos portoes (1,7),
     // com moderacao para nao tampar a vista do castelo: o modelo
     // tem 2 x 2 x 0,65 m e fica 3,4 m de altura e largura por
@@ -215,14 +215,22 @@ export function buildJapaneseWorld(scene) {
       }
     }
     for (let x = -85; x <= 85; x += 2) muros.push({ x, z: -232 });
+    // Muros em volta do portaozinho do castelo (0, -210.8), por
+    // onde a filha sai na cena final: como esse portao e menor,
+    // os muros ficam no tamanho original do modelo (2 m de
+    // altura, trechos de 2 m), proporcionais a ele, nao os de
+    // 3,4 m das fileiras. Fileira de x=-15 a 15 encostando nas
+    // casas dos lados, com vao livre de 2 m no meio (x de -1 a
+    // 1) para ela sair sem bloquear a passagem.
+    for (let x = -14; x <= 14; x += 2) { if (x !== 0) muros.push({ x, z: -210.8 }); }
     adicionarInstancias(scene, g.scene, muros);
   });
-  new GLTFLoader().load(new URL('../../assets/sakura.glb?v=20261222z65', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/sakura.glb?v=20261222z66', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const [x, z] of [[-30, -146], [30, -146], [-30, -178], [30, -178]]) {
       const s2 = g.scene.clone(); s2.position.set(x, 0, z); scene.add(s2);
     }
   });
-  new GLTFLoader().load(new URL('../../assets/portao.glb?v=20261222z65', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/portao.glb?v=20261222z66', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     // Portao maior COMO UM TODO, proporcional (nada de esticar so
     // a altura, senao parece uma torre): escala 1,7 em largura,
     // altura e profundidade. O modelo original tem 6 x 6 x 4 m e
@@ -252,7 +260,7 @@ export function buildJapaneseWorld(scene) {
   });
 
   // Praia a esquerda, atras do inicio
-  const sand = new THREE.Mesh(new THREE.BoxGeometry(150, 0.18, 16), new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Areia.jpg?v=20261222z65', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 }));
+  const sand = new THREE.Mesh(new THREE.BoxGeometry(150, 0.18, 16), new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Areia.jpg?v=20261222z66', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 }));
   sand.position.set(0, 0.08, 7); // fundo alinhado, agua sobe por cima // faixa de praia, nao cobre a rua
   scene.add(sand);
   const sea = new THREE.Mesh(new THREE.BoxGeometry(170, 0.14, 46), new THREE.MeshStandardMaterial({ map: groundTexture('#2e7fb8', ['#3f97cc','#256f9f','#5fb2dd','#ffffff'], 900), roughness: 0.25, metalness: 0.15 }));
@@ -275,10 +283,10 @@ export function buildJapaneseWorld(scene) {
 }
 
 export function mapaUnico(scene) {
-  const chaoGrama = new THREE.Mesh(new THREE.BoxGeometry(300, 0.1, 420), new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Terra.jpg?v=20261222z65', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 56); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 }));
+  const chaoGrama = new THREE.Mesh(new THREE.BoxGeometry(300, 0.1, 420), new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Terra.jpg?v=20261222z66', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 56); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 }));
   chaoGrama.position.set(0, -0.16, -130); scene.add(chaoGrama);
   // ruas transversais e vielas (mapa nao e reta)
-  const ruaMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Barro.jpg?v=20261222z65', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 24); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
+  const ruaMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Barro.jpg?v=20261222z66', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 24); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
   for (const x of [-32, -12, 8, 28]) {
     const temPonte = (x === -12 || x === 8);
     const rua = new THREE.Mesh(new THREE.BoxGeometry(5, 0.1, temPonte ? 156 : 62), ruaMat);
@@ -287,7 +295,7 @@ export function mapaUnico(scene) {
   // floresta nos extremos esquerdo e direito (pinheiros)
   window.__colisores = window.__colisores || [];
   for (let z = 8; z >= -166; z -= 4) { window.__colisores.push([-50, z, 1.6]); window.__colisores.push([58, z, 1.6]); }
-  new GLTFLoader().load(new URL('../../assets/arvore.glb?v=20261222z65', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/arvore.glb?v=20261222z66', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     const arvores = [];
     for (let x = -80; x <= 80; x += 8) { arvores.push({ x, y: 2.5, z: -242, escala: 4.2 }); arvores.push({ x: x + 4, y: 3.1, z: -254, escala: 5.2 }); }
     for (let z = 8; z >= -166; z -= 7) {
@@ -301,14 +309,14 @@ export function mapaUnico(scene) {
   // rio atravessando o mapa
   const rio = new THREE.Mesh(new THREE.BoxGeometry(110, 0.12, 3.5), new THREE.MeshStandardMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#2e7fb8'; g.fillRect(0,0,256,256); for (let i=0;i<70;i++){ g.strokeStyle = i%3?'rgba(255,255,255,0.35)':'rgba(20,70,120,0.5)'; g.lineWidth = 2; g.beginPath(); const y = Math.random()*256; g.moveTo(0,y); for(let x=0;x<=256;x+=32) g.lineTo(x, y + Math.sin(x*0.05+i)*4); g.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(18,1); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 0.2 }));
   rio.position.set(0, 0.05, -66); scene.add(rio);
-  const beiradaMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Barro.jpg?v=20261222z65', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24, 1); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
+  const beiradaMat = new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Barro.jpg?v=20261222z66', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24, 1); t.colorSpace = THREE.SRGBColorSpace; return t; })(), roughness: 1 });
   for (const dz of [-2.6, 2.6]) {
     const beirada = new THREE.Mesh(new THREE.BoxGeometry(112, 0.14, 1.8), beiradaMat);
     beirada.position.set(0, 0.04, -66 + dz); scene.add(beirada);
   }
   setInterval(() => { if (rio.material.map) rio.material.map.offset.x += 0.004; }, 50);
   // pontes sobre o rio
-  new GLTFLoader().load(new URL('../../assets/ponte.glb?v=20261222z65', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/ponte.glb?v=20261222z66', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const x of [-12, 8]) {
       const ponte = g.scene.clone(true);
       ponte.scale.set(0.85, 0.85, 1.5); ponte.rotation.y = Math.PI / 2;
@@ -317,10 +325,10 @@ export function mapaUnico(scene) {
   });
   // campos de arroz
   for (let i = 0; i < 8; i += 1) for (let j = 0; j < 7; j += 2) {
-    if ([-12, 8].some((rx) => Math.abs((-38 + i * 11) - rx) < 6)) continue; const campo = new THREE.Mesh(new THREE.BoxGeometry(9, 0.15, 9), new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Barro.jpg?v=20261222z65', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); t.colorSpace = THREE.SRGBColorSpace; return t; })(), color: j ? 0xbfe3a8 : 0xd6efc0, roughness: 0.55 }));
+    if ([-12, 8].some((rx) => Math.abs((-38 + i * 11) - rx) < 6)) continue; const campo = new THREE.Mesh(new THREE.BoxGeometry(9, 0.15, 9), new THREE.MeshStandardMaterial({ map: (() => { const t = new THREE.TextureLoader().load(new URL('../../assets/Barro.jpg?v=20261222z66', import.meta.url).href); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); t.colorSpace = THREE.SRGBColorSpace; return t; })(), color: j ? 0xbfe3a8 : 0xd6efc0, roughness: 0.55 }));
     campo.position.set(i === 3 ? -2 : -38 + i * 11 + (i < 3 ? 4 : 0), 0.04, -76 - j * 10); scene.add(campo);
   }
-  new GLTFLoader().load(new URL('../../assets/planta-arroz.glb?v=20261222z65', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/planta-arroz.glb?v=20261222z66', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     const plantas = [];
     for (let i = 0; i < 8; i += 1) for (let j = 0; j < 7; j += 2) {
       if ([-12, 8].some((rx) => Math.abs((-38 + i * 11) - rx) < 6)) continue;
@@ -338,7 +346,7 @@ export function mapaUnico(scene) {
   });
 }
 export function mulherNoCastelo(scene) {
-  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261222z65', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/mulher.glb?v=20261222z66', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     const mulher = gltf.scene; mulher.scale.setScalar(0.9); mulher.position.set(3, 0, -204); // kit ~1,77 m x 0,90 = ~1,59 m, origem no chao
     mulher.rotation.y = 0;
     scene.add(mulher); window.__mulherCastelo = mulher;
@@ -377,7 +385,7 @@ export function cenarioPraia(scene) {
     mastro.position.y = 1.8; g.add(mastro);
     g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g);
   }
-  new GLTFLoader().load(new URL('../../assets/barco.glb?v=20261222z65', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/barco.glb?v=20261222z66', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const [x, z, rot] of [[-38, 9, 0.4], [-14, 11, -0.3], [12, 9, 0.9], [34, 11, 0.2], [-2, 12, 1.4]]) {
       const b = g.scene.clone(); b.scale.setScalar(1.0); b.position.set(x, 0.28, z); b.rotation.y = rot; scene.add(b);
       // O barco em frente a rua da vila e o da cena de abertura:
@@ -385,17 +393,17 @@ export function cenarioPraia(scene) {
       if (x === -14) window.__barcoCena = b;
     }
   });
-  new GLTFLoader().load(new URL('../../assets/rede.glb?v=20261222z65', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/rede.glb?v=20261222z66', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const [x, z, rot] of [[-30, 5, 0.3], [-6, 4, -0.2], [20, 5, 0.5], [40, 4, 0.1], [-44, 6, 0.8]]) {
       const r = g.scene.clone(); r.position.set(x, 0, z); r.rotation.y = rot; scene.add(r);
     }
   });
-  new GLTFLoader().load(new URL('../../assets/caixote.glb?v=20261222z65', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/caixote.glb?v=20261222z66', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const [x, z] of [[-34, 7], [-32.5, 7.6], [4, 6], [26, 7], [-20, 5], [44, 8]]) {
       const c = g.scene.clone(); c.position.set(x, 0, z); c.rotation.y = Math.random() * 3; scene.add(c);
     }
   });
-  new GLTFLoader().load(new URL('../../assets/casa-praia.glb?v=20261222z65', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/casa-praia.glb?v=20261222z66', import.meta.url).href, (g) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const [x, z, rot] of [[-22, -8, 0.2], [-2, -8, -0.1], [18, -8, 0.15], [38, -8, -0.15]]) {
       const c = g.scene.clone(); c.scale.setScalar(0.9); c.position.set(x, 0, z); c.rotation.y = rot; scene.add(c); window.__colisores = window.__colisores || []; window.__colisores.push([x, z, 2.2]);
       // Casa de onde o samurai sai na abertura: folhas da porta p/ cena abrir
