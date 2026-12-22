@@ -10,18 +10,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261222z69';
+import { saidaAudio } from './audio.js?v=20261222z70';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z69', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z69', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z69', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z70', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z70', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z70', import.meta.url).href;
 // Pai: campones japones medieval aprovado (assets/pai.glb, rig
 // Mixamo, Idle/Walk/Run). Se o arquivo ainda nao estiver no repo,
 // cai para o modelo atual (ninja recolorido) sem quebrar a cena.
-const PAI_URL = new URL('../../assets/pai.glb?v=20261222z69', import.meta.url).href;
+const PAI_URL = new URL('../../assets/pai.glb?v=20261222z70', import.meta.url).href;
 // Guardas: ashigaru aprovado (assets/guarda.glb, rig Mixamo,
 // Idle/Walk/Run), com fallback para os ninjas azuis atuais.
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z69', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z70', import.meta.url).href;
 const DURACAO = 14.8;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -391,7 +391,7 @@ export function createFinalScene(scene, camera, onFim) {
         caixa.rotation.x = 0;
         const a = caixa.userData.actions;
         const corre = a && (a.Run || a.walk);
-        if (corre) { corre.reset().fadeIn(0.1).play(); }
+        if (corre) { corre.reset().setEffectiveWeight(1).play(); }
         if (a && a.idle) a.idle.fadeOut(0.1);
         if (a && a.Idle) a.Idle.fadeOut(0.1);
       }
@@ -399,7 +399,7 @@ export function createFinalScene(scene, camera, onFim) {
         filha.position.set(FILHA_INI[0], filha.userData.animada ? 0 : 0.95, FILHA_INI[1]);
         filha.rotation.set(0, 0, 0);
         const a = filha.userData.actions;
-        if (a && a.Idle) { a.Idle.reset().fadeIn(0.1).play(); }
+        if (a && a.Idle) { a.Idle.reset().setEffectiveWeight(1).play(); }
         if (a && a.Run) a.Run.fadeOut(0.1);
         if (a && a.Walk) a.Walk.fadeOut(0.1);
       }
@@ -504,7 +504,7 @@ export function createFinalScene(scene, camera, onFim) {
         filha.userData.correndo = true;
         const a = filha.userData.actions;
         const clipe = a.Run || a.Walk;
-        if (clipe) { clipe.reset().fadeIn(0.2).play(); if (a.Idle) a.Idle.fadeOut(0.2); }
+        if (clipe) { clipe.reset().setEffectiveWeight(1).play(); if (a.Idle) a.Idle.fadeOut(0.2); }
       }
       // Sai SO pelo vao do portao do castelo (reta x=0 ate z=-207),
       // PASSA pelo samurai no centro da praca e encontra o pai.
@@ -517,7 +517,7 @@ export function createFinalScene(scene, camera, onFim) {
       for (const caixa of [pai, ...guardas]) {
         const a = caixa && caixa.userData.actions;
         const parado = a && (a.Idle || a.idle);
-        if (parado) { parado.reset().fadeIn(0.25).play(); }
+        if (parado) { parado.reset().setEffectiveWeight(1).play(); }
         if (a && a.walk) a.walk.fadeOut(0.25);
         if (a && a.Run) a.Run.fadeOut(0.25);
         if (a && a.Walk) a.Walk.fadeOut(0.25);
@@ -525,7 +525,7 @@ export function createFinalScene(scene, camera, onFim) {
       if (filha) {
         filha.userData.correndo = false;
         const a = filha.userData.actions;
-        if (a && a.Idle) { a.Idle.reset().fadeIn(0.25).play(); }
+        if (a && a.Idle) { a.Idle.reset().setEffectiveWeight(1).play(); }
         if (a && a.Run) a.Run.fadeOut(0.25);
         if (a && a.Walk) a.Walk.fadeOut(0.25);
       }
