@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261222z68';
-import { attachKatanaToRightHand } from './katana.js?v=20261222z68';
+import { saidaAudio } from './audio.js?v=20261222z69';
+import { attachKatanaToRightHand } from './katana.js?v=20261222z69';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z68', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z68', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z69', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z69', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z68', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z69', import.meta.url).href;
 const DURACAO = 46.4;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -181,9 +181,10 @@ export function createCutscene(scene, player, camera, onFim) {
 
   // --- interface da cena: legenda, grito, botão Pular, fade ---
   const legenda = document.createElement('div');
-  legenda.style.cssText = 'position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:95;' +
-    'background:rgba(0,0,0,.55);color:#fff;padding:10px 22px;border-radius:12px;' +
-    'font-family:sans-serif;font-size:20px;text-align:center;display:none;max-width:88vw';
+  legenda.style.cssText = 'position:fixed;left:50%;bottom:5%;transform:translateX(-50%);z-index:95;' +
+    'width:min(88vw,540px);box-sizing:border-box;background:rgba(0,0,0,.6);color:#fff;' +
+    'padding:10px 16px;border-radius:12px;font-family:sans-serif;font-size:17px;' +
+    'line-height:1.35;text-align:center;display:none';
   // Caixa de dialogo so aparece com texto: sem fala, sem caixa.
   const mostrarLegenda = (texto) => {
     legenda.textContent = texto || '';
