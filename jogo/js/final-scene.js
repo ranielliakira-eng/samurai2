@@ -10,18 +10,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261222z68';
+import { saidaAudio } from './audio.js?v=20261222z69';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z68', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z68', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z68', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z69', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z69', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z69', import.meta.url).href;
 // Pai: campones japones medieval aprovado (assets/pai.glb, rig
 // Mixamo, Idle/Walk/Run). Se o arquivo ainda nao estiver no repo,
 // cai para o modelo atual (ninja recolorido) sem quebrar a cena.
-const PAI_URL = new URL('../../assets/pai.glb?v=20261222z68', import.meta.url).href;
+const PAI_URL = new URL('../../assets/pai.glb?v=20261222z69', import.meta.url).href;
 // Guardas: ashigaru aprovado (assets/guarda.glb, rig Mixamo,
 // Idle/Walk/Run), com fallback para os ninjas azuis atuais.
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z68', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z69', import.meta.url).href;
 const DURACAO = 14.8;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -223,9 +223,10 @@ export function createFinalScene(scene, camera, onFim) {
   });
 
   const legenda = document.createElement('div');
-  legenda.style.cssText = 'position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:95;' +
-    'background:rgba(0,0,0,.6);color:#fff;padding:12px 24px;border-radius:12px;' +
-    'font-family:sans-serif;font-size:21px;text-align:center;display:none;max-width:88vw';
+  legenda.style.cssText = 'position:fixed;left:50%;bottom:5%;transform:translateX(-50%);z-index:95;' +
+    'width:min(88vw,540px);box-sizing:border-box;background:rgba(0,0,0,.6);color:#fff;' +
+    'padding:10px 16px;border-radius:12px;font-family:sans-serif;font-size:17px;' +
+    'line-height:1.35;text-align:center;display:none';
   // Caixa de dialogo so aparece com texto: sem fala, sem caixa.
   const mostrarLegenda = (texto) => {
     legenda.textContent = texto || '';
@@ -445,6 +446,7 @@ export function createFinalScene(scene, camera, onFim) {
       // a cena, e um resto dele travaria a escolha do idle.
       if (pl.state) { pl.state.attackTime = 0; pl.state.comboStep = 0; }
       const montado = !!(contexto.horseMount && contexto.horseMount.state.mounted);
+      if (pl.garantirPoseParada) pl.garantirPoseParada(montado);
       pl.updatePose(dt, false, montado);
     }
   }
