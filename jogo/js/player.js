@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261222z61';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261222z61';
+import { WORLD_BOUNDS } from './world.js?v=20261222z62';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261222z62';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261222z61', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261222z62', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -435,7 +435,6 @@ export function createPlayerSystem(scene) {
   const armRaiseInv = armRaise.clone().invert();
   let armRaised = false;
   let idleTime = 0;
-  let abaixaPortao = 0; // 0 normal, 1 abaixado no portao
   let spinBaseArmQ = null;
   let spinBaseSpineQ = null;
   function updatePose(dt, isMoving, isMounted) {
@@ -518,13 +517,11 @@ export function createPlayerSystem(scene) {
       // para o lado (medido no modelo); desloca o modelo para o
       // outro lado so montado, alinhado com o corpo do cavalo.
       modelRef.position.x = isMounted ? 0.14 : 0;
-      // Portoes altos (vao de 3,3 m): passa montado reto, sem
-      // precisar abaixar a cabeca/corpo.
-      const alvoAbaixa = 0;
-      abaixaPortao += (alvoAbaixa - abaixaPortao) * Math.min(1, dt * 6);
+      // Portoes altos (vao de 4,2 m): passa montado reto, com
+      // folga. Nao existe mais abaixar no portao.
       if (!idleNow) {
-        modelRef.rotation.x = abaixaPortao * 0.38;
-        modelRef.position.y = -0.86 - abaixaPortao * 0.1;
+        modelRef.rotation.x = 0;
+        modelRef.position.y = -0.86;
       }
     }
     // Pulso sem dobra forcada: a mao segue a animacao, natural,
