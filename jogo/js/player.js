@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z50';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z50';
+import { WORLD_BOUNDS } from './world.js?v=20261221z51';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z51';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z50', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z51', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -68,6 +68,9 @@ export function createPlayerSystem(scene) {
   let modelRef = null;
   const legBones = [];
   const sittingLegPose = new Map();
+  const trunkBones = []; // pescoco/cabeca: tambem ficam para frente no corte
+  const leftArmBones = []; // braco sem katana nao acompanha o corte
+  const sittingTrunkPose = new Map(); // tronco sentado, sem torcao no corte
   let sittingHipsY = null; // altura do quadril sentado (corte montado)
   let sittingHipsQ = null; // rotacao do quadril sentado (corte montado)
   let loaded = false;
@@ -135,6 +138,9 @@ export function createPlayerSystem(scene) {
       if (/^Spine[12]?$/.test(o.name)) spineBones.push(o);
       if (/Hips$/.test(o.name)) hipsBone = o;
       if (/(UpLeg|Leg|Foot)/.test(o.name)) legBones.push(o);
+      if (/(^|:)Neck$|(^|:)Head$/.test(o.name)) trunkBones.push(o);
+      if (o.name.includes('LeftShoulder') || o.name.includes('LeftArm') ||
+          o.name.includes('LeftForeArm') || o.name.includes('LeftHand')) leftArmBones.push(o);
     });
     if (swordNode) {
       slashTrailMat = new THREE.MeshBasicMaterial({
@@ -447,10 +453,24 @@ export function createPlayerSystem(scene) {
     // Metade sentado, metade atacando: guarda a pose das pernas sentado
     // e reaplica durante o ataque montado (so o tronco/braco golpeiam)
     if (isMounted && state.attackTime <= 0) {
-      for (const b of legBones) sittingLegPose.set(b, b.quaternion.clone());
-      if (hipsBone) {
-        sittingHipsY = hipsBone.position.y;
-        sittingHipsQ = hipsBone.quaternion.clone();
+      // So guarda a pose quando o clipe sentado ja domina o mixer:
+      // no fade de volta do corte, a pose ainda vem misturada com o
+      // combo a pe e contaminaria o tronco do corte seguinte.
+      const acaoSentada = actions.mounted;
+      const poseSentadaLimpa = !acaoSentada ||
+        (currentAction === acaoSentada && acaoSentada.getEffectiveWeight() > 0.95);
+      if (poseSentadaLimpa) {
+        for (const b of legBones) sittingLegPose.set(b, b.quaternion.clone());
+        for (const b of [...spineBones, ...trunkBones, ...leftArmBones]) {
+          sittingTrunkPose.set(b, {
+            quaternion: b.quaternion.clone(),
+            position: b.position.clone()
+          });
+        }
+        if (hipsBone) {
+          sittingHipsY = hipsBone.position.y;
+          sittingHipsQ = hipsBone.quaternion.clone();
+        }
       }
     }
     if (isMounted && state.attackTime > 0) {
@@ -467,6 +487,16 @@ export function createPlayerSystem(scene) {
         // sentada, a parte de cima girava e girava nos arrozais
         // em vez de so torcer um pouco para cada lado.
         if (sittingHipsQ) hipsBone.quaternion.copy(sittingHipsQ);
+      }
+      // Sem torcao nenhuma do tronco: o trecho do combo a pe gira
+      // as vertebras ate a barriga ficar nas costas. Reaplica a pose
+      // sentada em tronco, pescoco, cabeca e braco esquerdo; quem
+      // corta para cada lado e so o braco direito com a katana.
+      if (state.mountedCut) {
+        for (const [b, pose] of sittingTrunkPose) {
+          b.quaternion.copy(pose.quaternion);
+          b.position.copy(pose.position);
+        }
       }
     }
     if (rightArmBone) {

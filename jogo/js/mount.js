@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z50';
+import { WORLD_BOUNDS } from './world.js?v=20261221z51';
 
 export function createHorseMount(scene) {
   const horseBodyMat = new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.78 });
@@ -109,7 +109,7 @@ export function createHorseMount(scene) {
   const horseActions = {};
   let horseCurrent = null;
   let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0;
-  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261221z50', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261221z51', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
     model.rotation.y = Math.PI / 2; // modelo olha +Z, grupo anda +X
@@ -218,7 +218,7 @@ export function createHorseMount(scene) {
     return bob;
   }
 
-  function syncHorseTransform(playerMesh, playerState, manterDirecao = false) {
+  function syncHorseTransform(playerMesh, playerState, manterDirecao = false, galoparNoLugar = false) {
     if (state.caido) return; // tombado na cena: fica caido, sem idle
     const moveDist = Math.hypot(
       playerMesh.position.x - horseGroup.position.x,
@@ -239,7 +239,12 @@ const nowMs = performance.now();
 if (animFrame) {
       const horseSpeed = Math.hypot(playerMesh.position.x - horsePrevX, playerMesh.position.z - horsePrevZ) * 60;
       horsePrevX = playerMesh.position.x; horsePrevZ = playerMesh.position.z;
-      if (horseSpeed > 0.8) horseMoving = true;
+      if (galoparNoLugar) {
+        // Arrozais: corpo parado na posicao, patas galopando no
+        // lugar durante os cortes. O clipe Run do kit nao tem
+        // deslocamento de raiz, entao nada desliza.
+        horseMoving = true;
+      } else if (horseSpeed > 0.8) horseMoving = true;
       else if (horseSpeed < 0.25) horseMoving = false;
       playHorse(horseMoving ? 'Run' : 'Idle'); // galope do kit = Run
     }
@@ -265,7 +270,7 @@ if (animFrame) {
       horseGroup.rotation.y += passo;
     }
 
-    const bob = horseMixer ? 0 : animateLivingMotion(isMoving); // sem tremer: galope ja tem balanco
+    const bob = horseMixer ? 0 : animateLivingMotion(isMoving || galoparNoLugar); // sem tremer: galope ja tem balanco
     // Samurai sentado mais para tras e para baixo, na sela
     horseGroup.position.set(
       playerMesh.position.x + state.facingX * 0.12, bob,
