@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z51';
+import { WORLD_BOUNDS } from './world.js?v=20261221z52';
 
 export function createHorseMount(scene) {
   const horseBodyMat = new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.78 });
@@ -109,7 +109,7 @@ export function createHorseMount(scene) {
   const horseActions = {};
   let horseCurrent = null;
   let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0;
-  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261221z51', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261221z52', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
     model.rotation.y = Math.PI / 2; // modelo olha +Z, grupo anda +X
@@ -251,10 +251,11 @@ if (animFrame) {
     if (horseActions.Run) horseActions.Run.timeScale = 1.25; // casa com a velocidade montado
 
     const moveLen = Math.hypot(playerState.facingX, playerState.facingZ);
-    // manterDirecao: o samurai vira o tronco sentado (cortes para os
-    // lados nos arrozais) sem o cavalo girar junto embaixo dele.
-    // No golpe montado o cavalo tambem fica parado virado para
-    // frente: quem gira e so o tronco do samurai, nunca o cavalo.
+    // manterDirecao: a cena comanda a direcao do cavalo (nos
+    // arrozais ele vira galopando no lugar para os ninjas de cada
+    // lado, com o tronco do samurai sempre para frente), entao o
+    // sync nao gira o cavalo por conta propria. No golpe montado
+    // do jogo ele tambem nao gira junto.
     const golpeMontado = playerState.attackTime > 0;
     if (moveLen > 0.05 && !manterDirecao && !golpeMontado) {
       const len = moveLen;
