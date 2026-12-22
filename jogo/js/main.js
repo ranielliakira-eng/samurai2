@@ -1,14 +1,14 @@
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-import { createCombatSystem } from './combat.js?v=20261222z66';
-import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261222z66';
-import { createEnemySystem } from './enemies.js?v=20261222z66';
-import { createHorseMount } from './mount.js?v=20261222z66';
-import { createPlayerSystem } from './player.js?v=20261222z66';
-import { createCutscene } from './cutscene.js?v=20261222z66';
-import { createRoninScene } from './ronin-scene.js?v=20261222z66';
-import { createFinalScene } from './final-scene.js?v=20261222z66';
-import { createFilmeScenes } from './filme-scenes.js?v=20261222z66';
-import { saidaAudio } from './audio.js?v=20261222z66';
+import { createCombatSystem } from './combat.js?v=20261222z67';
+import { buildJapaneseWorld, cenarioPraia, mapaUnico, mulherNoCastelo } from './world.js?v=20261222z67';
+import { createEnemySystem } from './enemies.js?v=20261222z67';
+import { createHorseMount } from './mount.js?v=20261222z67';
+import { createPlayerSystem } from './player.js?v=20261222z67';
+import { createCutscene } from './cutscene.js?v=20261222z67';
+import { createRoninScene } from './ronin-scene.js?v=20261222z67';
+import { createFinalScene } from './final-scene.js?v=20261222z67';
+import { createFilmeScenes } from './filme-scenes.js?v=20261222z67';
+import { saidaAudio } from './audio.js?v=20261222z67';
 
 const scene = new THREE.Scene();
 
@@ -182,9 +182,9 @@ function mostrarCreditosFilme() {
     'Roteiro e direção: <b>Ranielli</b><br>Uma produção <b>Muse</b></div>' +
     '<div style="font-size:16px;max-width:460px;line-height:1.5;margin-top:8px">' +
     'Gostou da história? Agora é a sua vez: jogue e resgate a filha do chefe da vila!</div>' +
-    '<button onclick="location.href=\'?v=20261222z66\'" style="font-size:20px;padding:14px 40px;border:0;' +
+    '<button onclick="location.href=\'?v=20261222z67\'" style="font-size:20px;padding:14px 40px;border:0;' +
     'border-radius:12px;background:#b91c1c;color:#fff;min-width:280px">▶ Jogar agora</button>' +
-    '<button onclick="location.href=\'?v=20261222z66&cena=filme\'" style="font-size:17px;padding:12px 40px;border:0;' +
+    '<button onclick="location.href=\'?v=20261222z67&cena=filme\'" style="font-size:17px;padding:12px 40px;border:0;' +
     'border-radius:12px;background:rgba(255,255,255,.16);color:#fff;min-width:280px">🎬 Assistir de novo</button>' +
     '<button onclick="location.href=\'../\'" style="font-size:17px;padding:12px 40px;border:0;' +
     'border-radius:12px;background:rgba(255,255,255,.16);color:#fff;min-width:280px">🏠 Menu principal</button>' +
@@ -619,6 +619,14 @@ function loop(now) {
     if (Math.abs(player.mesh.position.z + 210.8) < 0.75 && Math.abs(player.mesh.position.x) >= 0.65 && Math.abs(player.mesh.position.x) < 15.4) {
       player.mesh.position.z = player.mesh.position.z > -210.8 ? -210.05 : -211.55;
     }
+    // Laterais do castelo (x=+-15, de z=-210.8 ate o muro de
+    // tras em z=-232): fecham as aberturas dos lados, so entra
+    // pelo vao do portaozinho da frente.
+    for (const sx of [-15, 15]) {
+      if (Math.abs(player.mesh.position.x - sx) < 0.75 && player.mesh.position.z < -210.05 && player.mesh.position.z > -232.4) {
+        player.mesh.position.x = player.mesh.position.x > sx ? sx + 0.75 : sx - 0.75;
+      }
+    }
     for (const [cx, cz, cr] of window.__colisores || []) {
       const dx = player.mesh.position.x - cx, dz = player.mesh.position.z - cz;
       const d2 = dx * dx + dz * dz, min = cr + 0.35;
@@ -754,7 +762,7 @@ function loop(now) {
 
   const mountSuffix = mountLabel === 'A pé' ? '' : ` | ${mountLabel}`;
   statusText.textContent =
-    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261222z66`;
+    `HP ${player.state.hp} | Inimigos ${waveInfo.aliveCount}${mountSuffix} | Combo ${comboLabel}${pauseSuffix} | build 20261222z67`;
 
   const isMobilePortrait = window.innerHeight > window.innerWidth;
   const camTargetY = horseMount.state.mounted ? 1.85 : 1.3;
@@ -764,8 +772,19 @@ function loop(now) {
 
   const free = cameraFreeFraction(player.mesh.position.x, camTargetZ, distZ);
   const desiredCamZ = camTargetZ + distZ * free;
+  // Ao passar pelo PORTAO (nao pelos muros em geral), a camera
+  // sobe um pouco para ver do outro lado e volta depois de
+  // passar. A subida e suave: maior bem no meio do portao e
+  // caindo aos poucos ao se afastar dele, sem tranco. Vale
+  // para os portoes das duas fileiras e o portaozinho do
+  // castelo.
+  let subidaPortao = 0;
+  for (const [gx, gz] of [[-12, -150], [8, -150], [8, -182], [0, -210.8]]) {
+    const dx = player.mesh.position.x - gx, dz = player.mesh.position.z - gz;
+    subidaPortao = Math.max(subidaPortao, 2.4 * Math.exp(-(dx * dx + dz * dz) / 36));
+  }
   // Recuando, sobe um pouco mais para olhar por cima da beirada do telhado
-  const desiredCamY = camTargetY + distY * free + (1 - free) * 1.6;
+  const desiredCamY = camTargetY + distY * free + (1 - free) * 1.6 + subidaPortao;
   // Recua rapido para nao entrar na parede; volta devagar ao sair
   const alphaZ = 1 - Math.exp(-(desiredCamZ < smoothCamZ ? 18 : 5) * dt);
   const alphaY = 1 - Math.exp(-8 * dt);
