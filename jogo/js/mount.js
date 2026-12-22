@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261222z59';
+import { WORLD_BOUNDS } from './world.js?v=20261222z60';
 
 export function createHorseMount(scene) {
   const horseBodyMat = new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.78 });
@@ -109,7 +109,7 @@ export function createHorseMount(scene) {
   const horseActions = {};
   let horseCurrent = null;
   let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0;
-  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261222z59', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261222z60', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
     model.rotation.y = Math.PI / 2; // modelo olha +Z, grupo anda +X
@@ -267,18 +267,15 @@ if (animFrame) {
       state.alvoZ = playerState.facingZ / len;
     }
     if (!manterDirecao && !golpeMontado) {
-      // Giro suave pelo menor angulo (sem girar em torno de si):
-      // a direcao acompanha o deslocamento sem salto de rotacao.
-      const alvoYaw = Math.atan2(-state.alvoZ, state.alvoX);
-      let diff = alvoYaw - horseGroup.rotation.y;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      const passo = Math.max(-3.5 * animDt, Math.min(3.5 * animDt, diff));
-      horseGroup.rotation.y += passo;
+      // Sem delay e sem suavizacao separada: uma unica direcao,
+      // a do comando neste quadro, aplicada ao cavalo e ao
+      // samurai ao mesmo tempo. Antes o cavalo girava com teto
+      // de velocidade e acompanhava o samurai com atraso.
+      horseGroup.rotation.y = Math.atan2(-state.alvoZ, state.alvoX);
     }
-    // Samurai e cavalo viram JUNTOS: a direcao visivel dos dois e
-    // sempre a mesma, a do cavalo neste quadro. Antes o samurai
-    // virava rapido (player.js) e o cavalo acompanhava devagar.
+    // Samurai e cavalo com exatamente a mesma direcao a cada
+    // quadro: a rotacao do samurai e derivada da do cavalo
+    // neste mesmo quadro, sem suavizacao propria.
     state.facingX = Math.cos(horseGroup.rotation.y);
     state.facingZ = -Math.sin(horseGroup.rotation.y);
     playerMesh.rotation.y = Math.atan2(state.facingX, state.facingZ);
