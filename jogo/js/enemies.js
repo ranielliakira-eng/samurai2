@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js?v=20261222z69';
-import { attachKatanaToRightHand } from './katana.js?v=20261222z69';
-import { saidaAudio } from './audio.js?v=20261222z69';
+import { WORLD_BOUNDS, ALLEY_SPAWNS, ROOF_SPAWNS } from './world.js?v=20261222z70';
+import { attachKatanaToRightHand } from './katana.js?v=20261222z70';
+import { saidaAudio } from './audio.js?v=20261222z70';
 
 // Ninja realista (Tripo + Mixamo): carrega uma vez e clona por inimigo
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z69', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z70', import.meta.url).href;
 let ninjaTemplate = null;
 let ninjaClips = {};
 const ninjaWaiters = [];
@@ -16,7 +16,7 @@ new GLTFLoader().load(NINJA_URL, (gltf) => { window.dispatchEvent(new Event('mod
   for (const fn of ninjaWaiters.splice(0)) fn();
 }, undefined, (e) => console.error('Falha ao carregar ninja:', e));
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z69', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z70', import.meta.url).href;
 let roninTemplate = null;
 let roninClips = {};
 const roninWaiters = [];
@@ -100,9 +100,18 @@ function attachNinjaModel(enemy, template = ninjaTemplate, clips = ninjaClips, m
 
 function playNinja(enemy, name, fade = 0.15) {
   if (!enemy.actions || !enemy.actions[name]) return;
-  if (enemy.currentAction === enemy.actions[name]) return;
   const next = enemy.actions[name];
-  next.reset().fadeIn(fade).play();
+  if (enemy.currentAction === next) {
+    next.enabled = true;
+    if (next.getEffectiveWeight() < 1) {
+      next.stopFading(); next.setEffectiveWeight(1);
+    }
+    if (!next.isRunning() && !next.paused) {
+      next.reset().setEffectiveWeight(1).play();
+    }
+    return;
+  }
+  next.reset().setEffectiveWeight(1).play();
   if (enemy.currentAction) enemy.currentAction.fadeOut(fade);
   enemy.currentAction = next;
 }
