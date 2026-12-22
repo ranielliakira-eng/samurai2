@@ -10,18 +10,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261222z67';
+import { saidaAudio } from './audio.js?v=20261222z68';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z67', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z67', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z67', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261222z68', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261222z68', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z68', import.meta.url).href;
 // Pai: campones japones medieval aprovado (assets/pai.glb, rig
 // Mixamo, Idle/Walk/Run). Se o arquivo ainda nao estiver no repo,
 // cai para o modelo atual (ninja recolorido) sem quebrar a cena.
-const PAI_URL = new URL('../../assets/pai.glb?v=20261222z67', import.meta.url).href;
+const PAI_URL = new URL('../../assets/pai.glb?v=20261222z68', import.meta.url).href;
 // Guardas: ashigaru aprovado (assets/guarda.glb, rig Mixamo,
 // Idle/Walk/Run), com fallback para os ninjas azuis atuais.
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z67', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261222z68', import.meta.url).href;
 const DURACAO = 14.8;
 const FALA_FILHA = 'Obrigada, samurai! Você me salvou.';
 const FALA_PAI = 'Minha filha está a salvo graças a você. Nossa vila nunca esquecerá.';
@@ -433,8 +433,25 @@ export function createFinalScene(scene, camera, onFim) {
   }
   btnPular.addEventListener('click', terminar);
 
+  // O samurai da cena e o player do jogo: sem rodar o mixer dele
+  // aqui, ele ficava congelado na pose de bind (T-pose), porque o
+  // loop principal nao chama updatePose durante a cena final.
+  // Rodando o idle (ou a pose montada, se veio a cavalo) a cena
+  // inteira, ele fica em idle natural do comeco ao fim.
+  function animarSamurai(dt) {
+    const pl = contexto.player;
+    if (pl && pl.updatePose) {
+      // Sem resto de golpe: o cronometro do ataque nao anda durante
+      // a cena, e um resto dele travaria a escolha do idle.
+      if (pl.state) { pl.state.attackTime = 0; pl.state.comboStep = 0; }
+      const montado = !!(contexto.horseMount && contexto.horseMount.state.mounted);
+      pl.updatePose(dt, false, montado);
+    }
+  }
+
   function update(dt) {
     if (!ativa) return;
+    animarSamurai(dt);
     if (!pronto) {
       espera += dt;
       if (espera > 6) terminar();
