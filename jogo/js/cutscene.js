@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z56';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z56';
+import { saidaAudio } from './audio.js?v=20261221z57';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z57';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z56', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z56', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z57', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z57', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z56', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z57', import.meta.url).href;
 const DURACAO = 46.4;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -49,6 +49,7 @@ function tocar(a, nome, fade = 0.18) {
   proxima.reset().fadeIn(fade).play();
   if (a.atual) a.atual.fadeOut(fade);
   a.atual = proxima;
+  a.clipe = (nome || '').toLowerCase(); // p/ altura dos pes por clipe
 }
 
 // Locomocao sem deslize: mede a velocidade real do deslocamento
@@ -334,7 +335,29 @@ export function createCutscene(scene, player, camera, onFim) {
   // do modelo (medido nos clipes idle/walk/attack/death), entao o
   // grupo vai a 0,96 + piso para o pe encostar no chao em vez de
   // flutuar sobre a grama ou afundar na rua.
+  // Altura do grupo por clipe (medido nos vertices dos pes do
+  // ninja.glb, escala 1,02, modelo a -0,9): idle/walk/attack tem
+  // a ponta do pe a -0,08..-0,05 e o calcanhar levantado (pose na
+  // ponta dos pes), run a +0,05 e death termina com as pernas no
+  // ar (pes a -0,05, corpo a -0,12). Com um valor so (0,96) eles
+  // flutuavam na ponta dos pes e o corpo caido ficava suspenso;
+  // por clipe o pe inteiro encosta e o corpo deita no chao.
+  function alturaPes(a) {
+    switch (a.clipe) {
+      case 'death': return 0.94;
+      case 'run': case 'grab': case 'agarrar': return 0.85;
+      case 'attack': return 0.94;
+      default: return 0.95; // idle/walk
+    }
+  }
   function alturaChao(x, z) {
+    // Tabuleiro da ponte (medido no ponte.glb): topo a ~-0,06 no
+    // centro; a grade fica a |dx|>=0,9 e sobe a 0,69+. Quem esta
+    // na ponte pisa no tabuleiro, nao na altura da rua (0,08),
+    // senao flutua sobre a grade como na foto do Ranielli.
+    for (const rx of [-12, 8]) {
+      if (Math.abs(x - rx) <= 0.8 && z <= -61.5 && z >= -70.5) return -0.06;
+    }
     for (const rx of [-32, -12, 8, 28]) {
       const ponte = rx === -12 || rx === 8;
       if (Math.abs(x - rx) <= 2.5 && z <= (ponte ? 6 : -2) && z >= (ponte ? -150 : -64)) return 0.08;
@@ -358,7 +381,7 @@ export function createCutscene(scene, player, camera, onFim) {
     // filme; os outros atores mantem o grupoY proprio (barco etc).
     let y = a.grupoY;
     if (a.noChao) {
-      const alvoY = 0.96 + alturaChao(x, z);
+      const alvoY = alturaPes(a) + alturaChao(x, z);
       y = (snap || dist >= 2 || !a.orientado)
         ? alvoY : ant.y + (alvoY - ant.y) * Math.min(1, dtAtual * 8);
     }
