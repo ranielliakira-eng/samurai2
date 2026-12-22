@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z55';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z55';
+import { WORLD_BOUNDS } from './world.js?v=20261221z56';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z56';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z55', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z56', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -245,6 +245,11 @@ export function createPlayerSystem(scene) {
   // para -z, montada pelo lado esquerdo/oeste), aplicadas depois
   // do mixer sem acumular, como o giro do tronco.
   let mountPose = -1;
+  // Rotacoes da montada guardadas p/ restaurar antes do mixer:
+  // sem isso elas vazam para a base da mistura de clipes e
+  // acumulam quadro a quadro, deixando ele todo torcido sentado
+  // (ombros a 180 graus do quadril, medido no modelo).
+  let mountPoseRestore = null;
   function setMountPose(v) { mountPose = v; }
   function girarOssoMundo(osso, eixo, angulo) {
     if (!osso || Math.abs(angulo) < 0.001) return;
@@ -406,8 +411,17 @@ export function createPlayerSystem(scene) {
   let spinBaseArmQ = null;
   let spinBaseSpineQ = null;
   function updatePose(dt, isMoving, isMounted) {
+    if (mountPoseRestore) {
+      for (const [osso, q] of mountPoseRestore) osso.quaternion.copy(q);
+      mountPoseRestore = null;
+    }
     if (mixer) mixer.update(dt);
     if (mountPose >= 0) {
+      mountPoseRestore = new Map();
+      for (const osso of [leftArmBone, rightUpLegBone, leftUpLegBone,
+          leftLegBone, ...spineBones]) {
+        if (osso) mountPoseRestore.set(osso, osso.quaternion.clone());
+      }
       const faixa = (a, b) => {
         const v = Math.max(0, Math.min(1, (mountPose - a) / (b - a)));
         return v * v * (3 - 2 * v);
@@ -759,6 +773,7 @@ export function createPlayerSystem(scene) {
     trunkTwist = 0;
     trunkTwistTarget = 0;
     mountPose = -1;
+    mountPoseRestore = null;
     state.invuln = 0;
 
     playerMesh.position.set(-12.8, 0.9, -14.5); // mesmo ponto onde termina a luta da cena de abertura
