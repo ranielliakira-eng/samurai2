@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261222z60';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261222z60';
+import { WORLD_BOUNDS } from './world.js?v=20261222z61';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261222z61';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261222z60', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261222z61', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -518,19 +518,9 @@ export function createPlayerSystem(scene) {
       // para o lado (medido no modelo); desloca o modelo para o
       // outro lado so montado, alinhado com o corpo do cavalo.
       modelRef.position.x = isMounted ? 0.14 : 0;
-      // Abaixa a cabeca/corpo ao passar montado pelo portao, para
-      // nao bater a cabeca: inclina o tronco e desce um pouco perto
-      // dos portoes dos muros, voltando ao normal depois de cruzar.
-      let alvoAbaixa = 0;
-      if (isMounted) {
-        const p = playerMesh.position;
-        const d = Math.min(
-          Math.hypot(p.x + 12, p.z + 150),
-          Math.hypot(p.x - 8, p.z + 150),
-          Math.hypot(p.x - 8, p.z + 182));
-        alvoAbaixa = Math.max(0, Math.min(1, (3.6 - d) / 1.8));
-        alvoAbaixa = alvoAbaixa * alvoAbaixa * (3 - 2 * alvoAbaixa);
-      }
+      // Portoes altos (vao de 3,3 m): passa montado reto, sem
+      // precisar abaixar a cabeca/corpo.
+      const alvoAbaixa = 0;
       abaixaPortao += (alvoAbaixa - abaixaPortao) * Math.min(1, dt * 6);
       if (!idleNow) {
         modelRef.rotation.x = abaixaPortao * 0.38;
