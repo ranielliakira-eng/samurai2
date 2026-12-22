@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z40';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z40';
+import { saidaAudio } from './audio.js?v=20261221z41';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z41';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z40', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z40', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z41', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z41', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z40', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z41', import.meta.url).href;
 const DURACAO = 41.9;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -111,8 +111,8 @@ export function createCutscene(scene, player, camera, onFim) {
       n.modelo.rotation.y = Math.PI / 2; // mesmo ajuste dos inimigos do jogo
       // Ninja do kit sem espada no modelo: katana de codigo na mao
       attachKatanaToRightHand(n.modelo, {
-        scale: 0.92, position: new THREE.Vector3(-0.23, 0, 0),
-        rotation: new THREE.Euler(0, 0, Math.PI / 2),
+        scale: 0.92, position: new THREE.Vector3(-0.085, 0, 0.11),
+        rotation: new THREE.Euler(Math.PI / 2, 0, 0), cabo: 0.15,
       });
       // Com o modelo girado, o grupo olha +X com yaw 0 (convencao dos
       // inimigos); sem este desconto o ninja anda de lado, caranguejo.
