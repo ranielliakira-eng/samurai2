@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261222z72';
-import { saidaAudio } from './audio.js?v=20261222z72';
+import { attachKatanaToRightHand } from './katana.js?v=20261222z73';
+import { saidaAudio } from './audio.js?v=20261222z73';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z72', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z73', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -191,7 +191,7 @@ export function createRoninScene(scene, camera, onFim) {
     legenda.style.display = 'none';
     btnPular.style.display = 'none';
     if (ronin) ronin.visible = false;
-    if (window.__mulherCastelo) window.__mulherCastelo.visible = true;
+    if (window.__mulherCastelo) window.__mulherCastelo.visible = false; // continua escondida no gameplay
     for (const sel of ['#hud', '.touch-ui']) {
       const el = document.querySelector(sel);
       if (el) el.style.visibility = '';
