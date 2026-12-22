@@ -1,15 +1,15 @@
 // Cena do ronin no portao do castelo (~9 s, botao Pular).
 // Dispara quando o samurai passa o portao do segundo muro.
 // O samurai NAO aparece (pode estar montado ou a pe): camera de
-// frente para o ronin, mulher ao fundo, ele da uns passos em
-// direcao a camera e fala olhando para ela.
+// frente para o ronin, SO ele em cena (sem a mulher atras),
+// ele da uns passos em direcao a camera e fala olhando para ela.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261222z71';
-import { saidaAudio } from './audio.js?v=20261222z71';
+import { attachKatanaToRightHand } from './katana.js?v=20261222z72';
+import { saidaAudio } from './audio.js?v=20261222z72';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z71', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z72', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -170,6 +170,9 @@ export function createRoninScene(scene, camera, onFim) {
   }
 
   function iniciar() {
+    // Sem a mulher atras do ronin nesta cena (jogo e filme): a do
+    // gameplay, parada no castelo, fica escondida enquanto ele fala.
+    if (window.__mulherCastelo) window.__mulherCastelo.visible = false;
     ativa = true;
     t = 0; espera = 0; falou = false;
     legenda.style.display = 'none';
@@ -188,6 +191,7 @@ export function createRoninScene(scene, camera, onFim) {
     legenda.style.display = 'none';
     btnPular.style.display = 'none';
     if (ronin) ronin.visible = false;
+    if (window.__mulherCastelo) window.__mulherCastelo.visible = true;
     for (const sel of ['#hud', '.touch-ui']) {
       const el = document.querySelector(sel);
       if (el) el.style.visibility = '';
@@ -204,12 +208,14 @@ export function createRoninScene(scene, camera, onFim) {
       return;
     }
     t += dt;
+    // Continua escondida a cena inteira, mesmo se carregar depois.
+    if (window.__mulherCastelo) window.__mulherCastelo.visible = false;
     mixer.update(dt);
     // Ronin diante do castelo, CENTRALIZADO no quadro, olhando e
     // avancando para o lado do portao do segundo muro (x=8, z=-182),
     // de onde o jogador entrou. Camera fica desse mesmo lado,
-    // recebendo o olhar dele. Mulher ao fundo (x=3, z=-204) e
-    // castelo atras (x=0, z=-215).
+    // recebendo o olhar dele. So o ronin em cena, castelo atras
+    // (x=0, z=-215).
     // Direcao dos passos: do castelo para o portao, (0.33, +0.94).
     // Velocidade constante casando com o ritmo do walk (2,7 m em
     // 2,4 s), sem deslizar os pes.
@@ -232,9 +238,7 @@ export function createRoninScene(scene, camera, onFim) {
     // (x=1,4, z=-197,5), sem nada tampando. Conferido em render
     // com as posicoes reais: ronin no centro do quadro em pe do
     // celular do comeco ao fim dos passos, de frente para a
-    // camera/portao, mulher ao fundo a direita e castelo atras.
-    // (A camera anterior, em x=3,4/z=-195,9, deixava a mulher
-    // fora do quadro no celular em pe.)
+    // camera/portao, castelo atras.
     const aproxima = suave(trecho(t, 0, DURACAO));
     camera.position.set(mistura(3.1, 2.8, aproxima), mistura(2.5, 2.4, aproxima), mistura(-192.4, -193.0, aproxima));
     camera.lookAt(0.9, 1.35, -202.2);
