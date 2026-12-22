@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261222z62';
+import { WORLD_BOUNDS } from './world.js?v=20261222z63';
 
 export function createHorseMount(scene) {
   const horseBodyMat = new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.78 });
@@ -108,8 +108,8 @@ export function createHorseMount(scene) {
   let horseMixer = null;
   const horseActions = {};
   let horseCurrent = null;
-  let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0;
-  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261222z62', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0, horseLastGait = 0;
+  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261222z63', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
     model.rotation.y = Math.PI / 2; // modelo olha +Z, grupo anda +X
@@ -236,20 +236,34 @@ const nowMs = performance.now();
     if (animFrame) horseLastAnim = nowMs;
     if (horseMixer && animFrame) horseMixer.update(animDt);
     if (!state.mounted) {
+      horseMoving = false;
+      horsePrevX = playerMesh.position.x; horsePrevZ = playerMesh.position.z;
+      horseLastGait = nowMs;
       playHorse('Idle');
       animateLivingMotion(false);
       return;
     }
 if (animFrame) {
-      const horseSpeed = Math.hypot(playerMesh.position.x - horsePrevX, playerMesh.position.z - horsePrevZ) * 60;
-      horsePrevX = playerMesh.position.x; horsePrevZ = playerMesh.position.z;
       if (galoparNoLugar) {
         // Arrozais: corpo parado na posicao, patas galopando no
         // lugar durante os cortes. O clipe Run do kit nao tem
         // deslocamento de raiz, entao nada desliza.
         horseMoving = true;
-      } else if (horseSpeed > 0.8) horseMoving = true;
-      else if (horseSpeed < 0.25) horseMoving = false;
+        horsePrevX = playerMesh.position.x; horsePrevZ = playerMesh.position.z;
+        horseLastGait = nowMs;
+      } else if (nowMs - horseLastGait >= 40) {
+        // O sync e chamado varias vezes no mesmo quadro; medir
+        // a velocidade numa janela de tempo (e nao a cada
+        // chamada) evita ler velocidade zero entre duas chamadas
+        // e trocar o galope por Idle no meio do ataque, com as
+        // pernas travadas enquanto o cavalo se desloca.
+        const horseSpeed = Math.hypot(playerMesh.position.x - horsePrevX, playerMesh.position.z - horsePrevZ)
+          / ((nowMs - horseLastGait) / 1000);
+        horsePrevX = playerMesh.position.x; horsePrevZ = playerMesh.position.z;
+        horseLastGait = nowMs;
+        if (horseSpeed > 0.8) horseMoving = true;
+        else if (horseSpeed < 0.25) horseMoving = false;
+      }
       playHorse(horseMoving ? 'Run' : 'Idle'); // galope do kit = Run
     }
     if (horseActions.Run) horseActions.Run.timeScale = 1.25; // casa com a velocidade montado
@@ -258,15 +272,18 @@ if (animFrame) {
     // manterDirecao: a cena comanda a direcao do cavalo (nos
     // arrozais ele vira galopando no lugar para os ninjas de cada
     // lado, com o tronco do samurai sempre para frente), entao o
-    // sync nao gira o cavalo por conta propria. No golpe montado
-    // do jogo ele tambem nao gira junto.
-    const golpeMontado = playerState.attackTime > 0;
-    if (moveLen > 0.05 && !manterDirecao && !golpeMontado) {
+    // sync nao gira o cavalo por conta propria.
+    // No jogo, atacar correndo continua valendo e a virada
+    // durante o golpe montado acompanha o comando no mesmo
+    // quadro: antes a direcao do cavalo travava no inicio do
+    // golpe, mas o deslocamento seguia a direcao nova, e ele
+    // deslizava de lado com o corpo virado para outro rumo.
+    if (moveLen > 0.05 && !manterDirecao) {
       const len = moveLen;
       state.alvoX = playerState.facingX / len;
       state.alvoZ = playerState.facingZ / len;
     }
-    if (!manterDirecao && !golpeMontado) {
+    if (!manterDirecao) {
       // Sem delay e sem suavizacao separada: uma unica direcao,
       // a do comando neste quadro, aplicada ao cavalo e ao
       // samurai ao mesmo tempo. Antes o cavalo girava com teto
