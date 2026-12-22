@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z45';
+import { WORLD_BOUNDS } from './world.js?v=20261221z46';
 
 export function createHorseMount(scene) {
   const horseBodyMat = new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.78 });
@@ -109,7 +109,7 @@ export function createHorseMount(scene) {
   const horseActions = {};
   let horseCurrent = null;
   let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0;
-  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261221z45', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261221z46', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
     model.rotation.y = Math.PI / 2; // modelo olha +Z, grupo anda +X
@@ -248,8 +248,21 @@ if (animFrame) {
     const moveLen = Math.hypot(playerState.facingX, playerState.facingZ);
     // manterDirecao: o samurai vira o tronco sentado (cortes para os
     // lados nos arrozais) sem o cavalo girar junto embaixo dele.
-    if (moveLen > 0.05 && !manterDirecao) {
-      setHorseFacing(playerState.facingX, playerState.facingZ);
+    // No golpe montado o cavalo tambem fica parado virado para
+    // frente: quem gira e so o tronco do samurai, nunca o cavalo.
+    const golpeMontado = playerState.attackTime > 0;
+    if (moveLen > 0.05 && !manterDirecao && !golpeMontado) {
+      const len = moveLen;
+      state.facingX = playerState.facingX / len;
+      state.facingZ = playerState.facingZ / len;
+      // Giro suave pelo menor angulo (sem girar em torno de si):
+      // a direcao acompanha o deslocamento sem salto de rotacao.
+      const alvoYaw = Math.atan2(-state.facingZ, state.facingX);
+      let diff = alvoYaw - horseGroup.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const passo = Math.max(-3.5 * animDt, Math.min(3.5 * animDt, diff));
+      horseGroup.rotation.y += passo;
     }
 
     const bob = horseMixer ? 0 : animateLivingMotion(isMoving); // sem tremer: galope ja tem balanco
