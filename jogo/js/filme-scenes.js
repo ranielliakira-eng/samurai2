@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z49';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z49';
+import { saidaAudio } from './audio.js?v=20261221z50';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z50';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z49', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z49', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z50', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z50', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -470,11 +470,12 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       dados.manterCavalo = true;
       // Corpo inteiro virado para frente, fixo na sela: quem gira
       // para cada lado e so o tronco (quadril/pernas nao viram).
-      // Torcao curta (~20 graus): o proprio clipe do corte ja gira
-      // o tronco, entao 0,95 rad somado virava giro demais.
+      // Torcidinha curta (~7 graus) para cada lado: o quadril
+      // fica travado na pose sentada durante o corte (player.js),
+      // entao o resultado e so esse torcerzinho, sem girar.
       samuraiEm(cx, 1.86, cz, 0, -1, false, true);
       if (player.setTrunkTwist) {
-        player.setTrunkTwist(t < luta + 1.35 ? -0.35 : 0.35);
+        player.setTrunkTwist(t < luta + 1.35 ? -0.12 : 0.12);
       }
       if (t >= luta + 0.5) umaVez('corteDireita', () => player.requestMountedCut(2));
       if (t >= luta + 1.6) umaVez('corteEsquerda', () => player.requestMountedCut(3));
