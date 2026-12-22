@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z56';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z56';
+import { WORLD_BOUNDS } from './world.js?v=20261221z57';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z57';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z56', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z57', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -77,6 +77,12 @@ export function createPlayerSystem(scene) {
   const sittingTrunkPose = new Map(); // tronco sentado, sem torcao no corte
   let sittingHipsY = null; // altura do quadril sentado (corte montado)
   let sittingHipsQ = null; // rotacao do quadril sentado (corte montado)
+  // Pose sentada LIMPA, lida direto das trilhas do clipe mounted
+  // no carregamento: e a referencia do sentado reto. Guardar a
+  // pose do mixer nao basta, porque ela pode ja vir torcida da
+  // montada (tronco de costas p/ a direcao do cavalo na ponte).
+  const mountedCleanPose = new Map(); // osso -> quaternion do clipe
+  let mountedCleanHipsPos = null;
   let loaded = false;
 
   const loader = new GLTFLoader();
@@ -179,6 +185,28 @@ export function createPlayerSystem(scene) {
       // clipe (~0,40 s) vira ~0,34 s parado na pose final, sem deslize
       actions.mountedAttack.timeScale =
         actions.mountedAttack.getClip().duration / MOUNTED_ATTACK_DURATION;
+    }
+    // Captura a pose sentada limpa das trilhas do clipe mounted
+    // (primeiro quadro): tronco, pescoco, cabeca, braco esquerdo,
+    // quadril e pernas retos, alinhados com o cavalo.
+    const mountedClip = actions.mounted?.getClip();
+    if (mountedClip) {
+      const ossosPorNome = {};
+      model.traverse((o) => { if (o.isBone) ossosPorNome[o.name] = o; });
+      for (const track of mountedClip.tracks) {
+        const m = track.name.match(/^(.+)\.(quaternion|position)$/);
+        if (!m) continue;
+        const osso = ossosPorNome[m[1]];
+        if (!osso) continue;
+        if (m[2] === 'quaternion' && !/Right(Shoulder|Arm|ForeArm|Hand)/.test(m[1])) {
+          mountedCleanPose.set(osso, new THREE.Quaternion(
+            track.values[0], track.values[1], track.values[2], track.values[3]));
+        }
+        if (m[2] === 'position' && /Hips$/.test(m[1])) {
+          mountedCleanHipsPos = new THREE.Vector3(
+            track.values[0], track.values[1], track.values[2]);
+        }
+      }
     }
     // Base do quadril vem do idle: os clipes de combo avancam ~1,5 m
     // (root motion) e ao voltar ao idle ele escorregava para tras.
@@ -513,6 +541,17 @@ export function createPlayerSystem(scene) {
     // segurando o cabo; quem gira para a guarda e a katana (abaixo).
     // Metade sentado, metade atacando: guarda a pose das pernas sentado
     // e reaplica durante o ataque montado (so o tronco/braco golpeiam)
+    // Sentado reto em TODA cena montada (ponte, arrozais, muros e
+    // jogo): fora do golpe e da montada, tronco/cabeca/quadril/
+    // pernas voltam a pose limpa do clipe mounted, sem herdar a
+    // torcao da subida. O braco direito fica fora (katana erguida).
+    if (isMounted && state.attackTime <= 0 && mountPose < 0 &&
+        mountedCleanPose.size) {
+      for (const [osso, q] of mountedCleanPose) osso.quaternion.copy(q);
+      if (hipsBone && mountedCleanHipsPos) {
+        hipsBone.position.copy(mountedCleanHipsPos);
+      }
+    }
     if (isMounted && state.attackTime <= 0 && mountPose < 0) {
       // So guarda a pose quando o clipe sentado ja domina o mixer:
       // no fade de volta do corte, a pose ainda vem misturada com o
@@ -554,9 +593,20 @@ export function createPlayerSystem(scene) {
       // sentada em tronco, pescoco, cabeca e braco esquerdo; quem
       // corta para cada lado e so o braco direito com a katana.
       if (state.mountedCut) {
-        for (const [b, pose] of sittingTrunkPose) {
-          b.quaternion.copy(pose.quaternion);
-          b.position.copy(pose.position);
+        if (mountedCleanPose.size) {
+          for (const [osso, q] of mountedCleanPose) {
+            if (!/Right(Shoulder|Arm|ForeArm|Hand)/.test(osso.name)) {
+              osso.quaternion.copy(q);
+            }
+          }
+          if (hipsBone && mountedCleanHipsPos) {
+            hipsBone.position.copy(mountedCleanHipsPos);
+          }
+        } else {
+          for (const [b, pose] of sittingTrunkPose) {
+            b.quaternion.copy(pose.quaternion);
+            b.position.copy(pose.position);
+          }
         }
       }
     }
