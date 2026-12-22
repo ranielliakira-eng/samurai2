@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261222z68';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261222z68';
+import { WORLD_BOUNDS } from './world.js?v=20261222z69';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261222z69';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261222z68', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261222z69', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -223,7 +223,12 @@ export function createPlayerSystem(scene) {
 
   function playAction(name, fade = 0.15) {
     const next = actions[name];
-    if (!next || next === currentAction) return;
+    if (!next) return;
+    // Ja e a acao atual mas parou (fadeOut completo/stopAllAction):
+    // sem reiniciar, o mixer nao aplica pose nenhuma e o modelo
+    // fica congelado na pose de bind (T-pose).
+    if (next === currentAction && next.isRunning() &&
+        next.getEffectiveWeight() > 0.5) return;
     next.reset().fadeIn(fade).play();
     if (currentAction) currentAction.fadeOut(fade);
     currentAction = next;
@@ -823,6 +828,28 @@ export function createPlayerSystem(scene) {
     if (loaded) playAction('idle', 0);
   }
 
+  // Cena final: garante idle (ou pose montada) rodando com peso
+  // cheio. Se a acao parou ou ficou com peso baixo, reinicia na
+  // hora e aplica a pose ja neste quadro, sem T-pose.
+  function garantirPoseParada(isMounted) {
+    if (!loaded || !mixer) return;
+    const nome = isMounted && actions.mounted ? 'mounted' : 'idle';
+    const acao = actions[nome];
+    if (!acao) return;
+    if (currentAction === acao && acao.isRunning() &&
+        acao.getEffectiveWeight() > 0.9) return;
+    for (const a of Object.values(actions)) {
+      if (a !== acao) a.stop();
+    }
+    acao.reset();
+    acao.enabled = true;
+    acao.paused = false;
+    acao.setEffectiveWeight(1);
+    acao.play();
+    currentAction = acao;
+    mixer.update(0);
+  }
+
   // Cena de abertura: casa o ritmo dos passos com a velocidade
   // do deslocamento na cena (restaurado ao terminar a cena/reset)
   function setWalkTimeScale(v) {
@@ -840,6 +867,7 @@ export function createPlayerSystem(scene) {
     requestMountedCut,
     updateMovement,
     updatePose,
+    garantirPoseParada,
     updateTimersAndVisuals,
     reset
   };

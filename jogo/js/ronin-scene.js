@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { attachKatanaToRightHand } from './katana.js?v=20261222z68';
-import { saidaAudio } from './audio.js?v=20261222z68';
+import { attachKatanaToRightHand } from './katana.js?v=20261222z69';
+import { saidaAudio } from './audio.js?v=20261222z69';
 
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z68', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261222z69', import.meta.url).href;
 const DURACAO = 9;
 const FALA = 'Você é muito corajoso de vir até aqui, agora enfrente as consequências.';
 
@@ -81,9 +81,10 @@ export function createRoninScene(scene, camera, onFim) {
   }
 
   const legenda = document.createElement('div');
-  legenda.style.cssText = 'position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:95;' +
-    'background:rgba(0,0,0,.6);color:#fff;padding:12px 24px;border-radius:12px;' +
-    'font-family:sans-serif;font-size:21px;text-align:center;display:none;max-width:88vw';
+  legenda.style.cssText = 'position:fixed;left:50%;bottom:5%;transform:translateX(-50%);z-index:95;' +
+    'width:min(88vw,540px);box-sizing:border-box;background:rgba(0,0,0,.6);color:#fff;' +
+    'padding:10px 16px;border-radius:12px;font-family:sans-serif;font-size:17px;' +
+    'line-height:1.35;text-align:center;display:none';
   // Caixa de dialogo so aparece com texto: sem fala, sem caixa.
   const mostrarLegenda = (texto) => {
     legenda.textContent = texto || '';
