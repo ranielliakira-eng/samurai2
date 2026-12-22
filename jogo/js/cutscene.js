@@ -11,14 +11,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z54';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z54';
+import { saidaAudio } from './audio.js?v=20261221z55';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z55';
 
-const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z54', import.meta.url).href;
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z54', import.meta.url).href;
+const MULHER_URL = new URL('../../assets/mulher.glb?v=20261221z55', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z55', import.meta.url).href;
 // Guarda ashigaru aprovado; sem o arquivo no repo, cai para um
 // ninja recolorido de azul (mesmo fallback da cena final).
-const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z54', import.meta.url).href;
+const GUARDA_URL = new URL('../../assets/guarda.glb?v=20261221z55', import.meta.url).href;
 const DURACAO = 46.4;
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -117,6 +117,7 @@ export function createCutscene(scene, player, camera, onFim) {
       // Com o modelo girado, o grupo olha +X com yaw 0 (convencao dos
       // inimigos); sem este desconto o ninja anda de lado, caranguejo.
       n.offsetYaw = -Math.PI / 2;
+      n.noChao = true; // pes no piso real (rua/grama), sem flutuar
       n.grupo.visible = false;
       scene.add(n.grupo);
       ninjas.push(n);
@@ -326,12 +327,42 @@ export function createCutscene(scene, player, camera, onFim) {
   // neste quadro, o alvo e a direcao do movimento; parado, o ponto
   // de olhar. O giro e suave (sem virada brusca), exceto na primeira
   // posicao/teleporte e nos corpos caidos (snap).
+
+  // Altura real do piso em cada ponto do mapa (topos das caixas do
+  // world.js): grama -0,11, rua 0,08, areia 0,17, arrozal 0,115,
+  // beirada/rio 0,11. Os pes do ninja ficam ~0,06 abaixo da origem
+  // do modelo (medido nos clipes idle/walk/attack/death), entao o
+  // grupo vai a 0,96 + piso para o pe encostar no chao em vez de
+  // flutuar sobre a grama ou afundar na rua.
+  function alturaChao(x, z) {
+    for (const rx of [-32, -12, 8, 28]) {
+      const ponte = rx === -12 || rx === 8;
+      if (Math.abs(x - rx) <= 2.5 && z <= (ponte ? 6 : -2) && z >= (ponte ? -150 : -64)) return 0.08;
+    }
+    if (z >= -1 && z <= 15) return 0.17; // faixa de areia
+    if (z >= -69.5 && z <= -62.5) return 0.11; // beiradas e rio
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 7; j += 2) {
+      if ([-12, 8].some((rx) => Math.abs((-38 + i * 11) - rx) < 6)) continue;
+      const cx = i === 3 ? -2 : -38 + i * 11 + (i < 3 ? 4 : 0);
+      if (Math.abs(x - cx) <= 4.5 && Math.abs(z - (-76 - j * 10)) <= 4.5) return 0.115;
+    }
+    return -0.11; // grama
+  }
+
   function pos(a, x, z, olharX, olharZ, snap = false) {
     const ant = a.grupo.position;
     const dx = x - ant.x;
     const dz = z - ant.z;
     const dist = Math.hypot(dx, dz);
-    a.grupo.position.set(x, a.grupoY, z);
+    // Ninja (noChao): pes no piso real do ponto, como nas cenas do
+    // filme; os outros atores mantem o grupoY proprio (barco etc).
+    let y = a.grupoY;
+    if (a.noChao) {
+      const alvoY = 0.96 + alturaChao(x, z);
+      y = (snap || dist >= 2 || !a.orientado)
+        ? alvoY : ant.y + (alvoY - ant.y) * Math.min(1, dtAtual * 8);
+    }
+    a.grupo.position.set(x, y, z);
     let alvo = null;
     if (dist > 0.001 && dist < 2) alvo = Math.atan2(dx, dz) + (a.offsetYaw || 0);
     else if (olharX !== undefined) alvo = Math.atan2(olharX - x, olharZ - z) + (a.offsetYaw || 0);
@@ -596,7 +627,6 @@ export function createCutscene(scene, player, camera, onFim) {
     for (const [n, x, z] of corpos) {
       if (!n) continue;
       pos(n, x, z, -12.8, -14.5, true); // corpo caido: orientacao final direta
-      n.grupo.position.y = 0.9;
       n.grupo.visible = true;
       const morte = n.actions.death || n.actions.Death;
       if (morte) {
@@ -813,7 +843,6 @@ export function createCutscene(scene, player, camera, onFim) {
         }
         pos(n, x, z, i === 0 && t >= 23.2 ? GUARDA_CAI[0] : -12,
           i === 0 && t >= 23.2 ? GUARDA_CAI[1] : -18);
-        n.grupo.position.y = 0.9;
         // entram correndo pelo chao, passos casados com o deslocamento;
         // o primeiro golpeia o guarda ao chegar nele (timeScale 2:
         // a lamina encosta em ~20,45 s, e so ai o guarda cai)
