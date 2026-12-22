@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z49';
+import { WORLD_BOUNDS } from './world.js?v=20261221z50';
 
 export function createHorseMount(scene) {
   const horseBodyMat = new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.78 });
@@ -109,7 +109,7 @@ export function createHorseMount(scene) {
   const horseActions = {};
   let horseCurrent = null;
   let horsePrevX = 10, horsePrevZ = 1.15, horseMoving = false, horseLastAnim = 0;
-  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261221z49', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
+  new GLTFLoader().load(new URL('../../assets/cavalo.glb?v=20261221z50', import.meta.url).href, (gltf) => { window.dispatchEvent(new Event('modelo-carregado'));
     for (const child of [...horseGroup.children]) child.visible = false;
     const model = gltf.scene;
     model.rotation.y = Math.PI / 2; // modelo olha +Z, grupo anda +X

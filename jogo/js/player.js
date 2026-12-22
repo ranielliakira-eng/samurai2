@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z49';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z49';
+import { WORLD_BOUNDS } from './world.js?v=20261221z50';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z50';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z49', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z50', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -69,6 +69,7 @@ export function createPlayerSystem(scene) {
   const legBones = [];
   const sittingLegPose = new Map();
   let sittingHipsY = null; // altura do quadril sentado (corte montado)
+  let sittingHipsQ = null; // rotacao do quadril sentado (corte montado)
   let loaded = false;
 
   const loader = new GLTFLoader();
@@ -447,7 +448,10 @@ export function createPlayerSystem(scene) {
     // e reaplica durante o ataque montado (so o tronco/braco golpeiam)
     if (isMounted && state.attackTime <= 0) {
       for (const b of legBones) sittingLegPose.set(b, b.quaternion.clone());
-      if (hipsBone) sittingHipsY = hipsBone.position.y;
+      if (hipsBone) {
+        sittingHipsY = hipsBone.position.y;
+        sittingHipsQ = hipsBone.quaternion.clone();
+      }
     }
     if (isMounted && state.attackTime > 0) {
       for (const b of legBones) {
@@ -458,6 +462,11 @@ export function createPlayerSystem(scene) {
       // na altura sentada ele levantava ~30 cm sobre o cavalo.
       if (state.mountedCut && hipsBone && sittingHipsY !== null) {
         hipsBone.position.y = sittingHipsY;
+        // O trecho do combo a pe gira o quadril ~160 graus no
+        // clipe (medido no modelo): sem travar a rotacao na pose
+        // sentada, a parte de cima girava e girava nos arrozais
+        // em vez de so torcer um pouco para cada lado.
+        if (sittingHipsQ) hipsBone.quaternion.copy(sittingHipsQ);
       }
     }
     if (rightArmBone) {
@@ -545,14 +554,13 @@ export function createPlayerSystem(scene) {
         armFixQ = paiQ.clone().invert().multiply(qMundo).multiply(paiQ);
         rightArmBone.quaternion.premultiply(armFixQ);
       }
-      // Andando (walk em ritmo normal, timeScale <= 1,3) a katana
-      // foi para a posicao do parado (idle) e melhorou; ele pediu
-      // mover mais um pouco na mesma direcao, entao andando ela
-      // vai um empurraozinho alem do idle: mais para cima e para
-      // frente, menos para o lado. Parado fica como estava;
-      // correndo nas cenas o walk acelera (1,6+) e mantem a guarda
-      // diagonal para tras e para cima.
-      const andando = isMoving && (!actions.walk || actions.walk.timeScale <= 1.3);
+      // Andando a katana fica na posicao aprovada no jogo (um
+      // empurraozinho alem do idle: mais para cima e para frente,
+      // menos para o lado). Vale igual no jogo e no filme: nas
+      // cenas o walk acelera para correr, mas a posicao da katana
+      // nao muda com o ritmo, senao no filme ela parecia a versao
+      // antiga (guarda diagonal para tras).
+      const andando = isMoving;
       const desejada = isMounted
         ? direita.multiplyScalar(0.65).add(new THREE.Vector3(0, 0.65, 0))
             .addScaledVector(frente, 0.45).normalize()
