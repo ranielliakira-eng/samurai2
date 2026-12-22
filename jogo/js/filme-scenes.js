@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z43';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z43';
+import { saidaAudio } from './audio.js?v=20261221z44';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z44';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z43', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z43', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z44', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z44', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -433,21 +433,31 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     const zInicio = direta ? -86 : player.mesh.position.z;
     const xInicio = direta ? lane : player.mesh.position.x;
     const centro = [lane + 3, cz]; // beira do arrozal, ao lado da rua
-    dados = { lane, centro, zInicio, xInicio, chegada: Math.max(1.2, dist2(xInicio, zInicio, centro[0], centro[1]) / 6.5) };
-    duracao = dados.chegada + 6.4;
+    // chegada = instante em que ele para, ja cercado. O fator
+    // 1,35 casa com a curva de desaceleracao do galope: comeca
+    // nos mesmos 6,5 m/s do fim da ponte (emenda continua, sem
+    // parar entre as cenas) e freia ate zero no ponto do cerco.
+    dados = { lane, centro, zInicio, xInicio,
+      chegada: Math.max(1.6, dist2(xInicio, zInicio, centro[0], centro[1]) / 6.5 * 1.35) };
+    duracao = dados.chegada + 5.5;
     horseMount.state.mounted = true;
     alocar(4);
   }
   function updateArrozais() {
     const { lane, centro, zInicio, xInicio, chegada } = dados;
     const [cx, cz] = centro;
-    const luta = chegada + 0.9; // ninjas fecham o cerco
-    mostrarLegenda(t < luta ? '' : (t < chegada + 4.4 ? 'Encurralado!' : ''));
+    const luta = chegada; // para so quando os ninjas fecham o cerco
+    mostrarLegenda(t < luta ? '' : (t < chegada + 3.5 ? 'Encurralado!' : ''));
     if (t < chegada) {
+      // Galope continuo da ponte: comeca a 6,5 m/s e desacelera
+      // ate parar no centro do cerco (curva com derivada 1,35 no
+      // inicio e 0 no fim, casada com o tempo de chegada acima)
       const v = trecho(t, 0, chegada);
-      samuraiEm(mistura(xInicio, cx, v), 1.86, mistura(zInicio, cz, v),
-        cx - xInicio, cz - zInicio, true, true);
-    } else if (t < chegada + 4.4) {
+      const p = -0.65 * v * v * v + 0.3 * v * v + 1.35 * v;
+      const dp = -1.95 * v * v + 0.6 * v + 1.35;
+      samuraiEm(mistura(xInicio, cx, suave(v)), 1.86, mistura(zInicio, cz, p),
+        (cx - xInicio) * 6 * v * (1 - v), (cz - zInicio) * dp, true, true);
+    } else if (t < chegada + 3.5) {
       // Dois cortes de verdade, um para cada lado: vira o tronco
       // sentado para o lado do corte (o cavalo fica virado p/ frente)
       // e desfere o corte 2/3, depois vira e desfere o 3/3.
@@ -463,7 +473,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     } else {
       dados.manterCavalo = false;
       if (player.setTrunkTwist) player.setTrunkTwist(0);
-      const v = trecho(t, chegada + 4.4, duracao);
+      const v = trecho(t, chegada + 3.5, duracao);
       // Orientacao na direcao real da saida (sem deslizar diagonal)
       samuraiEm(mistura(cx, lane, suave(v)), 1.86, mistura(cz, cz - 24, v),
         (lane - cx) * 1.5, -24, true, true);
