@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261221z53';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z53';
+import { WORLD_BOUNDS } from './world.js?v=20261221z54';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261221z54';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z53', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261221z54', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -60,6 +60,10 @@ export function createPlayerSystem(scene) {
   let katanaBaseQ = null; // rotacao base da katana na mao (sem torcer o pulso)
   let armFixQ = null; // abertura do braco aplicada no quadro anterior
   let rightArmBone = null;
+  let leftArmBone = null;
+  let rightUpLegBone = null;
+  let leftUpLegBone = null;
+  let leftLegBone = null;
   let spineBone = null;
   const spineBones = []; // Spine/Spine1/Spine2 p/ girar so o tronco
   let hipsBone = null;
@@ -134,6 +138,10 @@ export function createPlayerSystem(scene) {
     model.traverse((o) => {
       if (!o.isBone) return;
       if (o.name.includes('RightArm') && !o.name.includes('ForeArm')) rightArmBone = o;
+      if (/(^|:)LeftArm$/.test(o.name)) leftArmBone = o;
+      if (/(^|:)RightUpLeg$/.test(o.name)) rightUpLegBone = o;
+      if (/(^|:)LeftUpLeg$/.test(o.name)) leftUpLegBone = o;
+      if (/(^|:)LeftLeg$/.test(o.name)) leftLegBone = o;
       if (/Spine1?$/.test(o.name) && !spineBone) spineBone = o;
       if (/^Spine[12]?$/.test(o.name)) spineBones.push(o);
       if (/Hips$/.test(o.name)) hipsBone = o;
@@ -228,6 +236,24 @@ export function createPlayerSystem(scene) {
   let trunkTwist = 0;
   let trunkTwistTarget = 0;
   function setTrunkTwist(angulo) { trunkTwistTarget = angulo || 0; }
+
+  // Pose de montar no cavalo (cena do filme), feita em codigo sobre
+  // o clipe: nao ha clipe de montada no modelo. v de 0 a 1:
+  // 0-0,25 apoia a mao esquerda na sela; 0,25-0,85 sobe com a
+  // perna direita passando por cima da garupa; 0,85-1 acomoda
+  // sentado. -1 desliga. Rotacoes em eixo do mundo (cavalo virado
+  // para -z, montada pelo lado esquerdo/oeste), aplicadas depois
+  // do mixer sem acumular, como o giro do tronco.
+  let mountPose = -1;
+  function setMountPose(v) { mountPose = v; }
+  function girarOssoMundo(osso, eixo, angulo) {
+    if (!osso || Math.abs(angulo) < 0.001) return;
+    const paiQ = new THREE.Quaternion();
+    osso.parent.updateWorldMatrix(true, false);
+    osso.parent.getWorldQuaternion(paiQ);
+    const giro = new THREE.Quaternion().setFromAxisAngle(eixo, angulo);
+    osso.quaternion.premultiply(paiQ.clone().invert().multiply(giro).multiply(paiQ));
+  }
 
   function setFacing(vx, vz, dt = 0.016) {
     const len = Math.hypot(vx, vz);
@@ -381,6 +407,27 @@ export function createPlayerSystem(scene) {
   let spinBaseSpineQ = null;
   function updatePose(dt, isMoving, isMounted) {
     if (mixer) mixer.update(dt);
+    if (mountPose >= 0) {
+      const faixa = (a, b) => {
+        const v = Math.max(0, Math.min(1, (mountPose - a) / (b - a)));
+        return v * v * (3 - 2 * v);
+      };
+      const apoio = faixa(0, 0.25) * (1 - faixa(0.8, 1));
+      const subida = Math.sin(faixa(0.25, 0.85) * Math.PI);
+      // Mao esquerda para frente, apoiada na sela (eixo z do mundo:
+      // ele esta de frente para o cavalo, +x)
+      girarOssoMundo(leftArmBone, new THREE.Vector3(0, 0, 1), apoio * 1.05);
+      // Perna direita sobe e passa por cima da garupa (eixo x do
+      // mundo: a perna varre para tras, +z, por cima do cavalo)
+      girarOssoMundo(rightUpLegBone, new THREE.Vector3(1, 0, 0), -subida * 1.85);
+      // Perna esquerda dobra como no estribo durante a subida
+      girarOssoMundo(leftUpLegBone, new THREE.Vector3(0, 0, 1), subida * 0.55);
+      girarOssoMundo(leftLegBone, new THREE.Vector3(0, 0, 1), -subida * 0.8);
+      // Tronco inclina para o cavalo no apoio e endireita sentado
+      for (const osso of spineBones) {
+        girarOssoMundo(osso, new THREE.Vector3(0, 0, 1), apoio * 0.16);
+      }
+    }
     // Giro do tronco: suaviza ate o alvo e aplica nas vertebras
     // (o mixer ja resetou a pose neste quadro, entao nao acumula;
     // quadril/pernas nao sao tocados e ficam fixos na sela)
@@ -452,7 +499,7 @@ export function createPlayerSystem(scene) {
     // segurando o cabo; quem gira para a guarda e a katana (abaixo).
     // Metade sentado, metade atacando: guarda a pose das pernas sentado
     // e reaplica durante o ataque montado (so o tronco/braco golpeiam)
-    if (isMounted && state.attackTime <= 0) {
+    if (isMounted && state.attackTime <= 0 && mountPose < 0) {
       // So guarda a pose quando o clipe sentado ja domina o mixer:
       // no fade de volta do corte, a pose ainda vem misturada com o
       // combo a pe e contaminaria o tronco do corte seguinte.
@@ -711,6 +758,7 @@ export function createPlayerSystem(scene) {
     armRaised = false;
     trunkTwist = 0;
     trunkTwistTarget = 0;
+    mountPose = -1;
     state.invuln = 0;
 
     playerMesh.position.set(-12.8, 0.9, -14.5); // mesmo ponto onde termina a luta da cena de abertura
@@ -734,6 +782,7 @@ export function createPlayerSystem(scene) {
     state,
     setFacing,
     setTrunkTwist,
+    setMountPose,
     setWalkTimeScale,
     requestAttack,
     requestMountedCut,
