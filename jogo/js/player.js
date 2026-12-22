@@ -13,8 +13,8 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { WORLD_BOUNDS } from './world.js?v=20261222z63';
-import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261222z63';
+import { WORLD_BOUNDS } from './world.js?v=20261222z64';
+import { attachKatanaToRightHand, findRightHandBone } from './katana.js?v=20261222z64';
 
 export const ATTACK_DURATION = 0.5; // golpe mais lento e natural
 export const COMBO_WINDOW_DURATION = 1.15; // janela confortavel para encadear
@@ -22,7 +22,7 @@ export const MOUNTED_SPIN_DURATION = 0.9; // giro procedural de reserva (modelo 
 export const MOUNTED_ATTACK_DURATION = 1.55; // clipe mountedAttack (1,87 s): golpes 2/3+3/3 do combo sentado
 
 // Caminho do modelo relativo a este arquivo (js/player.js -> ../assets/)
-export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261222z63', import.meta.url).href;
+export const MODEL_URL = new URL('../../assets/samurai.glb?v=20261222z64', import.meta.url).href;
 
 export function createPlayerSystem(scene) {
   const playerMesh = new THREE.Group();
@@ -517,7 +517,7 @@ export function createPlayerSystem(scene) {
       // para o lado (medido no modelo); desloca o modelo para o
       // outro lado so montado, alinhado com o corpo do cavalo.
       modelRef.position.x = isMounted ? 0.14 : 0;
-      // Portoes altos (vao de 4,2 m): passa montado reto, com
+      // Portoes maiores por inteiro (vao de ~3,6 m): passa montado reto, com
       // folga. Nao existe mais abaixar no portao.
       if (!idleNow) {
         modelRef.rotation.x = 0;
