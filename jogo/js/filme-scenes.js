@@ -13,11 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { saidaAudio } from './audio.js?v=20261221z53';
-import { attachKatanaToRightHand } from './katana.js?v=20261221z53';
+import { saidaAudio } from './audio.js?v=20261221z54';
+import { attachKatanaToRightHand } from './katana.js?v=20261221z54';
 
-const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z53', import.meta.url).href;
-const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z53', import.meta.url).href;
+const NINJA_URL = new URL('../../assets/ninja.glb?v=20261221z54', import.meta.url).href;
+const RONIN_URL = new URL('../../assets/ronin.glb?v=20261221z54', import.meta.url).href;
 const CAVALO_POS = [-2, -38]; // onde o cavalo espera na vila (mount.js)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -288,7 +288,7 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
     ];
     const corrida = Math.max(1.4, Math.min(5, dist2(inicio[0], inicio[1], luta[0], luta[1]) / 4.6));
     dados = { inicio, luta, dir, barreira, corrida, origens: [[-14, -38], [4, -42]] };
-    duracao = corrida + 7.2;
+    duracao = corrida + 8.0;
     horseMount.state.mounted = false;
     horseMount.mesh.position.set(CAVALO_POS[0], 0, CAVALO_POS[1]);
     horseMount.mesh.rotation.set(0, 0, 0);
@@ -306,22 +306,42 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
       samuraiEm(luta[0], 0.9, luta[1], dir[0], dir[1], false, false);
       const golpes = [0.3, 0.9, 1.7, 2.4];
       golpes.forEach((g, i) => { if (t >= corrida + g) umaVez('golpe' + i, () => player.requestAttack(false)); });
-    } else if (t < corrida + 5.2) {
-      const v = trecho(t, corrida + 3.6, corrida + 5.2);
-      const alvo = [CAVALO_POS[0], CAVALO_POS[1] + 1.6]; // ao lado do cavalo
+    } else if (t < corrida + 5.0) {
+      // Corre para o lado esquerdo do cavalo, junto da sela
+      const v = trecho(t, corrida + 3.6, corrida + 5.0);
+      const alvo = [CAVALO_POS[0] - 1.05, CAVALO_POS[1] + 0.15];
       samuraiEm(mistura(luta[0], alvo[0], v), 0.9, mistura(luta[1], alvo[1], v),
         alvo[0] - luta[0], alvo[1] - luta[1], true, false);
-    } else if (t < corrida + 5.9) {
-      // Sobe no cavalo num pulinho, ja virando para o castelo
-      // (sem sync: ele fixaria o y na sela e mataria o pulinho)
-      const v = suave(trecho(t, corrida + 5.2, corrida + 5.9));
+    } else if (t < corrida + 7.3) {
+      // Montada em tres tempos (pose em codigo, player.setMountPose):
+      // apoia a mao na sela de frente para o cavalo, sobe com a
+      // perna direita passando por cima da garupa virando para o
+      // castelo, e acomoda sentado. Sem teleporte nem atravessar
+      // o cavalo: o corpo sobe ao lado e so cruza por cima da sela.
+      // (sem sync: ele fixaria o y na sela e mataria a subida)
       dados.semSync = true;
-      horseMount.state.mounted = true;
-      samuraiEm(mistura(CAVALO_POS[0], CAVALO_POS[0], v),
-        mistura(0.9, 1.86, v) + Math.sin(v * Math.PI) * 0.35,
-        mistura(CAVALO_POS[1] + 1.6, CAVALO_POS[1], v),
-        mistura(1, 0, v), mistura(0, -1, v), false, true);
+      const lado = [CAVALO_POS[0] - 1.05, CAVALO_POS[1] + 0.15];
+      if (t < corrida + 5.5) {
+        const v = suave(trecho(t, corrida + 5.0, corrida + 5.5));
+        player.setMountPose(v * 0.25);
+        samuraiEm(lado[0] + v * 0.12, 0.9, lado[1], 1, 0, false, false);
+      } else if (t < corrida + 6.7) {
+        const v = suave(trecho(t, corrida + 5.5, corrida + 6.7));
+        player.setMountPose(0.25 + v * 0.6);
+        samuraiEm(mistura(lado[0] + 0.12, CAVALO_POS[0], v),
+          mistura(0.9, 1.86, v) + Math.sin(v * Math.PI) * 0.42,
+          mistura(lado[1], CAVALO_POS[1], v),
+          mistura(1, 0, v), mistura(0, -1, v), false, v > 0.75);
+      } else {
+        const v = suave(trecho(t, corrida + 6.7, corrida + 7.3));
+        player.setMountPose(0.85 + v * 0.15);
+        horseMount.state.mounted = true;
+        samuraiEm(CAVALO_POS[0],
+          1.86 - Math.sin(v * Math.PI) * 0.05,
+          CAVALO_POS[1], 0, -1, false, true);
+      }
     } else {
+      player.setMountPose(-1);
       horseMount.state.mounted = true;
       samuraiEm(CAVALO_POS[0], 1.86, CAVALO_POS[1], 0, -1, false, true);
     }
@@ -362,11 +382,20 @@ export function createFilmeScenes(scene, player, horseMount, camera, onFim) {
         mistura(foco[0], luta[0] + dir[0] * 2.2, emenda), 1.25,
         mistura(foco[1], luta[1] + dir[1] * 2.2, emenda));
     } else {
-      cameraEm(luta[0] - dir[0] * 6.4 + 1.5, 3.5, luta[1] - dir[1] * 6.4 + 1.4,
-        luta[0] + dir[0] * 2.2, 1.25, luta[1] + dir[1] * 2.2);
+      // Na montada a camera desliza para o lado e olha o cavalo,
+      // para a subida com a perna por cima da sela ficar visivel
+      const emenda = suave(trecho(t, corrida + 3.6, corrida + 5.0));
+      cameraEm(
+        mistura(luta[0] - dir[0] * 6.4 + 1.5, CAVALO_POS[0] - 5.6, emenda),
+        mistura(3.5, 2.9, emenda),
+        mistura(luta[1] - dir[1] * 6.4 + 1.4, CAVALO_POS[1] + 4.6, emenda),
+        mistura(luta[0] + dir[0] * 2.2, CAVALO_POS[0] - 0.3, emenda),
+        mistura(1.25, 1.45, emenda),
+        mistura(luta[1] + dir[1] * 2.2, CAVALO_POS[1], emenda));
     }
   }
   function fimCavalo() {
+    player.setMountPose(-1);
     horseMount.state.mounted = true;
     player.mesh.position.set(CAVALO_POS[0], 1.86, CAVALO_POS[1]);
     player.setFacing(0, -1, 1);
